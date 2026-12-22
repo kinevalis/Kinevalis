@@ -340,7 +340,7 @@ export function AdminFeedbackView({
     <div className="min-h-screen bg-[#F5F5F7] text-[#111113] dark:bg-[#000000] dark:text-[#F5F5F7]">
       {/* Essential Admin Header (keeps KINEVALIS identity + always-visible Torna al sito) */}
       <header className="sticky top-0 z-40 h-16 bg-[#F5F5F7]/90 dark:bg-[#000000]/90 backdrop-blur-md border-b border-neutral-200 dark:border-[#202024]">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="w-full max-w-[1600px] mx-auto h-full px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -393,7 +393,7 @@ export function AdminFeedbackView({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-10 sm:py-14">
         {!unlocked ? (
           /* Protected Unlock Screen */
           <div className="max-w-md mx-auto mt-6 sm:mt-14">

@@ -2,6 +2,7 @@ import { type MouseEvent } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { KINEVALIS_CONFIG } from '../config/kinevalis';
 import { AppPreviewShowcase } from './AppPreviewShowcase';
+import { AnatomicalEditorialFigure } from './AnatomicalEditorialFigure';
 
 interface HeroSectionProps {
   onOpenWebApp: () => void;
@@ -99,9 +100,9 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
 
   return (
     <section id="home" className="pt-22 pb-10 sm:pt-32 sm:pb-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* Hero Split: Value Proposition + Centered Client Smartphone Simulation */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-center">
           {/* Left Column */}
           <div className="lg:col-span-7 flex flex-col justify-between">
             <div>
@@ -122,7 +123,7 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
                 Coaching sportivo, antropometria e nutrizione su basi scientifiche.
               </h1>
 
-              <p className="text-[15px] sm:text-base leading-relaxed text-neutral-600 dark:text-neutral-400 max-w-xl mb-6 sm:mb-7">
+              <p className="text-[15px] sm:text-base leading-relaxed text-neutral-600 dark:text-neutral-400 max-w-xl xl:max-w-2xl mb-6 sm:mb-7">
                 Valutazioni antropometriche e plicometriche standardizzate, programmazione
                 strutturata dell’allenamento e bilanciamento nutrizionale LARN su calcolo
                 fattoriale 24h: sincronizzati in cloud con codici profilo KVO/KVC e PIN opzionale.
@@ -158,7 +159,7 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
             </div>
 
             {/* Quiet Methodological Proof Strip */}
-            <div className="mt-7 sm:mt-9 pt-5 border-t border-neutral-200/90 dark:border-[#202024] grid grid-cols-3 gap-3 sm:gap-4 max-w-xl">
+            <div className="mt-7 sm:mt-9 pt-5 border-t border-neutral-200/90 dark:border-[#202024] grid grid-cols-3 gap-3 sm:gap-4 max-w-xl xl:max-w-2xl">
               <div>
                 <p className="font-mono tabular-nums text-xs sm:text-sm font-semibold text-[#111113] dark:text-white">
                   ISAK · 8 pliche
@@ -284,6 +285,32 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
               </ol>
             </article>
           </div>
+
+          {/* Dedicated Horizontal Visual Slot: Squat & Resistance Biomechanics (Right on Desktop, Stacked on Mobile) */}
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            <div className="lg:col-span-5 space-y-2.5">
+              <p className="font-mono tabular-nums text-xs text-[#1D4ED8] dark:text-[#60A5FA]">
+                Programmazione del carico · Catena cinetica
+              </p>
+              <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-white">
+                Dalla scheda in studio all’esecuzione in sala.
+              </h3>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Ogni esercitazione prescritta dall’Operatore si traduce in serie, carichi, RPE e
+                recuperi chiari sullo smartphone del Cliente, mantenendo allineati tecnica,
+                progressione e storico di volume nel tempo.
+              </p>
+            </div>
+            <div className="hidden lg:flex lg:col-span-7 items-center justify-center">
+              <AnatomicalEditorialFigure
+                src="/images/anatomia-squat.png"
+                alt="Illustrazione anatomica dell'esecuzione dello squat con bilanciere e attivazione delle catene muscolari"
+                kicker="Allenamento contro resistenza"
+                caption="Biomeccanica del carico e attivazione muscolare"
+                orientation="horizontal"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Section 2 (Compact): Metodo scientifico · Protezione dei dati */}
@@ -303,7 +330,19 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 rounded-xl border border-neutral-200 dark:border-[#242428] bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs p-5 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            {/* Dedicated Vertical Visual Slot: ISAK Skinfold Caliper (Desktop-only Left Column) */}
+            <div className="hidden lg:flex lg:col-span-4 items-center justify-center">
+              <AnatomicalEditorialFigure
+                src="/images/anatomia-plicometro.png"
+                alt="Illustrazione anatomica della rilevazione antropometrica con plicometro su punti di repere ISAK"
+                kicker="Protocollo ISAK · Plicometria"
+                caption="Rilevazione pliche cutanee e punti di repere"
+                orientation="vertical"
+              />
+            </div>
+
+            <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 rounded-xl border border-neutral-200 dark:border-[#242428] bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs p-5 sm:p-6">
             <div>
               <h3 className="text-xs font-mono tabular-nums font-medium text-[#1D4ED8] dark:text-[#60A5FA] pb-2.5 border-b border-neutral-200 dark:border-[#222226]">
                 Solidità metodologica
@@ -353,6 +392,7 @@ export function HeroSection({ onOpenWebApp }: HeroSectionProps) {
                 ))}
               </ol>
             </div>
+          </div>
           </div>
         </div>
       </div>

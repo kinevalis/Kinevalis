@@ -98,7 +98,7 @@ export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps)
       id="community"
       className="py-10 sm:py-20 border-t border-neutral-200/90 dark:border-[#202024]"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12">
         <div className="max-w-2xl mb-7 sm:mb-10">
           <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mb-2">
             Community · Miglioramento continuo

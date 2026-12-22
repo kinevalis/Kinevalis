@@ -457,7 +457,7 @@ export function AccessScreen({
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
       {/* Minimal Top Bar with Discreet Site Return (Gateway only) & Theme Toggle */}
       <header
-        className={`w-full max-w-[780px] mx-auto px-4 sm:px-6 pt-3 sm:pt-5 flex items-center ${
+        className={`w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pt-3 sm:pt-5 flex items-center ${
           view === 'gateway' && onReturnToSite ? 'justify-between' : 'justify-end'
         }`}
       >
@@ -487,7 +487,7 @@ export function AccessScreen({
       </header>
 
       {/* Main Centered Content */}
-      <main className="flex-1 w-full max-w-[780px] mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-8 flex flex-col justify-center">
+      <main className="flex-1 w-full max-w-[960px] mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-8 flex flex-col justify-center">
         {/* Centered KINEVALIS Wordmark */}
         <div className="flex flex-col items-center text-center mb-5 sm:mb-7">
           <div className="text-[#111113] dark:text-white">

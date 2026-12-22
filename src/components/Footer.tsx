@@ -9,7 +9,7 @@ interface FooterProps {
 export function Footer({ onOpenWebApp, onOpenAdmin }: FooterProps) {
   return (
     <footer className="relative z-10 border-t border-neutral-200/90 dark:border-[#202024] bg-[#F5F5F7]/78 dark:bg-[#000000]/78 backdrop-blur-xs py-12">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
             <span
@@ -66,7 +66,7 @@ export function Footer({ onOpenWebApp, onOpenAdmin }: FooterProps) {
         </nav>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 pt-6 border-t border-neutral-200/80 dark:border-[#1A1A1E] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-500">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 mt-8 pt-6 border-t border-neutral-200/80 dark:border-[#1A1A1E] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-500">
         <p>© {new Date().getFullYear()} Kinevalis. Tutti i diritti riservati.</p>
         <div className="flex items-center gap-4">
           <span className="font-mono tabular-nums">

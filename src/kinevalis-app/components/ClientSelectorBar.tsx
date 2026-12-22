@@ -369,7 +369,7 @@ export function ClientSelectorBar({
             }}
           >
             <div
-              className="max-w-5xl mx-auto px-3.5 sm:px-6 pt-[58px]"
+              className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-10 pt-[58px]"
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   closeMenu();

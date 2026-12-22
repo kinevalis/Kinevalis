@@ -95,7 +95,7 @@ export function OnboardingScreen({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-3xl mx-auto space-y-4 pb-8">
+    <form onSubmit={handleSubmit} noValidate className="w-full space-y-4 pb-8">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>

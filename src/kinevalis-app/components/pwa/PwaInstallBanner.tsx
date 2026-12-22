@@ -117,7 +117,7 @@ export function PwaInstallBanner() {
       aria-label="Installazione App Kinevalis"
       className="w-full pt-safe bg-[#FFFFFF] dark:bg-[#111113] border-b border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-[#FFFFFF]"
     >
-      <div className="max-w-[960px] mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+      <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-10 py-2.5 flex items-center justify-between gap-2.5">
         <div className="min-w-0 flex items-center gap-2.5">
           <div className="h-7 w-7 rounded-md bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-[#FFFFFF] shrink-0">
             {platform === 'ios' ? (

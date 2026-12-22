@@ -29,7 +29,7 @@ export function Navbar({ theme, onToggleTheme, activeSection, onOpenAdmin }: Nav
 
   return (
     <header className="fixed top-0 inset-x-0 z-40 h-14 sm:h-16 bg-[#F5F5F7]/90 dark:bg-[#000000]/90 backdrop-blur-md border-b border-neutral-200 dark:border-[#202024]">
-      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
+      <div className="w-full max-w-[1600px] mx-auto h-full px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-2 sm:gap-8">
         {/* Zone 1: Single-element Official KINEVALIS Wordmark */}
         <a
           href="#home"

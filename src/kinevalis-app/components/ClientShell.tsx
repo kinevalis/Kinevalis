@@ -206,7 +206,7 @@ export function ClientShell({
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
       {/* Compact Sticky Client Header (Zero client switcher, zero operator controls) */}
       <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-[#E5E5EA] dark:border-[#222225] transition-colors">
-        <div className="max-w-5xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 overflow-hidden">
+        <div className="w-full max-w-[1600px] mx-auto h-full px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2 sm:gap-3 overflow-hidden">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
@@ -279,7 +279,7 @@ export function ClientShell({
       {/* Main Scrollable Client Content */}
       <main
         data-scroll-container
-        className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 pb-24"
+        className="flex-1 w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-10 pt-4 sm:pt-6 pb-24"
       >
 
         {activeTab === 'home' && (
@@ -348,7 +348,7 @@ export function ClientShell({
         aria-label="Navigazione Cliente"
         className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-[#E5E5EA] dark:border-[#222225] pb-safe transition-colors"
       >
-        <div className="max-w-2xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
+        <div className="w-full max-w-2xl lg:max-w-4xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
           {CLIENT_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;

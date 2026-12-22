@@ -374,14 +374,17 @@ export function HomeDashboardTab({
         )}
       </section>
 
-      {/* 2. Daily Wellness (Accordion compatto chiuso di default, differenziato per ruolo) */}
-      <DailyWellnessAccordion
-        role={role}
-        client={client}
-        todayIso={todayIso}
-        onUpdateNutrition={handleUpdateNutrition}
-        onOpenWellnessAnalysis={onOpenWellnessAnalysis}
-      />
+      {/* Responsive 2-column desktop grid (lg:grid-cols-2) preserving exact mobile vertical stack */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 lg:gap-5 items-start">
+        <div className="space-y-3.5 sm:space-y-4 min-w-0">
+          {/* 2. Daily Wellness (Accordion compatto chiuso di default, differenziato per ruolo) */}
+          <DailyWellnessAccordion
+            role={role}
+            client={client}
+            todayIso={todayIso}
+            onUpdateNutrition={handleUpdateNutrition}
+            onOpenWellnessAnalysis={onOpenWellnessAnalysis}
+          />
 
       {/* 3. Scheda unica "Composizione Corporea" (Professionista) / "Antropometria" (Cliente) */}
       <section
@@ -612,7 +615,9 @@ export function HomeDashboardTab({
           </div>
         </button>
       </section>
+        </div>
 
+        <div className="space-y-3.5 sm:space-y-4 min-w-0">
       {/* 5. Scheda unica "Allenamento" (Sessioni + Sedute del mese + Ultimi PR) */}
       <section
         aria-label="Allenamento"
@@ -959,6 +964,8 @@ export function HomeDashboardTab({
           )}
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }

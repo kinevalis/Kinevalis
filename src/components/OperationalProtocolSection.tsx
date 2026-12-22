@@ -1,4 +1,5 @@
 import { ArrowRight, Check, Minus, X } from 'lucide-react';
+import { AnatomicalEditorialFigure } from './AnatomicalEditorialFigure';
 
 const PROTOCOL_PHASES = [
   {
@@ -90,7 +91,7 @@ export function OperationalProtocolSection() {
       id="protocollo"
       className="py-10 sm:py-16 border-t border-neutral-200/90 dark:border-[#202024]"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10 sm:space-y-12">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 space-y-10 sm:space-y-12">
         {/* Part 1: 4-Phase Operational Protocol Visual Flow */}
         <div>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6">
@@ -108,7 +109,8 @@ export function OperationalProtocolSection() {
             </p>
           </div>
 
-          <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            <ol className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {PROTOCOL_PHASES.map((phase, idx) => (
               <li
                 key={phase.step}
@@ -144,7 +146,19 @@ export function OperationalProtocolSection() {
                 </p>
               </li>
             ))}
-          </ol>
+            </ol>
+
+            {/* Dedicated Vertical Visual Slot: Dynamic Sport Biomechanics (Desktop-only Right Column) */}
+            <div className="hidden lg:flex lg:col-span-4 items-center justify-center">
+              <AnatomicalEditorialFigure
+                src="/images/anatomia-sport.png"
+                alt="Illustrazione anatomica di gesto sportivo dinamico e catene cinetiche in movimento"
+                kicker="Performance atletica"
+                caption="Biomeccanica del gesto sportivo dinamico"
+                orientation="vertical"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Part 2: Redesigned Adaptive "Confronto operativo" (Desktop Table + Mobile Stacked Cards) */}
@@ -164,6 +178,19 @@ export function OperationalProtocolSection() {
             </p>
           </div>
 
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            {/* Dedicated Vertical Visual Slot: Sports Nutrition & Metabolism (Desktop-only Left Column) */}
+            <div className="hidden lg:flex lg:col-span-4 order-2 lg:order-1 items-center justify-center">
+              <AnatomicalEditorialFigure
+                src="/images/anatomia-nutrizione.png"
+                alt="Illustrazione anatomica dedicata alla nutrizione sportiva, al metabolismo e al recupero muscolare"
+                kicker="Nutrizione sportiva · LARN 24h"
+                caption="Bilanciamento energetico e macronutrienti"
+                orientation="vertical"
+              />
+            </div>
+
+            <div className="lg:col-span-8 order-1 lg:order-2">
           {/* Desktop & Tablet View (md:block): Structured Comparative Table with Highlighted Kinevalis Column */}
           <div className="hidden md:block rounded-xl border border-neutral-200 dark:border-[#242428] bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs overflow-hidden">
             <table className="w-full text-left border-collapse">
@@ -310,6 +337,8 @@ export function OperationalProtocolSection() {
                 </div>
               </article>
             ))}
+          </div>
+            </div>
           </div>
         </div>
       </div>

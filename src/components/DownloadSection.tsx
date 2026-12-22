@@ -79,7 +79,7 @@ export function DownloadSection({
       id="download"
       className="py-10 sm:py-20 border-t border-neutral-200/90 dark:border-[#202024]"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
           <div className="max-w-2xl">
