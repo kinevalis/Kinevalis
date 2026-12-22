@@ -1,18 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  MessageSquare,
-  Send,
-  Trash2,
-  Bug,
-  Users,
-} from 'lucide-react';
-import {
-  EQUIPMENT_OPTIONS,
-  KINEVALIS_CONFIG,
-  MUSCLE_GROUPS,
-} from '../config/kinevalis';
+import { Check, MessageSquare, Trash2, Bug } from 'lucide-react';
+import { EQUIPMENT_OPTIONS, MUSCLE_GROUPS } from '../config/kinevalis';
 import {
   createFeedbackSubmission,
   FEEDBACK_ROLES,
@@ -24,6 +12,27 @@ import {
 interface CommunitySectionProps {
   onOpenFeedbackModal: () => void;
 }
+
+const FEEDBACK_PROCESS_STEPS = [
+  {
+    index: '01.',
+    title: 'Registrazione diretta su cloud',
+    description:
+      'Ogni segnalazione tecnica o proposta di nuovo esercizio viene salvata istantaneamente nel registro ufficiale della piattaforma.',
+  },
+  {
+    index: '02.',
+    title: 'Analisi tecnica e metodologica',
+    description:
+      'Le richieste vengono esaminate verificando coerenza con i protocolli ISAK e LARN, usabilità quotidiana e stabilità su tutti i dispositivi.',
+  },
+  {
+    index: '03.',
+    title: 'Integrazione negli aggiornamenti',
+    description:
+      'Le correzioni e i nuovi esercizi approvati vengono distribuiti in modo trasparente nelle versioni successive di Kinevalis.',
+  },
+] as const;
 
 export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps) {
   const [exerciseName, setExerciseName] = useState('');
@@ -87,105 +96,91 @@ export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps)
   return (
     <section
       id="community"
-      className="py-20 sm:py-24 border-t border-neutral-200 dark:border-[#202024]"
+      className="py-10 sm:py-20 border-t border-neutral-200/90 dark:border-[#202024]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl mb-10">
+        <div className="max-w-2xl mb-7 sm:mb-10">
           <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mb-2">
-            Community · Crescita condivisa
+            Community · Miglioramento continuo
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#111113] dark:text-white">
-            Costruisci Kinevalis insieme a coach e utenti.
+            Contribuisci all’evoluzione di Kinevalis.
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2.5 leading-relaxed">
-            Kinevalis evolve grazie al confronto diretto sul campo: entra nei canali della community,
-            segnala miglioramenti tecnici oppure suggerisci nuovi esercizi da integrare con foto
-            guida nel catalogo ufficiale.
+            La piattaforma cresce insieme all’esperienza pratica di professionisti e assistiti.
+            Invia una segnalazione tecnica, proponi miglioramenti funzionali o suggerisci nuovi
+            esercizi da integrare nel catalogo ufficiale.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left Column: Clickable Community Channels */}
-          <div className="lg:col-span-5 flex flex-col gap-4">
-            {/* Telegram Card */}
-            <a
-              href={KINEVALIS_CONFIG.community.telegramUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="group rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-5 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 flex items-start justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-            >
-              <div>
-                <div className="flex items-center gap-2 text-xs font-mono text-[#1D4ED8] dark:text-[#60A5FA] mb-1.5">
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Telegram</span>
-                </div>
-                <h3 className="text-base font-semibold text-[#111113] dark:text-white">
-                  Gruppo Telegram Kinevalis
-                </h3>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">
-                  Confronto rapido quotidiano tra preparatori, nutrizionisti e clienti, avvisi sulle
-                  nuove release APK e supporto pratico.
-                </p>
-              </div>
-              <ArrowUpRight
-                className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-[#111113] dark:group-hover:text-white transition-colors mt-0.5"
-                aria-hidden="true"
-              />
-            </a>
-
-            {/* Discord Card */}
-            <a
-              href={KINEVALIS_CONFIG.community.discordUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="group rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-5 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 flex items-start justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-            >
-              <div>
-                <div className="flex items-center gap-2 text-xs font-mono text-[#047857] dark:text-[#34D399] mb-1.5">
-                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Discord</span>
-                </div>
-                <h3 className="text-base font-semibold text-[#111113] dark:text-white">
-                  Server Discord della Community
-                </h3>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">
-                  Stanze tematiche dedicate ad antropometria ISAK, programmazione dell’allenamento,
-                  test beta e discussione delle prossime funzioni.
-                </p>
-              </div>
-              <ArrowUpRight
-                className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-[#111113] dark:group-hover:text-white transition-colors mt-0.5"
-                aria-hidden="true"
-              />
-            </a>
-
-            {/* Report Bug / Suggest Feature Card */}
+          {/* Left Column: Integrated Feedback & Transparent Workflow (No Telegram / Discord) */}
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            {/* Report Bug / Suggest Feature Action Card */}
             <button
               type="button"
               onClick={onOpenFeedbackModal}
-              className="group text-left rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-5 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 flex items-start justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] flex-1"
+              className="group text-left rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 flex flex-col justify-between gap-5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <div>
-                <div className="flex items-center gap-2 text-xs font-mono text-neutral-500 dark:text-neutral-400 mb-1.5">
-                  <Bug className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Feedback · GitHub Issues</span>
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <span className="inline-flex items-center gap-2 text-xs font-mono text-[#1D4ED8] dark:text-[#60A5FA]">
+                    <Bug className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Segnalazioni e Proposte</span>
+                  </span>
+                  <MessageSquare
+                    className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-[#111113] dark:group-hover:text-white transition-colors"
+                    aria-hidden="true"
+                  />
                 </div>
-                <h3 className="text-base font-semibold text-[#111113] dark:text-white">
-                  Segnala un problema / Proponi una funzione
+                <h3 className="text-lg font-semibold text-[#111113] dark:text-white">
+                  Segnala un problema o proponi una funzionalità
                 </h3>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">
-                  Hai incontrato un errore su Android, iOS o Desktop o vuoi suggerire un miglioramento
-                  al flusso di lavoro? Invia una segnalazione strutturata.
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                  Hai riscontrato un’anomalia su Android, iOS o Desktop oppure vuoi suggerire un
+                  perfezionamento per il tuo flusso di lavoro? Compila il modulo integrato per
+                  inviare una segnalazione strutturata.
                 </p>
               </div>
-              <MessageSquare
-                className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-[#111113] dark:group-hover:text-white transition-colors mt-0.5"
-                aria-hidden="true"
-              />
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                <span>Apri modulo segnalazione</span>
+                <span aria-hidden="true">→</span>
+              </span>
             </button>
+
+            {/* Transparent Processing Workflow Panel */}
+            <div className="rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-6 flex-1 flex flex-col justify-between">
+              <div>
+                <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mb-1">
+                  Canale diretto · Senza account esterni
+                </p>
+                <h3 className="text-base font-semibold text-[#111113] dark:text-white pb-4 border-b border-neutral-200 dark:border-[#222226]">
+                  Come vengono gestiti i tuoi feedback
+                </h3>
+                <ol className="divide-y divide-neutral-200/80 dark:divide-[#222226] mt-1">
+                  {FEEDBACK_PROCESS_STEPS.map((step) => (
+                    <li key={step.index} className="py-3.5 last:pb-0">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-mono tabular-nums text-xs font-medium text-[#047857] dark:text-[#34D399] shrink-0">
+                          {step.index}
+                        </span>
+                        <div>
+                          <h4 className="text-sm font-medium text-[#111113] dark:text-white">
+                            {step.title}
+                          </h4>
+                          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed">
+                            {step.description}
+                          </p>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </div>
 
-          {/* Right Column: Lightweight "Proponi un nuovo esercizio per il catalogo" Form */}
+          {/* Right Column: Integrated "Proponi un nuovo esercizio per il catalogo" Form (Firestore community_feedback) */}
           <div className="lg:col-span-7 rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] p-6 sm:p-8 flex flex-col justify-between">
             <div>
               <div className="pb-5 border-b border-neutral-200 dark:border-[#222226]">
@@ -195,9 +190,9 @@ export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps)
                 <h3 className="text-xl font-semibold text-[#111113] dark:text-white">
                   Proponi un nuovo esercizio per il catalogo
                 </h3>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
-                  Manca una variante che usi spesso nelle tue schede? Suggeriscila qui per
-                  includerla nei prossimi aggiornamenti del catalogo con foto guida.
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">
+                  Manca una variante tecnica che utilizzi nelle tue programmazioni? Segnalala qui
+                  per includerla nei prossimi aggiornamenti del catalogo con foto guida.
                 </p>
               </div>
 
@@ -319,7 +314,7 @@ export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps)
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Es. Focus su inclinazione busto e controllo eccentrica"
+                    placeholder="Es. Focus su inclinazione del busto e controllo eccentrico"
                     className="w-full h-11 px-3.5 rounded-lg border border-neutral-200 dark:border-[#26262B] bg-[#F5F5F7] dark:bg-[#08080A] text-sm text-[#111113] dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors"
                   />
                 </div>
@@ -340,16 +335,17 @@ export function CommunitySection({ onOpenFeedbackModal }: CommunitySectionProps)
                   </p>
                 )}
 
-                <div className="pt-1 flex items-center justify-between gap-4">
+                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-lg text-sm font-medium bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                   >
                     <span>{submitting ? 'Invio in corso...' : 'Invia proposta'}</span>
                   </button>
                   <span className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400">
-                    {proposals.length} {proposals.length === 1 ? 'proposta recente' : 'proposte recenti'}
+                    {proposals.length}{' '}
+                    {proposals.length === 1 ? 'proposta recente' : 'proposte recenti'}
                   </span>
                 </div>
               </form>

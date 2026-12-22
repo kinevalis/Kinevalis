@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "CommunityFeedback": {
+      "title": "CommunityFeedback",
+      "description": "Segnalazioni bug, proposte di funzionalità, suggerimenti per il catalogo esercizi e feedback generali inviati dalla sezione Community di Kinevalis.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "Proposta Funzionalità",
+            "Segnalazione Bug",
+            "Nuovo Esercizio",
+            "Feedback Generale"
+          ],
+          "maxLength": 40,
+          "description": "Categoria della segnalazione."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Nuovo",
+            "In valutazione",
+            "In sviluppo",
+            "Risolto"
+          ],
+          "maxLength": 30,
+          "description": "Stato di gestione amministrativa."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Operatore",
+            "Cliente",
+            "Visitatore"
+          ],
+          "maxLength": 20,
+          "description": "Ruolo dichiarato dall'utente."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Titolo sintetico della segnalazione o nome esercizio."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Descrizione dettagliata o note esecutive."
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Contatto opzionale o codice KVO / KVC."
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Piattaforma tecnica (es. Android APK, iOS Safari, PC Desktop)."
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Sezione dell'app interessata (per bug o proposte)."
+        },
+        "exerciseName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nome esercizio per proposte di categoria Nuovo Esercizio."
+        },
+        "muscleGroup": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Gruppo muscolare target dell'esercizio proposto."
+        },
+        "equipment": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Attrezzo utilizzato per l'esercizio proposto."
+        },
+        "internalNote": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Nota interna riservata all'amministratore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server di creazione."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server dell'ultimo aggiornamento."
+        }
+      },
+      "required": [
+        "category",
+        "status",
+        "role",
+        "title",
+        "description",
+        "contact",
+        "platform",
+        "section",
+        "exerciseName",
+        "muscleGroup",
+        "equipment",
+        "internalNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Documento di ruolo amministratore verificato tramite UID Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Email verificata dell'amministratore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp di attivazione ruolo."
+        }
+      },
+      "required": [
+        "email",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/community_feedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityFeedback"
+      },
+      "description": "Segnalazioni e proposte inviate dagli utenti dalla sezione Community; sola creazione pubblica validata, lettura/aggiornamento/eliminazione riservati agli amministratori."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Elenco UID autorizzati all'amministrazione di Kinevalis; accesso in scrittura bloccato dal client."
+    }
+  }
+}

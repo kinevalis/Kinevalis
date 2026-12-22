@@ -1,8 +1,10 @@
 const ADMIN_SESSION_KEY = 'kinevalis_admin_session_v1';
 const ADMIN_HASH_SALT = 'kinevalis-admin-v1:';
-// SHA-256 digest of `${ADMIN_HASH_SALT}0000`
+// SHA-256 digest of `${ADMIN_HASH_SALT}18992002`
 const EXPECTED_ADMIN_DIGEST_HEX =
-  '883ff87a8202eeb2cfa46d29fb020da3e2ee7918f9658471198ff9b6a405a0df';
+  'de811a26192bd71eda8dbfb5779dc9eba841aa6797eb8f3ec8c6003c43c8ed2a';
+
+export const ADMIN_PASSCODE_LENGTH = 8;
 
 function timingSafeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -22,9 +24,8 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 export async function verifyAdminPasscode(input: string): Promise<boolean> {
-  const normalized = input.trim();
-  if (!normalized) return false;
-  const computedHex = await sha256Hex(`${ADMIN_HASH_SALT}${normalized}`);
+  if (input.length !== ADMIN_PASSCODE_LENGTH) return false;
+  const computedHex = await sha256Hex(`${ADMIN_HASH_SALT}${input}`);
   return timingSafeEqualHex(computedHex, EXPECTED_ADMIN_DIGEST_HEX);
 }
 

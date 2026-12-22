@@ -1,11 +1,12 @@
 import { useState, type MouseEvent } from 'react';
-import { Menu, Moon, Sun, X, ArrowUpRight } from 'lucide-react';
+import { Menu, Moon, Shield, Sun, X } from 'lucide-react';
+import { KinevalisMark } from '../kinevalis-app/components/ui/KinevalisLogo';
 
 interface NavbarProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   activeSection: string;
-  onOpenWebApp: () => void;
+  onOpenAdmin: () => void;
 }
 
 const NAV_LINKS = [
@@ -15,51 +16,29 @@ const NAV_LINKS = [
   { id: 'community', label: 'Community', href: '#community' },
 ] as const;
 
-export function Navbar({ theme, onToggleTheme, activeSection, onOpenWebApp }: NavbarProps) {
+export function Navbar({ theme, onToggleTheme, activeSection, onOpenAdmin }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleOpenAppLink = (e: MouseEvent<HTMLAnchorElement>) => {
+  const handleOpenAdminLink = (e: MouseEvent<HTMLAnchorElement>) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
       e.preventDefault();
       setMobileMenuOpen(false);
-      onOpenWebApp();
+      onOpenAdmin();
     }
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-[#F5F5F7]/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-neutral-200 dark:border-[#202024]">
-      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-element Brand Wordmark */}
+    <header className="fixed top-0 inset-x-0 z-40 h-14 sm:h-16 bg-[#F5F5F7]/90 dark:bg-[#000000]/90 backdrop-blur-md border-b border-neutral-200 dark:border-[#202024]">
+      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
+        {/* Zone 1: Single-element Official KINEVALIS Wordmark */}
         <a
           href="#home"
-          className="flex items-center gap-2.5 font-semibold tracking-[0.14em] text-sm text-[#111113] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-sm"
+          aria-label="Kinevalis — Torna in alto"
+          className="inline-flex items-center gap-2 sm:gap-2.5 font-semibold tracking-[0.13em] sm:tracking-[0.14em] text-[13px] sm:text-sm text-[#111113] dark:text-white whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-sm"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect
-              x="2"
-              y="2"
-              width="20"
-              height="20"
-              rx="4"
-              className="stroke-[#111113] dark:stroke-white"
-              strokeWidth="1.75"
-            />
-            <path
-              d="M8.5 7V17M8.5 12L14.5 7M10.8 10.2L15.5 17"
-              className="stroke-[#2563EB] dark:stroke-[#3B82F6]"
-              strokeWidth="1.9"
-              strokeLinecap="square"
-            />
-          </svg>
-          <span>KINEVALIS</span>
+          <KinevalisMark className="w-[20px] h-[20px] sm:w-[23px] sm:h-[23px] shrink-0" />
+          <span className="leading-none">KINEVALIS</span>
         </a>
 
         {/* Zone 2: Clean single-line navigation links */}
@@ -91,25 +70,25 @@ export function Navbar({ theme, onToggleTheme, activeSection, onOpenWebApp }: Na
           })}
         </nav>
 
-        {/* Zone 3: Theme Switch + Primary Action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Theme Switch + Area Admin Link (visible on single row across mobile & desktop) */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
             title={theme === 'dark' ? 'Tema chiaro' : 'Tema scuro'}
-            className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-[#26262B] bg-white dark:bg-[#111113] text-neutral-700 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 hover:text-[#111113] dark:hover:text-white transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="h-9 w-9 sm:h-10 sm:w-10 inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-[#26262B] bg-white dark:bg-[#111113] text-neutral-700 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 hover:text-[#111113] dark:hover:text-white transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
           <a
-            href="/app"
-            onClick={handleOpenAppLink}
-            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 text-sm font-medium rounded-lg bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-black"
+            href="/?admin=1"
+            onClick={handleOpenAdminLink}
+            className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-4 text-xs sm:text-sm font-medium rounded-lg border border-neutral-300 dark:border-[#2A2A30] bg-white dark:bg-[#111113] text-[#111113] dark:text-neutral-100 hover:border-neutral-400 dark:hover:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-[#17171B] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-black"
           >
-            <span>Apri Web App</span>
-            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <Shield className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" aria-hidden="true" />
+            <span>Area Admin</span>
           </a>
 
           <button
@@ -117,7 +96,7 @@ export function Navbar({ theme, onToggleTheme, activeSection, onOpenWebApp }: Na
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Chiudi menu' : 'Apri menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden h-10 w-10 inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-[#26262B] bg-white dark:bg-[#111113] text-neutral-700 dark:text-neutral-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="md:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-[#26262B] bg-white dark:bg-[#111113] text-neutral-700 dark:text-neutral-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -145,12 +124,12 @@ export function Navbar({ theme, onToggleTheme, activeSection, onOpenWebApp }: Na
           </nav>
           <div className="mt-3 pt-3 border-t border-neutral-200 dark:border-[#222226]">
             <a
-              href="/app"
-              onClick={handleOpenAppLink}
-              className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg bg-[#111113] dark:bg-white text-white dark:text-[#000000] cursor-pointer"
+              href="/?admin=1"
+              onClick={handleOpenAdminLink}
+              className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg border border-neutral-300 dark:border-[#2A2A30] bg-[#F5F5F7] dark:bg-[#08080A] text-[#111113] dark:text-white cursor-pointer"
             >
-              <span>Apri Web App</span>
-              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+              <Shield className="w-4 h-4 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />
+              <span>Area Admin</span>
             </a>
           </div>
         </div>

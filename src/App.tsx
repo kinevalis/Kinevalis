@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { OperationalProtocolSection } from './components/OperationalProtocolSection';
 import {
   DownloadSection,
   type ReleaseDownloadPayload,
@@ -8,6 +9,7 @@ import {
 import { FaqSection } from './components/FaqSection';
 import { CommunitySection } from './components/CommunitySection';
 import { Footer } from './components/Footer';
+import { ScrollReactiveBackground } from './components/ScrollReactiveBackground';
 import {
   FeedbackModal,
   ReleaseDownloadModal,
@@ -186,16 +188,19 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#111113] dark:bg-[#000000] dark:text-[#F5F5F7] transition-colors duration-200">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#F5F5F7] text-[#111113] dark:bg-[#000000] dark:text-[#F5F5F7] transition-colors duration-200">
+      <ScrollReactiveBackground />
+
       <Navbar
         theme={theme}
         onToggleTheme={toggleTheme}
         activeSection={activeSection}
-        onOpenWebApp={navigateToApp}
+        onOpenAdmin={openAdminView}
       />
 
-      <main>
+      <main className="relative z-10">
         <HeroSection onOpenWebApp={navigateToApp} />
+        <OperationalProtocolSection />
         <DownloadSection
           onOpenWebApp={navigateToApp}
           onTriggerReleaseDownload={(payload) => setReleasePayload(payload)}

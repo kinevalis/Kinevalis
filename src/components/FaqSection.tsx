@@ -51,10 +51,10 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="py-20 sm:py-24 border-t border-neutral-200 dark:border-[#202024]"
+      className="py-10 sm:py-20 border-t border-neutral-200/90 dark:border-[#202024]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Left Sticky Summary & Search Controls */}
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-24">
@@ -65,8 +65,8 @@ export function FaqSection() {
                 Domande frequenti
               </h2>
               <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-2.5 leading-relaxed">
-                Risposte essenziali su licenza gratuita, funzionamento dei codici KVO/KVC, privacy
-                e installazione su Android e iOS.
+                Chiarimenti su metodologia, accesso riservato con codici KVO/KVC, protezione dei
+                dati con PIN opzionale, sincronizzazione cloud e installazione sui dispositivi.
               </p>
 
               {/* Quick FAQ Search Input */}

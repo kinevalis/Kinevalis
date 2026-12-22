@@ -1,0 +1,419 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Apple,
+  Dumbbell,
+  Home,
+  LogOut,
+  Moon,
+  Ruler,
+  Sun,
+} from 'lucide-react';
+import type {
+  ClientProfile,
+  MeasurementRecord,
+  ProfileDefaults,
+  SyncStatus,
+  ThemeMode,
+} from '../types/anthropometry';
+import type { ClientNutritionState } from '../types/nutrition';
+import type {
+  ExerciseCatalogItem,
+  ExerciseImageMap,
+  RestTimerAlertMode,
+  WorkoutRoutine,
+} from '../types/training';
+import { getClientFullName } from '../utils/storage';
+import {
+  buildActiveSessionFromRoutine,
+  deduplicateExerciseCatalog,
+} from '../utils/training';
+import { scrollToTopInstant } from '../utils/scroll';
+import {
+  ClientAvatar,
+  ClientAvatarModal,
+  type LinkOperatorResult,
+} from './ui/ClientAvatar';
+import { KinevalisWordmark } from './ui/KinevalisLogo';
+import { SyncStatusDot } from './ui/SyncStatusDot';
+import { HomeDashboardTab } from './HomeDashboardTab';
+import {
+  AnthropometryModule,
+  type AnthropometrySubTab,
+} from './AnthropometryModule';
+import { TrainingModule, type TrainingSubTab } from './training/TrainingModule';
+import {
+  NutritionModule,
+  type NutritionSubTab,
+} from './nutrition/NutritionModule';
+import { DailyWellnessGateModal } from './DailyWellnessGateModal';
+import { LogoutConfirmModal } from './LogoutConfirmModal';
+
+type ClientTabKey = 'home' | 'anthropometry' | 'training' | 'nutrition';
+
+interface ClientShellProps {
+  theme: ThemeMode;
+  syncStatus: SyncStatus;
+  todayIso: string;
+  client: ClientProfile;
+  exerciseImages: ExerciseImageMap;
+  sharedCustomExercises: ExerciseCatalogItem[];
+  restAlertMode: RestTimerAlertMode;
+  onToggleTheme: () => void;
+  onChangeRestAlertMode: (mode: RestTimerAlertMode) => void;
+  onUpdateClient: (updater: (client: ClientProfile) => ClientProfile) => void;
+  onUpdateClientNutrition: (
+    updater: (prev: ClientNutritionState) => ClientNutritionState
+  ) => void;
+  onUpdateClientAvatar: (nextAvatarUrl: string | undefined) => void;
+  onUpdateClientPin: (newPin: string | null) => Promise<void>;
+  onLinkOperatorByCode: (operatorCode: string) => Promise<LinkOperatorResult>;
+  onSaveMeasurement: (record: MeasurementRecord) => void;
+  onDeleteMeasurement: (id: string) => void;
+  onUpdateDefaults: (defaults: ProfileDefaults) => void;
+  onSetExerciseImage: (
+    exerciseName: string,
+    dataUrl: string | undefined
+  ) => { ok: boolean; error?: string };
+  onConfirmLogout: () => void;
+}
+
+const CLIENT_NAV_ITEMS: Array<{
+  key: ClientTabKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  activeClass: string;
+}> = [
+  {
+    key: 'home',
+    label: 'Home',
+    icon: Home,
+    activeClass: 'text-[#111113] dark:text-white',
+  },
+  {
+    key: 'anthropometry',
+    label: 'I miei progressi',
+    icon: Ruler,
+    activeClass: 'text-[#2563EB] dark:text-[#3B82F6]',
+  },
+  {
+    key: 'training',
+    label: 'I miei allenamenti',
+    icon: Dumbbell,
+    activeClass: 'text-[#EA580C] dark:text-[#F97316]',
+  },
+  {
+    key: 'nutrition',
+    label: 'Diario alimentare',
+    icon: Apple,
+    activeClass: 'text-[#059669] dark:text-[#10B981]',
+  },
+];
+
+export function ClientShell({
+  theme,
+  syncStatus,
+  todayIso,
+  client,
+  exerciseImages,
+  sharedCustomExercises,
+  restAlertMode,
+  onToggleTheme,
+  onChangeRestAlertMode,
+  onUpdateClient,
+  onUpdateClientNutrition,
+  onUpdateClientAvatar,
+  onUpdateClientPin,
+  onLinkOperatorByCode,
+  onSaveMeasurement,
+  onDeleteMeasurement,
+  onUpdateDefaults,
+  onSetExerciseImage,
+  onConfirmLogout,
+}: ClientShellProps) {
+  const [activeTab, setActiveTab] = useState<ClientTabKey>('home');
+  const [requestedAnthropometrySubTab, setRequestedAnthropometrySubTab] = useState<{
+    tab: AnthropometrySubTab;
+    nonce: number;
+  } | null>(null);
+  const [requestedTrainingSubTab, setRequestedTrainingSubTab] = useState<{
+    tab: TrainingSubTab;
+    nonce: number;
+  } | null>(null);
+  const [requestedNutritionSubTab, setRequestedNutritionSubTab] = useState<{
+    tab: NutritionSubTab;
+    nonce: number;
+  } | null>(null);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  const clientForTraining = useMemo<ClientProfile>(() => {
+    if (sharedCustomExercises.length === 0) return client;
+    return {
+      ...client,
+      customExercises: deduplicateExerciseCatalog([
+        ...sharedCustomExercises,
+        ...client.customExercises,
+      ]),
+    };
+  }, [client, sharedCustomExercises]);
+
+  // Mandatory Daily Wellness gate strictly inside Client View (00:00 – 23:59 local)
+  const needsDailyWellnessGate = useMemo(() => {
+    return !client.nutrition.energySafety.wellnessHistory.some(
+      (entry) => entry.date === todayIso
+    );
+  }, [client.nutrition.energySafety.wellnessHistory, todayIso]);
+
+  // Global Instant Scroll-to-Top on every Client navigation / sub-tab switch
+  useEffect(() => {
+    scrollToTopInstant();
+  }, [
+    client.id,
+    activeTab,
+    requestedAnthropometrySubTab?.nonce,
+    requestedTrainingSubTab?.nonce,
+    requestedNutritionSubTab?.nonce,
+  ]);
+
+  const navigateToAnthropometrySubTab = (tab: AnthropometrySubTab) => {
+    setRequestedAnthropometrySubTab({ tab, nonce: Date.now() });
+    setActiveTab('anthropometry');
+    scrollToTopInstant();
+  };
+
+  const navigateToTrainingSubTab = (tab: TrainingSubTab) => {
+    setRequestedTrainingSubTab({ tab, nonce: Date.now() });
+    setActiveTab('training');
+    scrollToTopInstant();
+  };
+
+  const navigateToNutritionSubTab = (tab: NutritionSubTab) => {
+    setRequestedNutritionSubTab({ tab, nonce: Date.now() });
+    setActiveTab('nutrition');
+    scrollToTopInstant();
+  };
+
+  const handleStartRoutineFromHome = (routine: WorkoutRoutine) => {
+    const live = buildActiveSessionFromRoutine(routine);
+    onUpdateClient((prev) => ({
+      ...prev,
+      activeWorkout: live,
+    }));
+    navigateToTrainingSubTab('live');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
+      {/* Compact Sticky Client Header (Zero client switcher, zero operator controls) */}
+      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-[#E5E5EA] dark:border-[#222225] transition-colors">
+        <div className="max-w-5xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 overflow-hidden">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('home');
+                scrollToTopInstant();
+              }}
+              aria-label="Kinevalis — Torna alla Home"
+              className="inline-flex items-center py-1 rounded-md text-[#111113] dark:text-[#FFFFFF] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111113]/25 dark:focus-visible:ring-white/30"
+            >
+              <KinevalisWordmark />
+            </button>
+
+            <span
+              className="h-4 w-px bg-[#E5E5EA] dark:bg-[#222225] shrink-0"
+              aria-hidden="true"
+            />
+
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setAvatarModalOpen(true)}
+                aria-label="Gestisci foto profilo"
+                title="Foto profilo"
+                className="rounded-full shrink-0 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111113]/25 dark:focus-visible:ring-white/30"
+              >
+                <ClientAvatar client={client} size="sm" showCameraBadge />
+              </button>
+              <span
+                title={getClientFullName(client)}
+                className="min-w-0 flex-1 truncate whitespace-nowrap text-left py-2 text-[13px] sm:text-sm font-semibold text-[#111113] dark:text-white select-none"
+              >
+                {getClientFullName(client)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <SyncStatusDot status={syncStatus} />
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={
+                theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'
+              }
+              title={theme === 'dark' ? 'Tema Chiaro' : 'Tema Scuro'}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {theme === 'dark' ? (
+                <Sun strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              ) : (
+                <Moon strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLogoutConfirmOpen(true)}
+              aria-label="Esci e torna alla schermata di accesso"
+              title="Esci"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut strokeWidth={1.75} className="w-[18px] h-[18px]" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Scrollable Client Content */}
+      <main
+        data-scroll-container
+        className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 pb-24"
+      >
+
+        {activeTab === 'home' && (
+          <HomeDashboardTab
+            role="client"
+            client={client}
+            todayIso={todayIso}
+            onStartRoutine={handleStartRoutineFromHome}
+            onStartFreeWorkout={() => {}}
+            onResumeLiveWorkout={() => navigateToTrainingSubTab('live')}
+            onGoToRoutines={() => navigateToTrainingSubTab('routines')}
+            onGoToNewMeasurement={() => navigateToAnthropometrySubTab('new')}
+            onGoToAnthropometryHistory={() =>
+              navigateToAnthropometrySubTab('history')
+            }
+            onGoToTrainingHistory={() => navigateToTrainingSubTab('history')}
+            onGoToNutrition={() => navigateToNutritionSubTab('diary')}
+            onUpdateClientNutrition={onUpdateClient}
+          />
+        )}
+
+        {activeTab === 'anthropometry' && (
+          <AnthropometryModule
+            role="client"
+            theme={theme}
+            client={client}
+            todayIso={todayIso}
+            editingRecord={null}
+            requestedSubTab={requestedAnthropometrySubTab}
+            onSaveMeasurement={onSaveMeasurement}
+            onUpdateMeasurement={() => {}}
+            onCancelEdit={() => {}}
+            onEditMeasurement={() => {}}
+            onDeleteMeasurement={onDeleteMeasurement}
+            onUpdateDefaults={onUpdateDefaults}
+          />
+        )}
+
+        {activeTab === 'training' && (
+          <TrainingModule
+            role="client"
+            theme={theme}
+            client={clientForTraining}
+            exerciseImages={exerciseImages}
+            restAlertMode={restAlertMode}
+            requestedSubTab={requestedTrainingSubTab}
+            onChangeRestAlertMode={onChangeRestAlertMode}
+            onUpdateClientTraining={onUpdateClient}
+            onSetExerciseImage={onSetExerciseImage}
+          />
+        )}
+
+        {activeTab === 'nutrition' && (
+          <NutritionModule
+            role="client"
+            theme={theme}
+            client={client}
+            requestedSubTab={requestedNutritionSubTab}
+            onUpdateClientNutrition={onUpdateClient}
+          />
+        )}
+      </main>
+
+      {/* Client Bottom Navigation */}
+      <nav
+        aria-label="Navigazione Cliente"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-[#E5E5EA] dark:border-[#222225] pb-safe transition-colors"
+      >
+        <div className="max-w-2xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
+          {CLIENT_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.key;
+
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  if (item.key === 'anthropometry') {
+                    setRequestedAnthropometrySubTab(null);
+                  }
+                  setActiveTab(item.key);
+                  scrollToTopInstant();
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1.5 px-1 transition-colors cursor-pointer ${
+                  isActive
+                    ? item.activeClass
+                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                }`}
+              >
+                <Icon
+                  strokeWidth={1.75}
+                  className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] shrink-0"
+                />
+                <span className="text-[10px] sm:text-[11px] font-medium tracking-tight leading-[1.15] text-center max-w-full whitespace-normal break-words">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Mandatory Daily Wellness Gate Modal (Client View Only, 00:00 – 23:59 local) */}
+      {needsDailyWellnessGate && (
+        <DailyWellnessGateModal
+          activeClient={client}
+          todayIso={todayIso}
+          onLogout={() => setLogoutConfirmOpen(true)}
+          onUpdateNutrition={onUpdateClientNutrition}
+        />
+      )}
+
+      {/* Minimal Profile Photo, Code & PIN Modal (Client View Only) */}
+      <ClientAvatarModal
+        open={avatarModalOpen}
+        client={client}
+        onClose={() => setAvatarModalOpen(false)}
+        onUpdateAvatar={onUpdateClientAvatar}
+        onUpdateClientPin={onUpdateClientPin}
+        onLinkOperatorByCode={onLinkOperatorByCode}
+      />
+
+      {/* Explicit Logout Confirmation Modal */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        role="client"
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          onConfirmLogout();
+        }}
+      />
+    </div>
+  );
+}

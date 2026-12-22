@@ -1,4 +1,5 @@
 import { KINEVALIS_CONFIG } from '../config/kinevalis';
+import { KinevalisMark } from '../kinevalis-app/components/ui/KinevalisLogo';
 
 interface FooterProps {
   onOpenWebApp: () => void;
@@ -7,22 +8,24 @@ interface FooterProps {
 
 export function Footer({ onOpenWebApp, onOpenAdmin }: FooterProps) {
   return (
-    <footer className="border-t border-neutral-200 dark:border-[#202024] bg-[#F5F5F7] dark:bg-[#000000] py-12">
+    <footer className="relative z-10 border-t border-neutral-200/90 dark:border-[#202024] bg-[#F5F5F7]/78 dark:bg-[#000000]/78 backdrop-blur-xs py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
             <span
-              className="font-semibold tracking-[0.14em] text-sm text-[#111113] dark:text-white"
+              className="inline-flex items-center gap-2 font-semibold tracking-[0.14em] text-sm text-[#111113] dark:text-white"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              KINEVALIS
+              <KinevalisMark className="w-[18px] h-[18px] shrink-0" />
+              <span>KINEVALIS</span>
             </span>
             <span className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400">
               {KINEVALIS_CONFIG.version} · {KINEVALIS_CONFIG.licenseLabel}
             </span>
           </div>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Coaching sportivo, antropometria ISAK, dispendio LARN / Fattoriale 24h e nutrizione.
+            Antropometria standardizzata ISAK, bilanciamento nutrizionale LARN/24h e programmazione
+            dell’allenamento.
           </p>
         </div>
 
@@ -58,7 +61,7 @@ export function Footer({ onOpenWebApp, onOpenAdmin }: FooterProps) {
             }}
             className="hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer"
           >
-            Apri Web App
+            Apri Kinevalis App
           </a>
         </nav>
       </div>

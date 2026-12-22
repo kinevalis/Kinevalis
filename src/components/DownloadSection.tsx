@@ -77,11 +77,11 @@ export function DownloadSection({
   return (
     <section
       id="download"
-      className="py-20 sm:py-24 border-t border-neutral-200 dark:border-[#202024]"
+      className="py-10 sm:py-20 border-t border-neutral-200/90 dark:border-[#202024]"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
           <div className="max-w-2xl">
             <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mb-2">
               Download e Installazione · {KINEVALIS_CONFIG.version} · {KINEVALIS_CONFIG.releaseDate}
@@ -90,8 +90,9 @@ export function DownloadSection({
               Installa Kinevalis sul tuo dispositivo.
             </h2>
             <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 mt-2.5 leading-relaxed">
-              Kinevalis è disponibile subito a schermo intero su iPhone, Android e Desktop senza
-              passare dagli store. Scegli la tua piattaforma per aprirla o aggiungerla alla Home.
+              Accedi subito a Kinevalis a schermo intero su Android, iPhone e Desktop senza
+              procedure complesse. Tutti i dispositivi condividono la stessa sincronizzazione cloud
+              in tempo reale protetta dai codici profilo KVO e KVC.
             </p>
           </div>
 
@@ -99,7 +100,7 @@ export function DownloadSection({
           <div
             role="tablist"
             aria-label="Seleziona piattaforma di installazione"
-            className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] self-start md:self-auto"
+            className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl border border-neutral-200 dark:border-[#242428] bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs self-start md:self-auto"
           >
             {PLATFORM_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -111,7 +112,7 @@ export function DownloadSection({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setPlatform(tab.id)}
-                  className={`inline-flex items-center gap-2 h-10 px-4 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  className={`inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                     active
                       ? 'bg-[#111113] dark:bg-white text-white dark:text-[#000000]'
                       : 'text-neutral-600 dark:text-neutral-400 hover:text-[#111113] dark:hover:text-white'
@@ -128,7 +129,7 @@ export function DownloadSection({
         {/* Single-Elevation Platform Panel */}
         <div
           role="tabpanel"
-          className="rounded-xl border border-neutral-200 dark:border-[#242428] bg-white dark:bg-[#111113] overflow-hidden"
+          className="rounded-xl border border-neutral-200 dark:border-[#242428] bg-white/95 dark:bg-[#111113]/95 backdrop-blur-xs overflow-hidden"
         >
           {platform === 'android' && (
             <div className="p-6 sm:p-8 lg:p-10">
@@ -159,11 +160,11 @@ export function DownloadSection({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
                   <a
                     href="/app"
                     onClick={handleOpenAppLink}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111113]"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-lg text-sm font-medium bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111113]"
                   >
                     <span>Apri Kinevalis App</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -171,7 +172,7 @@ export function DownloadSection({
                   <button
                     type="button"
                     onClick={handleCopyWebUrl}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {copiedUrl ? (
                       <>
@@ -324,11 +325,11 @@ export function DownloadSection({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
                   <a
                     href="/app"
                     onClick={handleOpenAppLink}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium bg-[#059669] hover:bg-[#047857] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#000000] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-lg text-sm font-medium bg-[#059669] hover:bg-[#047857] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#000000] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>Apri Kinevalis App</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -336,7 +337,7 @@ export function DownloadSection({
                   <button
                     type="button"
                     onClick={handleCopyWebUrl}
-                    className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {copiedUrl ? (
                       <>
@@ -600,11 +601,11 @@ export function DownloadSection({
                     </li>
                   </ol>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-2.5">
+                  <div className="mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
                     <a
                       href="/app"
                       onClick={handleOpenAppLink}
-                      className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-lg text-sm font-medium bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Apri Kinevalis App</span>
                       <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -612,7 +613,7 @@ export function DownloadSection({
                     <button
                       type="button"
                       onClick={handleCopyWebUrl}
-                      className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg text-sm font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {copiedUrl ? (
                         <>

@@ -429,11 +429,11 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
 
             {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
 
-            <div className="pt-1 flex items-center justify-between gap-3">
+            <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 px-5 rounded-lg text-sm font-medium bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-lg text-sm font-medium bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white cursor-pointer"
               >
                 {submitting ? 'Invio in corso...' : 'Invia segnalazione'}
               </button>

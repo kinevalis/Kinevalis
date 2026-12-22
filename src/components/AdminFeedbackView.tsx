@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -21,11 +21,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ADMIN_PASSCODE_LENGTH,
   clearAdminSession,
   isAdminSessionUnlocked,
   markAdminSessionUnlocked,
   verifyAdminPasscode,
 } from '../lib/adminAuth';
+import { KinevalisMark } from '../kinevalis-app/components/ui/KinevalisLogo';
 import {
   auth,
   FIREBASE_PROJECT_ID,
@@ -104,7 +106,7 @@ export function AdminFeedbackView({
   const [unlocked, setUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
   const [passcode, setPasscode] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  const verifySeqRef = useRef(0);
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [cloudLive, setCloudLive] = useState(false);
@@ -172,23 +174,26 @@ export function AdminFeedbackView({
     };
   }, [unlocked, firebaseUser?.uid]);
 
-  const handleUnlock = async (e: FormEvent) => {
-    e.preventDefault();
-    setVerifying(true);
-    setAuthError(null);
+  const handlePasscodeChange = async (nextValue: string) => {
+    setPasscode(nextValue);
+    if (authError) setAuthError(null);
 
-    try {
-      const ok = await verifyAdminPasscode(passcode);
-      if (!ok) {
-        setAuthError('Password amministratore non corretta.');
-        return;
-      }
+    if (nextValue.length !== ADMIN_PASSCODE_LENGTH) {
+      return;
+    }
+
+    const seq = ++verifySeqRef.current;
+    const ok = await verifyAdminPasscode(nextValue);
+    if (seq !== verifySeqRef.current) return;
+
+    if (ok) {
       markAdminSessionUnlocked();
       setUnlocked(true);
       setPasscode('');
+      setAuthError(null);
       setItems(readLocalFeedback());
-    } finally {
-      setVerifying(false);
+    } else {
+      setAuthError('Codice amministratore non valido.');
     }
   };
 
@@ -340,33 +345,10 @@ export function AdminFeedbackView({
             <button
               type="button"
               onClick={onExitToSite}
-              className="flex items-center gap-2.5 font-semibold tracking-[0.14em] text-sm text-[#111113] dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-2 font-semibold tracking-[0.14em] text-sm text-[#111113] dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <rect
-                  x="2"
-                  y="2"
-                  width="20"
-                  height="20"
-                  rx="4"
-                  className="stroke-[#111113] dark:stroke-white"
-                  strokeWidth="1.75"
-                />
-                <path
-                  d="M8.5 7V17M8.5 12L14.5 7M10.8 10.2L15.5 17"
-                  className="stroke-[#2563EB] dark:stroke-[#3B82F6]"
-                  strokeWidth="1.9"
-                  strokeLinecap="square"
-                />
-              </svg>
+              <KinevalisMark className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] shrink-0" />
               <span>KINEVALIS</span>
             </button>
             <span aria-hidden="true" className="text-neutral-300 dark:text-neutral-700">
@@ -430,27 +412,34 @@ export function AdminFeedbackView({
                 </p>
               </div>
 
-              <form onSubmit={handleUnlock} className="mt-6 space-y-4" noValidate>
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="mt-6 space-y-4"
+                noValidate
+              >
                 <div>
                   <label
                     htmlFor="admin-passcode"
                     className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5"
                   >
-                    Password amministratore
+                    Codice di accesso amministratore
                   </label>
                   <input
                     id="admin-passcode"
                     type="password"
-                    autoComplete="current-password"
+                    inputMode="numeric"
+                    autoComplete="off"
                     autoFocus
                     value={passcode}
                     onChange={(e) => {
-                      setPasscode(e.target.value);
-                      if (authError) setAuthError(null);
+                      void handlePasscodeChange(e.target.value);
                     }}
-                    placeholder="Inserisci codice di sblocco"
-                    className="w-full h-11 px-3.5 rounded-lg border border-neutral-200 dark:border-[#26262B] bg-[#F5F5F7] dark:bg-[#08080A] font-mono tabular-nums text-sm text-[#111113] dark:text-white focus:outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
+                    placeholder="Digita il codice per accedere automaticamente"
+                    className="w-full h-11 px-3.5 rounded-lg border border-neutral-200 dark:border-[#26262B] bg-[#F5F5F7] dark:bg-[#08080A] font-mono tabular-nums tracking-[0.18em] text-sm text-[#111113] dark:text-white placeholder:tracking-normal focus:outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
                   />
+                  <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    Il pannello si apre automaticamente appena viene inserito il codice corretto.
+                  </p>
                 </div>
 
                 {authError && (
@@ -458,14 +447,6 @@ export function AdminFeedbackView({
                     {authError}
                   </p>
                 )}
-
-                <button
-                  type="submit"
-                  disabled={verifying}
-                  className="w-full h-11 rounded-lg text-sm font-medium bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white transition-colors cursor-pointer"
-                >
-                  {verifying ? 'Verifica in corso...' : 'Sblocca pannello Admin'}
-                </button>
               </form>
 
               <p className="mt-5 pt-4 border-t border-neutral-200 dark:border-[#222226] text-xs text-neutral-500 dark:text-neutral-400">
