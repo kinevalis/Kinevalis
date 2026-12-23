@@ -1,0 +1,8 @@
+{
+  "name": "Kinevalis",
+  "description": "Sito ufficiale di Kinevalis: app gratuita di coaching sportivo, antropometria ISAK, dispendio energetico LARN e nutrizione.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,225 @@
+import React, { useRef, useState } from 'react';
+import { Check, Download, Upload, X } from 'lucide-react';
+import type { PerfTrackAppState } from '../types/anthropometry';
+import type { ExerciseImageMap } from '../types/training';
+import {
+  downloadBackupJson,
+  parseBackupJson,
+  type ParsedBackupResult,
+} from '../utils/storage';
+
+interface BackupModalProps {
+  open: boolean;
+  onClose: () => void;
+  appState: PerfTrackAppState;
+  exerciseImages?: ExerciseImageMap;
+  onImportReplace: (parsed: ParsedBackupResult) => void;
+  onImportMerge: (parsed: ParsedBackupResult) => void;
+}
+
+export function BackupModal({
+  open,
+  onClose,
+  appState,
+  exerciseImages,
+  onImportReplace,
+  onImportMerge,
+}: BackupModalProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<{
+    filename: string;
+    parsed: ParsedBackupResult;
+  } | null>(null);
+
+  if (!open) return null;
+
+  const totalMeasurements = appState.clients.reduce(
+    (sum, c) => sum + c.measurements.length,
+    0
+  );
+
+  const handleExport = () => {
+    setErrorMessage(null);
+    const filename = downloadBackupJson(appState, exerciseImages);
+    setStatusMessage(`Backup esportato: ${filename}`);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = parseBackupJson(text);
+      setPendingImport({
+        filename: file.name,
+        parsed,
+      });
+    } catch (err) {
+      setPendingImport(null);
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Impossibile leggere il file selezionato.'
+      );
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const applyReplace = () => {
+    if (!pendingImport) return;
+    onImportReplace(pendingImport.parsed);
+    setStatusMessage(
+      `Ripristinate ${pendingImport.parsed.totalMeasurements} rilevazioni dal backup.`
+    );
+    setPendingImport(null);
+  };
+
+  const applyMerge = () => {
+    if (!pendingImport) return;
+    onImportMerge(pendingImport.parsed);
+    setStatusMessage(
+      `Dati uniti con ${pendingImport.parsed.totalMeasurements} rilevazioni dal backup.`
+    );
+    setPendingImport(null);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="backup-modal-title"
+    >
+      <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#111113] border-t sm:border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] flex items-start justify-between gap-3">
+          <div>
+            <h2
+              id="backup-modal-title"
+              className="text-[16px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]"
+            >
+              Backup Dati (JSON)
+            </h2>
+            <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              Esporta o ripristina profili, rilevazioni, schede e allenamenti.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi pannello backup"
+            className="h-8 w-8 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+
+        <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+          {/* Feedback */}
+          {(statusMessage || errorMessage) && (
+            <div className="px-5 py-3">
+              {statusMessage && (
+                <div className="text-[12px] font-medium text-[#10B981] flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" strokeWidth={2} />
+                  <span>{statusMessage}</span>
+                </div>
+              )}
+              {errorMessage && (
+                <div className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]">
+                  {errorMessage}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Export Section */}
+          <div className="p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <span>Archivio locale</span>
+              <span className="tabular-nums font-medium text-[#111113] dark:text-[#FFFFFF] text-right">
+                {appState.clients.length}{' '}
+                {appState.clients.length === 1 ? 'cliente' : 'clienti'} · {totalMeasurements}{' '}
+                {totalMeasurements === 1 ? 'misura' : 'misure'} ·{' '}
+                {appState.clients.reduce((s, c) => s + c.workoutSessions.length, 0)} allen.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleExport}
+              className="w-full h-10 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] font-semibold text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.75} />
+              <span>Esporta Backup JSON</span>
+            </button>
+          </div>
+
+          {/* Import Section */}
+          <div className="p-5 space-y-3">
+            <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+              Ripristina da un file esportato in precedenza
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full h-10 rounded-[10px] bg-[#F2F2F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[#111113] dark:text-[#FFFFFF] font-medium text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Upload className="w-4 h-4" strokeWidth={1.75} />
+              <span>Seleziona file JSON</span>
+            </button>
+
+            {pendingImport && (
+              <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
+                <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  File pronto:{' '}
+                  <strong className="text-[#111113] dark:text-[#FFFFFF]">
+                    {pendingImport.filename}
+                  </strong>{' '}
+                  (
+                  {pendingImport.parsed.kind === 'v2' && (
+                    <>
+                      <span className="tabular-nums">{pendingImport.parsed.clients.length}</span>{' '}
+                      clienti,{' '}
+                    </>
+                  )}
+                  <span className="tabular-nums">{pendingImport.parsed.totalMeasurements}</span>{' '}
+                  rilevazioni)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={applyMerge}
+                    className="h-9 rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-[#FFFFFF] hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] text-[12px] font-semibold transition-colors cursor-pointer"
+                  >
+                    Unisci ai dati
+                  </button>
+                  <button
+                    type="button"
+                    onClick={applyReplace}
+                    className="h-9 rounded-[8px] bg-[#DC2626] dark:bg-[#EF4444] text-white text-[12px] font-semibold transition-colors cursor-pointer"
+                  >
+                    Sostituisci tutto
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
