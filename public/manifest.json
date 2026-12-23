@@ -1,34 +1,29 @@
 {
-  "id": "/",
   "name": "Kinevalis",
   "short_name": "Kinevalis",
-  "description": "Web App professionale per valutazione antropometrica, allenamento e nutrizione.",
-  "start_url": "/",
+  "description": "Coaching sportivo, antropometria ISAK, dispendio energetico LARN/Fattoriale 24h, nutrizione e allenamento.",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#000000",
+  "orientation": "portrait-primary",
   "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "it",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-192-maskable.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-512-maskable.png",
+      "src": "/pwa-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

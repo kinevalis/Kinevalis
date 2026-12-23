@@ -2,22 +2,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
-    color-scheme: light;
+    scroll-behavior: smooth;
     font-family: var(--font-sans);
-    -webkit-tap-highlight-color: transparent;
-    background-color: #F5F5F7;
-  }
-
-  html.dark {
-    color-scheme: dark;
-    background-color: #000000;
+    scroll-padding-top: 5rem;
   }
 
   h1,
@@ -25,43 +19,36 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    text-wrap: balance;
   }
 
-  /* Remove default number input spinners for cleaner mobile/desktop numeric entry */
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  input[type="number"] {
-    -moz-appearance: textfield;
+  .dark body {
+    letter-spacing: 0.008em;
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+/* iOS Notch / Dynamic Island & Home Indicator safe-area utilities */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
-@keyframes setCheckPop {
+@keyframes setPop {
   0% {
-    transform: scale(0.84);
+    transform: scale(0.96);
   }
-  55% {
-    transform: scale(1.08);
+  50% {
+    transform: scale(1.03);
   }
   100% {
     transform: scale(1);
@@ -69,15 +56,19 @@
 }
 
 .animate-set-pop {
-  animation: setCheckPop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: setPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
