@@ -26,8 +26,14 @@ import type {
 import { formatItalianDate, getTodayIsoDate } from '../../utils/calculations';
 import {
   blockInvalidNumericKeyDown,
+  exceedsNumericLimit,
+  HEIGHT_MAX_ERROR,
+  MAX_BODY_WEIGHT_KG,
+  MAX_HEIGHT_CM,
+  sanitizeClampedHeightChange,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
+  WEIGHT_MAX_ERROR,
 } from '../../utils/numericInput';
 import {
   ATHLETE_VOLUME_OPTIONS,
@@ -131,10 +137,26 @@ export function NutritionTargetsSubTab({
     setAthleteFatPctDraft(String(Math.round(cfg.athleteFatPercent)));
   }, [client.id]);
 
+  const fallbackWeightExceedsMax = exceedsNumericLimit(
+    fallbackWeight,
+    MAX_BODY_WEIGHT_KG
+  );
+  const fallbackHeightExceedsMax = exceedsNumericLimit(
+    fallbackHeight,
+    MAX_HEIGHT_CM
+  );
+
+  const rawFallbackWeight = Number(fallbackWeight.replace(',', '.')) || 0;
+  const rawFallbackHeight = Number(fallbackHeight.replace(',', '.')) || 0;
+
   const effectiveWeight =
-    biometrics.weightKg ?? (Number(fallbackWeight.replace(',', '.')) || 0);
+    biometrics.weightKg ??
+    (rawFallbackWeight > MAX_BODY_WEIGHT_KG
+      ? MAX_BODY_WEIGHT_KG
+      : rawFallbackWeight);
   const effectiveHeight =
-    biometrics.heightCm ?? (Number(fallbackHeight.replace(',', '.')) || 0);
+    biometrics.heightCm ??
+    (rawFallbackHeight > MAX_HEIGHT_CM ? MAX_HEIGHT_CM : rawFallbackHeight);
   const effectiveAge = biometrics.age ?? (Number(fallbackAge.replace(',', '.')) || 0);
 
   const effectiveBmi = useMemo(() => {
@@ -823,22 +845,22 @@ export function NutritionTargetsSubTab({
       {/* Single Source of Truth Top KPI Bar: DET / Mantenimento · Target Attivo · Fase Attiva */}
       <section
         aria-label="Riepilogo fabbisogno energetico"
-        className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+        className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
       >
-        <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#222225]">
           <div className="p-3.5 sm:p-4 min-w-0">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
               DET / Mantenimento
             </div>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="text-lg sm:text-2xl font-semibold tabular-nums tracking-tight text-[#111113] dark:text-white">
+              <span className="text-lg sm:text-2xl font-semibold tabular-nums tracking-tight text-slate-800 dark:text-white">
                 {maintenanceTdeeKcal !== null
                   ? maintenanceTdeeKcal.toLocaleString('it-IT')
                   : '—'}
               </span>
-              <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kcal</span>
+              <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kcal</span>
             </div>
-            <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+            <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5 truncate">
               {bmrKcal !== null ? `MB ${bmrKcal.toLocaleString('it-IT')} kcal` : 'MB —'} ·{' '}
               {detMethodLabel}
               {pregnancySupplementKcal > 0 ? ` (+${pregnancySupplementKcal})` : ''}
@@ -847,22 +869,22 @@ export function NutritionTargetsSubTab({
 
           <div className="p-3.5 sm:p-4 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
                 Target attivo
               </span>
               {cfg.isManualTargetOverride && (
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#111113] dark:text-white leading-none shrink-0">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100/90 dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-slate-800 dark:text-white leading-none shrink-0">
                   Personalizzato
                 </span>
               )}
             </div>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="text-lg sm:text-2xl font-semibold tabular-nums tracking-tight text-[#059669] dark:text-[#10B981]">
+              <span className="text-lg sm:text-2xl font-semibold tabular-nums tracking-tight text-emerald-800 dark:text-[#10B981]">
                 {cfg.targetKcal.toLocaleString('it-IT')}
               </span>
-              <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kcal</span>
+              <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kcal</span>
             </div>
-            <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+            <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5 truncate">
               {macroPreview}
             </div>
             {cfg.isManualTargetOverride &&
@@ -871,7 +893,7 @@ export function NutritionTargetsSubTab({
                 <button
                   type="button"
                   onClick={handleRestoreFromCalculation}
-                  className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[#059669] dark:text-[#10B981] hover:underline cursor-pointer"
+                  className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 dark:text-[#10B981] hover:underline cursor-pointer"
                 >
                   <RotateCcw strokeWidth={2} className="w-2.5 h-2.5" />
                   <span>Ripristina da calcolo</span>
@@ -880,20 +902,20 @@ export function NutritionTargetsSubTab({
           </div>
 
           <div className="p-3.5 sm:p-4 min-w-0">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
               Fase attiva
             </div>
-            <div className="mt-1 text-sm sm:text-base font-semibold tabular-nums tracking-tight text-[#111113] dark:text-white truncate">
+            <div className="mt-1 text-sm sm:text-base font-semibold tabular-nums tracking-tight text-slate-800 dark:text-white truncate">
               {phaseShortLabel}
             </div>
-            <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+            <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5 truncate">
               {phaseDeltaSummaryLabel}
             </div>
           </div>
         </div>
 
         {safetyEval.blockAutoCalorieSuggestions && (
-          <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#EF4444]/10 flex items-center justify-between gap-2 text-xs text-[#DC2626] dark:text-[#EF4444]">
+          <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] bg-[#EF4444]/10 flex items-center justify-between gap-2 text-xs text-red-700 dark:text-[#EF4444]">
             <div className="flex items-center gap-1.5 min-w-0">
               <ShieldAlert strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
               <span className="font-medium truncate">
@@ -928,13 +950,13 @@ export function NutritionTargetsSubTab({
         noPadding
       >
         {/* Biometrics Reference Strip */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 divide-x divide-[#E5E5EA] dark:divide-[#222225] border-b border-[#E5E5EA] dark:border-[#222225]">
-          <div className="p-3 border-b sm:border-b-0 border-[#E5E5EA] dark:border-[#222225]">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="grid grid-cols-3 sm:grid-cols-6 divide-x divide-slate-200/80 dark:divide-[#222225] border-b border-slate-200/90 dark:border-[#222225]">
+          <div className="p-3 border-b sm:border-b-0 border-slate-200/90 dark:border-[#222225]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               Peso ·{' '}
               {biometrics.weightKg !== null ? (
                 biometrics.weightIsFromClient ? (
-                  <span className="font-semibold text-[#2563EB] dark:text-[#3B82F6]">
+                  <span className="font-semibold text-blue-700 dark:text-[#3B82F6]">
                     Peso cliente
                   </span>
                 ) : (
@@ -945,28 +967,44 @@ export function NutritionTargetsSubTab({
               )}
             </div>
             {biometrics.weightKg !== null ? (
-              <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+              <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
                 {biometrics.weightKg.toFixed(1)} kg
               </div>
             ) : (
-              <input
-                type="text"
-                inputMode="decimal"
-                value={fallbackWeight}
-                onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
-                onChange={(e) =>
-                  setFallbackWeight(
-                    sanitizeDecimalInput(e.target.value, 300, fallbackWeight)
-                  )
-                }
-                aria-label="Peso di stima in kg"
-                className="mt-1 w-full h-7 px-2 rounded-md bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
-              />
+              <div>
+                <input
+                  type="number"
+                  min={0}
+                  max={MAX_BODY_WEIGHT_KG}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={fallbackWeight}
+                  onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
+                  onChange={(e) =>
+                    setFallbackWeight(sanitizeDecimalInput(e.target.value))
+                  }
+                  aria-label="Peso di stima in kg"
+                  aria-invalid={fallbackWeightExceedsMax}
+                  className={`mt-1 w-full h-7 px-2 rounded-md bg-slate-100/90 dark:bg-[#1C1C1E] border text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                    fallbackWeightExceedsMax
+                      ? 'border-[#DC2626] dark:border-[#EF4444]'
+                      : 'border-transparent focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]'
+                  }`}
+                />
+                {fallbackWeightExceedsMax && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-[10px] font-medium leading-tight text-red-700 dark:text-[#EF4444]"
+                  >
+                    {WEIGHT_MAX_ERROR}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
-          <div className="p-3 border-b sm:border-b-0 border-[#E5E5EA] dark:border-[#222225]">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="p-3 border-b sm:border-b-0 border-slate-200/90 dark:border-[#222225]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               Statura ·{' '}
               {biometrics.heightCm !== null
                 ? client.defaults.heightCm.trim()
@@ -975,28 +1013,44 @@ export function NutritionTargetsSubTab({
                 : 'Manuale'}
             </div>
             {biometrics.heightCm !== null ? (
-              <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+              <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
                 {biometrics.heightCm} cm
               </div>
             ) : (
-              <input
-                type="text"
-                inputMode="decimal"
-                value={fallbackHeight}
-                onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
-                onChange={(e) =>
-                  setFallbackHeight(
-                    sanitizeDecimalInput(e.target.value, 250, fallbackHeight)
-                  )
-                }
-                aria-label="Statura di stima in cm"
-                className="mt-1 w-full h-7 px-2 rounded-md bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
-              />
+              <div>
+                <input
+                  type="number"
+                  min={0}
+                  max={MAX_HEIGHT_CM}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={fallbackHeight}
+                  onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
+                  onChange={(e) =>
+                    setFallbackHeight(sanitizeClampedHeightChange(e))
+                  }
+                  aria-label="Statura di stima in cm"
+                  aria-invalid={fallbackHeightExceedsMax}
+                  className={`mt-1 w-full h-7 px-2 rounded-md bg-slate-100/90 dark:bg-[#1C1C1E] border text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                    fallbackHeightExceedsMax
+                      ? 'border-[#DC2626] dark:border-[#EF4444]'
+                      : 'border-transparent focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]'
+                  }`}
+                />
+                {fallbackHeightExceedsMax && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-[10px] font-medium leading-tight text-red-700 dark:text-[#EF4444]"
+                  >
+                    {HEIGHT_MAX_ERROR}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
-          <div className="p-3 border-b sm:border-b-0 border-[#E5E5EA] dark:border-[#222225]">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="p-3 border-b sm:border-b-0 border-slate-200/90 dark:border-[#222225]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               Età ·{' '}
               {biometrics.age !== null
                 ? client.birthDate
@@ -1005,7 +1059,7 @@ export function NutritionTargetsSubTab({
                 : 'Manuale'}
             </div>
             {biometrics.age !== null ? (
-              <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+              <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
                 {biometrics.age} anni
               </div>
             ) : (
@@ -1018,41 +1072,41 @@ export function NutritionTargetsSubTab({
                   setFallbackAge(sanitizeIntegerInput(e.target.value, 120, fallbackAge))
                 }
                 aria-label="Età di stima"
-                className="mt-1 w-full h-7 px-2 rounded-md bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="mt-1 w-full h-7 px-2 rounded-md bg-slate-100/90 dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             )}
           </div>
 
           <div className="p-3">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               BMI · Stimato
             </div>
-            <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+            <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
               {effectiveBmi !== null ? effectiveBmi.toFixed(1) : '—'}
             </div>
           </div>
 
           <div className="p-3">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               FM% · {biometrics.fmPercent !== null ? 'Stimato' : 'N/D'}
             </div>
-            <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+            <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
               {biometrics.fmPercent !== null ? `${biometrics.fmPercent.toFixed(1)}%` : '—'}
             </div>
           </div>
 
           <div className="p-3">
-            <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
               FFM · {biometrics.ffmKg !== null ? 'Stimato' : 'N/D'}
             </div>
-            <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-0.5">
+            <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-0.5">
               {biometrics.ffmKg !== null ? `${biometrics.ffmKg.toFixed(1)} kg` : '—'}
             </div>
           </div>
         </div>
 
         <div className="p-4 space-y-3">
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
             {BMR_FORMULAS.map((f) => {
               const active = cfg.bmrFormula === f.id;
               return (
@@ -1062,14 +1116,14 @@ export function NutritionTargetsSubTab({
                   onClick={() => commitWithCascade({ bmrFormula: f.id })}
                   className={`min-h-[40px] px-2 py-1.5 rounded-[8px] text-center transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
                   }`}
                 >
                   <div className="text-[11px] sm:text-xs leading-tight truncate">
                     {f.label}
                   </div>
-                  <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93] leading-tight mt-0.5">
+                  <div className="text-[10px] text-slate-600 dark:text-[#8E8E93] leading-tight mt-0.5">
                     {f.year}
                   </div>
                 </button>
@@ -1078,65 +1132,65 @@ export function NutritionTargetsSubTab({
           </div>
 
           {/* Dynamic Formula Reliability Note */}
-          <div className="px-3 py-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] space-y-1.5">
+          <div className="px-3 py-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`text-[11px] font-semibold ${
                   bmrReliability.tone === 'emerald'
-                    ? 'text-[#059669] dark:text-[#10B981]'
+                    ? 'text-emerald-800 dark:text-[#10B981]'
                     : bmrReliability.tone === 'warning'
                     ? 'text-[#D97706] dark:text-[#FBBF24]'
-                    : 'text-[#111113] dark:text-white'
+                    : 'text-slate-800 dark:text-white'
                 }`}
               >
                 Affidabilità stimata · {bmrReliability.levelLabel}
               </span>
-              <span className="text-[10px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-[10px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                 Range ottimale BMI 18,5–25
               </span>
             </div>
 
-            <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed">
               {bmrReliability.formulaNote}
             </p>
 
             {bmrReliability.bmiWarning && (
-              <div className="flex items-start gap-1.5 pt-1 border-t border-[#E5E5EA] dark:border-[#222225] text-xs font-medium text-[#D97706] dark:text-[#FBBF24]">
+              <div className="flex items-start gap-1.5 pt-1 border-t border-slate-200/90 dark:border-[#222225] text-xs font-medium text-[#D97706] dark:text-[#FBBF24]">
                 <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>{bmrReliability.bmiWarning}</span>
               </div>
             )}
 
             {bmrReliability.profileHint && (
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] pt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] pt-0.5">
                 {bmrReliability.profileHint}
               </p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 divide-x divide-[#E5E5EA] dark:divide-[#222225] border border-[#E5E5EA] dark:border-[#222225] rounded-[10px]">
+          <div className="grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-[#222225] border border-slate-200/90 dark:border-[#222225] rounded-[10px]">
             <div className="p-3">
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 MB giornaliero
               </div>
               <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-xl font-semibold tabular-nums tracking-tight text-[#111113] dark:text-white">
+                <span className="text-xl font-semibold tabular-nums tracking-tight text-slate-800 dark:text-white">
                   {bmrKcal !== null ? bmrKcal.toLocaleString('it-IT') : '—'}
                 </span>
-                <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   kcal/die
                 </span>
               </div>
             </div>
             <div className="p-3">
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 MB orario (MB / 24)
               </div>
               <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-xl font-semibold tabular-nums tracking-tight text-[#111113] dark:text-white">
+                <span className="text-xl font-semibold tabular-nums tracking-tight text-slate-800 dark:text-white">
                   {bmrHourly !== null ? bmrHourly.toFixed(1) : '—'}
                 </span>
-                <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   kcal/h
                 </span>
               </div>
@@ -1154,11 +1208,11 @@ export function NutritionTargetsSubTab({
         noPadding
       >
         {/* Mode Switcher Bar */}
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
             Modalità calcolo DET
           </span>
-          <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+          <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
             {(
               [
                 { id: 'laf', label: 'Rapida (LAF)', disabled: false },
@@ -1182,10 +1236,10 @@ export function NutritionTargetsSubTab({
                 }
                 className={`h-8 px-2.5 sm:px-3 rounded-[7px] text-xs font-medium transition-colors whitespace-nowrap ${
                   m.disabled
-                    ? 'opacity-40 cursor-not-allowed text-[#6E6E73] dark:text-[#8E8E93]'
+                    ? 'opacity-40 cursor-not-allowed text-slate-600 dark:text-[#8E8E93]'
                     : cfg.detMode === m.id
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold cursor-pointer'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white cursor-pointer'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold cursor-pointer'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer'
                 }`}
               >
                 {m.label}
@@ -1196,31 +1250,31 @@ export function NutritionTargetsSubTab({
 
         {/* LAF, 24h Factorial, or Empirical Active Header */}
         {cfg.detMode === 'empirical' ? (
-          <div className="px-4 py-3 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+          <div className="px-4 py-3 bg-slate-100/75 dark:bg-[#1C1C1E]/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="text-slate-600 dark:text-[#8E8E93] tabular-nums">
               Modalità attiva:{' '}
-              <span className="font-semibold text-[#111113] dark:text-white">
+              <span className="font-semibold text-slate-800 dark:text-white">
                 TDEE Empirico ({empiricalWindow} gg)
               </span>
               {empiricalResult.isValid && empiricalResult.reliabilityLabel && (
                 <span> · {empiricalResult.reliabilityLabel}</span>
               )}
             </div>
-            <span className="text-[11px] font-medium text-[#059669] dark:text-[#10B981]">
+            <span className="text-[11px] font-medium text-emerald-800 dark:text-[#10B981]">
               Calibrato su peso e diario
             </span>
           </div>
         ) : cfg.detMode === 'laf' ? (
           <div>
-            <div className="px-4 py-2.5 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+            <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
                 {clientEnergyCompleted && lafFactor !== null ? (
                   <>
                     LAF scelto:{' '}
-                    <span className="font-semibold text-[#111113] dark:text-white">
+                    <span className="font-semibold text-slate-800 dark:text-white">
                       {selectedLafOption.label}
                     </span>{' '}
-                    <span className="font-mono font-semibold text-[#059669] dark:text-[#10B981]">
+                    <span className="font-mono font-semibold text-emerald-800 dark:text-[#10B981]">
                       ({lafFactor.toFixed(2)})
                     </span>
                     {clientEnergyUpdatedLabel && (
@@ -1232,7 +1286,7 @@ export function NutritionTargetsSubTab({
                 )}
               </div>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[10px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
                 <Lock strokeWidth={1.75} className="w-3 h-3" />
                 <span>Sincronizzato dal cliente</span>
               </span>
@@ -1240,14 +1294,14 @@ export function NutritionTargetsSubTab({
 
             {!clientEnergyCompleted ? (
               <div className="px-4 py-6 text-center space-y-1.5">
-                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] text-[#6E6E73] dark:text-[#8E8E93] mx-auto">
+                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-slate-600 dark:text-[#8E8E93] mx-auto">
                   <Clock strokeWidth={1.75} className="w-4 h-4" />
                 </div>
-                <p className="text-[13px] font-medium text-[#111113] dark:text-white">
+                <p className="text-[13px] font-medium text-slate-800 dark:text-white">
                   In attesa della compilazione del Livello di Attività Fisica (LAF) da parte del
                   cliente in Diario alimentare.
                 </p>
-                <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93] max-w-md mx-auto">
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] max-w-md mx-auto">
                   Appena il cliente selezionerà il proprio livello abituale e salverà le 24 ore
                   tipo, il livello LAF e il corrispondente indice numerico compariranno qui in
                   sola lettura.
@@ -1256,7 +1310,7 @@ export function NutritionTargetsSubTab({
             ) : (
               <div
                 aria-label="Livello di Attività Fisica sincronizzato dal cliente (sola lettura)"
-                className="divide-y divide-[#E5E5EA] dark:divide-[#222225] select-none"
+                className="divide-y divide-slate-200/80 dark:divide-[#222225] select-none"
               >
                 {LAF_OPTIONS.map((opt) => {
                   const selected = selectedLafOption.id === opt.id;
@@ -1266,43 +1320,43 @@ export function NutritionTargetsSubTab({
                     <div
                       key={opt.id}
                       aria-disabled="true"
-                      className={`w-full px-4 py-3 flex items-center justify-between gap-3 cursor-not-allowed ${
-                        selected ? 'bg-[#F5F5F7] dark:bg-[#1C1C1E]' : 'opacity-45'
+                      className={`w-full px-4 py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between cursor-not-allowed ${
+                        selected ? 'bg-[#F5F7FA] dark:bg-[#1C1C1E]' : 'opacity-45'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span
-                            className={`text-sm font-semibold ${
+                            className={`text-sm font-semibold leading-snug ${
                               selected
-                                ? 'text-[#111113] dark:text-white'
-                                : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                                ? 'text-slate-800 dark:text-white'
+                                : 'text-slate-600 dark:text-[#8E8E93]'
                             }`}
                           >
                             {opt.label}
                           </span>
                           <span
-                            className={`text-xs font-mono tabular-nums ${
+                            className={`text-xs font-mono tabular-nums shrink-0 ${
                               selected
-                                ? 'text-[#059669] dark:text-[#10B981] font-semibold'
-                                : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                                ? 'text-emerald-800 dark:text-[#10B981] font-semibold'
+                                : 'text-slate-600 dark:text-[#8E8E93]'
                             }`}
                           >
                             LAF {val.toFixed(2)}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+                        <div className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-1 break-words">
                           {opt.description}
                         </div>
                       </div>
                       {selected && (
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                          <span className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                             {estDet !== null ? `${estDet.toLocaleString('it-IT')} kcal` : '—'}
                           </span>
                           <Check
                             strokeWidth={2}
-                            className="w-4 h-4 text-[#059669] dark:text-[#10B981]"
+                            className="w-4 h-4 text-emerald-800 dark:text-[#10B981]"
                           />
                         </div>
                       )}
@@ -1314,16 +1368,16 @@ export function NutritionTargetsSubTab({
           </div>
         ) : (
           <div>
-            <div className="px-4 py-2.5 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+            <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
                 {clientEnergyCompleted ? (
                   <>
                     Ore assegnate:{' '}
                     <span
                       className={`font-semibold ${
                         factorialResult && Math.abs(factorialResult.totalHours - 24) < 0.01
-                          ? 'text-[#059669] dark:text-[#10B981]'
-                          : 'text-[#111113] dark:text-white'
+                          ? 'text-emerald-800 dark:text-[#10B981]'
+                          : 'text-slate-800 dark:text-white'
                       }`}
                     >
                       {factorialResult ? factorialResult.totalHours.toFixed(1) : '0.0'} / 24 h
@@ -1337,7 +1391,7 @@ export function NutritionTargetsSubTab({
                 )}
               </div>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[10px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
                 <Lock strokeWidth={1.75} className="w-3 h-3" />
                 <span>Sincronizzato dal cliente</span>
               </span>
@@ -1345,21 +1399,21 @@ export function NutritionTargetsSubTab({
 
             {!clientEnergyCompleted ? (
               <div className="px-4 py-6 text-center space-y-1.5">
-                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] text-[#6E6E73] dark:text-[#8E8E93] mx-auto">
+                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-slate-600 dark:text-[#8E8E93] mx-auto">
                   <Clock strokeWidth={1.75} className="w-4 h-4" />
                 </div>
-                <p className="text-[13px] font-medium text-[#111113] dark:text-white">
+                <p className="text-[13px] font-medium text-slate-800 dark:text-white">
                   In attesa della compilazione della giornata tipo da parte del cliente in Diario
                   alimentare.
                 </p>
-                <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93] max-w-md mx-auto">
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] max-w-md mx-auto">
                   Appena il cliente salverà le sue 24 ore tipo, attività, indici IEI/PAR,
                   calorie per attività e DET totale verranno sincronizzati automaticamente qui
                   in sola lettura.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+              <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
                 {cfg.factorialActivities
                   .filter((entry) => entry.hours > 0)
                   .map((entry) => {
@@ -1375,17 +1429,17 @@ export function NutritionTargetsSubTab({
                     return (
                       <div
                         key={entry.activityId}
-                        className="px-4 py-2.5 flex items-center justify-between gap-3"
+                        className="px-4 py-3 flex items-start sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                          <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                             {def.label}
                           </div>
-                          <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                          <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                             {exp.energyModel === 'met' && exp.met !== null ? (
                               <>
                                 {def.category} ·{' '}
-                                <span className="font-medium text-[#111113] dark:text-white">
+                                <span className="font-medium text-slate-800 dark:text-white">
                                   {exp.met.toLocaleString('it-IT')} MET
                                 </span>
                                 {exp.index !== null && (
@@ -1395,7 +1449,7 @@ export function NutritionTargetsSubTab({
                                 <span
                                   className={
                                     exp.kcal !== null
-                                      ? 'font-medium text-[#059669] dark:text-[#10B981]'
+                                      ? 'font-medium text-emerald-800 dark:text-[#10B981]'
                                       : ''
                                   }
                                 >
@@ -1415,14 +1469,14 @@ export function NutritionTargetsSubTab({
                             )}
                           </div>
                           {exp.energyModel === 'met' && exp.kcal === null && (
-                            <div className="text-[10px] leading-snug text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                            <div className="text-[10px] leading-snug text-slate-600 dark:text-[#8E8E93] mt-0.5">
                               Peso cliente non registrato: calcolo kcal MET in attesa del peso.
                             </div>
                           )}
                           {exp.energyModel === 'fao_par' &&
                             biometrics.sex === 'F' &&
                             def.femaleUsesMaleRef && (
-                              <div className="text-[10px] leading-snug text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                              <div className="text-[10px] leading-snug text-slate-600 dark:text-[#8E8E93] mt-0.5">
                                 {FAO_FEMALE_FALLBACK_NOTE}
                               </div>
                             )}
@@ -1435,9 +1489,9 @@ export function NutritionTargetsSubTab({
                             disabled
                             value={String(Number(entry.hours.toFixed(2)))}
                             aria-label={`Ore per ${def.label} (sincronizzato dal cliente, sola lettura)`}
-                            className="w-16 h-9 px-2.5 text-right rounded-[8px] bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E5EA] dark:border-[#222225] text-sm font-semibold tabular-nums text-[#6E6E73] dark:text-[#8E8E93] cursor-not-allowed select-none"
+                            className="w-16 h-9 px-2.5 text-right rounded-[8px] bg-[#F5F7FA] dark:bg-[#161618] border border-slate-200/90 dark:border-[#222225] text-sm font-semibold tabular-nums text-slate-600 dark:text-[#8E8E93] cursor-not-allowed select-none"
                           />
-                          <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">h</span>
+                          <span className="text-xs text-slate-600 dark:text-[#8E8E93]">h</span>
                         </div>
                       </div>
                     );
@@ -1448,25 +1502,25 @@ export function NutritionTargetsSubTab({
         )}
 
         {/* DET Summary Strip */}
-        <div className="px-4 py-3 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/50 dark:bg-[#1C1C1E]/40 flex items-center justify-between gap-3">
+        <div className="px-4 py-3.5 border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-xs text-slate-600 dark:text-[#8E8E93]">
               {cfg.detMode === 'empirical'
                 ? `DET empirico (${empiricalWindow} gg)`
                 : `DET stimato (${cfg.detMode === 'factorial' ? 'Fattoriale 24h' : 'LAF'})`}
             </div>
             <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-lg font-semibold tabular-nums text-[#111113] dark:text-white">
+              <span className="text-lg font-semibold tabular-nums text-slate-800 dark:text-white">
                 {activeDetKcal !== null ? activeDetKcal.toLocaleString('it-IT') : '—'}
               </span>
-              <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">kcal/die</span>
+              <span className="text-xs text-slate-600 dark:text-[#8E8E93]">kcal/die</span>
             </div>
           </div>
-          <div className="text-right">
-            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="sm:text-right">
+            <div className="text-xs text-slate-600 dark:text-[#8E8E93]">
               LAF reale (DET / MB)
             </div>
-            <div className="text-base font-semibold tabular-nums text-[#059669] dark:text-[#10B981] mt-0.5">
+            <div className="text-base font-semibold tabular-nums text-emerald-800 dark:text-[#10B981] mt-0.5">
               {activeRealLaf !== null ? activeRealLaf.toFixed(2) : '—'}
             </div>
           </div>
@@ -1485,21 +1539,21 @@ export function NutritionTargetsSubTab({
 
         {/* Legacy Synced Client Sport Sessions (shown read-only ONLY if residual records exist in localStorage) */}
         {syncedSportSessions.rows.length > 0 && (
-          <div className="border-t border-[#E5E5EA] dark:border-[#222225]">
-            <div className="px-4 py-3 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+          <div className="border-t border-slate-200/90 dark:border-[#222225]">
+            <div className="px-4 py-3 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-[#111113] dark:text-white">
+                <div className="text-[13px] font-semibold text-slate-800 dark:text-white">
                   Sedute sportive registrate (MET)
                 </div>
-                <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                   {syncedSportSessions.rows.length}{' '}
                   {syncedSportSessions.rows.length === 1 ? 'seduta' : 'sedute'} ·{' '}
                   {syncedSportSessions.totalMinutes.toLocaleString('it-IT')} min ·{' '}
                   <span
                     className={
                       syncedSportSessions.totalKcal !== null
-                        ? 'font-semibold text-[#059669] dark:text-[#10B981]'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'font-semibold text-emerald-800 dark:text-[#10B981]'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }
                   >
                     {syncedSportSessions.totalKcal !== null
@@ -1509,23 +1563,23 @@ export function NutritionTargetsSubTab({
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[10px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
                 <Lock strokeWidth={1.75} className="w-3 h-3" />
                 <span>Sincronizzato dal cliente</span>
               </span>
             </div>
 
-            <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225] max-h-64 overflow-y-auto">
+            <div className="divide-y divide-slate-200/80 dark:divide-[#222225] max-h-64 overflow-y-auto">
               {syncedSportSessions.rows.map((session) => (
                 <div
                   key={session.id}
                   className="px-4 py-2.5 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                    <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                       {session.cleanName}
                     </div>
-                    <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                    <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                       {formatItalianDate(session.date)}
                       {session.intensity
                         ? ` · ${
@@ -1543,8 +1597,8 @@ export function NutritionTargetsSubTab({
                   <div
                     className={`text-sm font-semibold tabular-nums shrink-0 ${
                       session.kcal !== null
-                        ? 'text-[#059669] dark:text-[#10B981]'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'text-emerald-800 dark:text-[#10B981]'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {session.kcal !== null
@@ -1555,7 +1609,7 @@ export function NutritionTargetsSubTab({
               ))}
             </div>
 
-            <div className="px-4 py-2.5 bg-[#F5F5F7]/40 dark:bg-[#1C1C1E]/30 border-t border-[#E5E5EA] dark:border-[#222225] text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/30 border-t border-slate-200/90 dark:border-[#222225] text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
               Dati informativi sincronizzati dal cliente; non si sommano automaticamente al DET
               da LAF/Fattoriale per evitare doppi conteggi.
             </div>
@@ -1573,10 +1627,10 @@ export function NutritionTargetsSubTab({
         >
           <div className="space-y-3.5">
             <div>
-              <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+              <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
                 Stato gestazionale
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 {PREGNANCY_STATUS_OPTIONS.map((opt) => {
                   const active = pregnancyStatus === opt.id;
                   return (
@@ -1586,8 +1640,8 @@ export function NutritionTargetsSubTab({
                       onClick={() => handleSelectPregnancyStatus(opt.id)}
                       className={`min-h-[38px] px-2 py-1 rounded-[8px] text-[11px] sm:text-xs transition-colors cursor-pointer ${
                         active
-                          ? 'bg-white dark:bg-[#2C2C2E] text-[#059669] dark:text-[#10B981] font-semibold'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                          ? 'bg-white dark:bg-[#2C2C2E] text-emerald-800 dark:text-[#10B981] font-semibold'
+                          : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
                       }`}
                     >
                       {opt.label}
@@ -1599,16 +1653,16 @@ export function NutritionTargetsSubTab({
 
             {isPregnancyActive && (
               <>
-                <div className="p-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] space-y-1.5">
+                <div className="p-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#111113] dark:text-white">
+                    <span className="font-semibold text-slate-800 dark:text-white">
                       Supplemento energetico ({pregnancyOption.label})
                     </span>
-                    <span className="font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                    <span className="font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                       +{pregnancySupplementKcal} kcal/g
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+                  <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] leading-relaxed">
                     Applicato automaticamente al DET / Mantenimento (+0 kcal 1° trim., +250
                     kcal/g 2° trim., +500 kcal/g 3° trim.). I suggerimenti di Cutting / deficit
                     calorico sono disabilitati.
@@ -1616,7 +1670,7 @@ export function NutritionTargetsSubTab({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold text-[#111113] dark:text-white">
+                  <div className="text-[11px] font-semibold text-slate-800 dark:text-white">
                     Intervalli orientativi di aumento di peso in gravidanza
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1628,22 +1682,22 @@ export function NutritionTargetsSubTab({
                           className={`px-2.5 py-2 rounded-[9px] border ${
                             matches
                               ? 'border-[#059669] dark:border-[#10B981] bg-[#059669]/5 dark:bg-[#10B981]/10'
-                              : 'border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50'
+                              : 'border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/50'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1 text-[11px]">
-                            <span className="font-medium text-[#111113] dark:text-white">
+                            <span className="font-medium text-slate-800 dark:text-white">
                               {row.label}
                             </span>
-                            <span className="text-[10px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                            <span className="text-[10px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                               {row.bmiHint}
                             </span>
                           </div>
                           <div
                             className={`text-xs font-semibold tabular-nums mt-0.5 ${
                               matches
-                                ? 'text-[#059669] dark:text-[#10B981]'
-                                : 'text-[#111113] dark:text-white'
+                                ? 'text-emerald-800 dark:text-[#10B981]'
+                                : 'text-slate-800 dark:text-white'
                             }`}
                           >
                             {row.gainRange}
@@ -1654,26 +1708,26 @@ export function NutritionTargetsSubTab({
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
-                  <div className="font-semibold text-[#111113] dark:text-white">
+                <div className="space-y-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
+                  <div className="font-semibold text-slate-800 dark:text-white">
                     Raccomandazioni nutrizionali e di sicurezza alimentare
                   </div>
                   <ul className="space-y-1 list-disc pl-4">
                     <li>
-                      <span className="font-medium text-[#111113] dark:text-white">
+                      <span className="font-medium text-slate-800 dark:text-white">
                         Priorità micronutrienti:
                       </span>{' '}
                       folati (vitamina B9), ferro, calcio e vitamine del gruppo B.
                     </li>
                     <li>
-                      <span className="font-medium text-[#111113] dark:text-white">
+                      <span className="font-medium text-slate-800 dark:text-white">
                         Alimenti da evitare:
                       </span>{' '}
                       carni crude o insaccati non cotti, frutta e verdura cruda non lavate
                       accuratamente, latte e formaggi non pastorizzati.
                     </li>
                   </ul>
-                  <p className="pt-1.5 border-t border-[#E5E5EA] dark:border-[#222225] text-[11px] font-medium text-[#111113] dark:text-white">
+                  <p className="pt-1.5 border-t border-slate-200/90 dark:border-[#222225] text-[11px] font-medium text-slate-800 dark:text-white">
                     Nota clinica: indicazioni puramente orientative. Per piano nutrizionale,
                     integrazioni e monitoraggio gestazionale rimandare sempre al medico o al
                     nutrizionista abilitato.
@@ -1698,7 +1752,7 @@ export function NutritionTargetsSubTab({
       >
         <div className="space-y-4">
           {/* Phase Selector */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
             {PHASE_OPTIONS.map((p) => {
               const active = effectivePhase === p.id;
               const disabled = isPregnancyActive && p.id === 'cutting';
@@ -1710,10 +1764,10 @@ export function NutritionTargetsSubTab({
                   onClick={() => handleSelectPhase(p.id)}
                   className={`h-9 px-2 rounded-[8px] text-xs transition-colors whitespace-nowrap ${
                     disabled
-                      ? 'opacity-40 cursor-not-allowed text-[#6E6E73] dark:text-[#8E8E93] font-medium'
+                      ? 'opacity-40 cursor-not-allowed text-slate-600 dark:text-[#8E8E93] font-medium'
                       : active
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#059669] dark:text-[#10B981] font-semibold cursor-pointer'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium cursor-pointer'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-emerald-800 dark:text-[#10B981] font-semibold cursor-pointer'
+                      : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer'
                   }`}
                 >
                   {p.label}
@@ -1723,7 +1777,7 @@ export function NutritionTargetsSubTab({
           </div>
 
           {isPregnancyActive && (
-            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
               Stato gravidanza attivo ({pregnancyOption.label}): i suggerimenti di Cutting e
               deficit calorico sono disabilitati.
             </div>
@@ -1731,10 +1785,10 @@ export function NutritionTargetsSubTab({
 
           {/* Subject Level Selector */}
           <div>
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
               Livello del soggetto
             </div>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               {LEVEL_OPTIONS.map((lvl) => {
                 const active = eCfg.subjectLevel === lvl.id;
                 return (
@@ -1744,8 +1798,8 @@ export function NutritionTargetsSubTab({
                     onClick={() => handleSelectLevel(lvl.id)}
                     className={`h-9 px-2 rounded-[8px] text-[11px] sm:text-xs transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
                     }`}
                   >
                     <span className="sm:hidden">{lvl.shortLabel}</span>
@@ -1758,8 +1812,8 @@ export function NutritionTargetsSubTab({
 
           {/* Sedentary Bulking Warning Gate */}
           {pendingSedentaryBulk && (
-            <div className="p-3.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#F59E0B] space-y-2.5">
-              <div className="flex items-start gap-2 text-xs font-medium text-[#B45309] dark:text-[#F59E0B]">
+            <div className="p-3.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-[#F59E0B] space-y-2.5">
+              <div className="flex items-start gap-2 text-xs font-medium text-amber-800 dark:text-[#F59E0B]">
                 <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   Avviso Bulking su soggetto Sedentario / Principiante: senza allenamento
@@ -1771,14 +1825,14 @@ export function NutritionTargetsSubTab({
                 <button
                   type="button"
                   onClick={() => setPendingSedentaryBulk(false)}
-                  className="h-8 px-3 rounded-[8px] bg-white dark:bg-[#2C2C2E] text-xs font-medium text-[#111113] dark:text-white cursor-pointer"
+                  className="h-8 px-3 rounded-[8px] bg-white dark:bg-[#2C2C2E] text-xs font-medium text-slate-800 dark:text-white cursor-pointer"
                 >
                   Mantieni fase attuale
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmSedentaryBulk}
-                  className="h-8 px-3 rounded-[8px] bg-[#111113] dark:bg-white text-white dark:text-[#000000] text-xs font-semibold cursor-pointer"
+                  className="h-8 px-3 rounded-[8px] bg-slate-800 dark:bg-white text-white dark:text-[#000000] text-xs font-semibold cursor-pointer"
                 >
                   Attiva comunque Bulking
                 </button>
@@ -1788,11 +1842,11 @@ export function NutritionTargetsSubTab({
 
           {/* Maintenance Summary Strip */}
           {effectivePhase === 'maintenance' && (
-            <div className="px-3.5 py-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2 text-xs">
-              <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="px-3.5 py-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600 dark:text-[#8E8E93]">
                 Normocalorica · 0% (0 kcal/die)
               </span>
-              <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+              <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
                 Target fase {phaseTargetKcal.toLocaleString('it-IT')} kcal
               </span>
             </div>
@@ -1803,7 +1857,7 @@ export function NutritionTargetsSubTab({
             <div className="space-y-3">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                     {effectivePhase === 'cutting' ? 'Deficit (% su DET)' : 'Surplus (% su DET)'}
                   </label>
                   <input
@@ -1819,15 +1873,15 @@ export function NutritionTargetsSubTab({
                         ? 'Percentuale di deficit su DET'
                         : 'Percentuale di surplus su DET'
                     }
-                    className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                    className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                     {effectivePhase === 'cutting' ? 'Deficit (kcal/die)' : 'Surplus (kcal/die)'}
                     {maxDeltaKcal > 0 && (
-                      <span className="font-normal text-[#8E8E93]">
+                      <span className="font-normal text-slate-500">
                         {' '}
                         · max {maxDeltaKcal}
                       </span>
@@ -1846,42 +1900,42 @@ export function NutritionTargetsSubTab({
                         ? 'Deficit giornaliero in kcal'
                         : 'Surplus giornaliero in kcal'
                     }
-                    className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                    className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                   />
                 </div>
 
-                <div className="col-span-2 sm:col-span-1 h-10 px-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between">
-                  <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="col-span-2 sm:col-span-1 h-10 px-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-between">
+                  <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                     Target fase
                   </span>
-                  <span className="text-sm font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                  <span className="text-sm font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                     {phaseTargetKcal.toLocaleString('it-IT')} kcal
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="text-slate-600 dark:text-[#8E8E93]">
                   Classificazione operativa:{' '}
                   <span
                     className={`font-semibold ${
                       phaseClass.severity === 'blocked'
-                        ? 'text-[#EF4444]'
+                        ? 'text-red-700 dark:text-[#EF4444]'
                         : phaseClass.severity === 'warning'
                         ? 'text-[#D97706] dark:text-[#F59E0B]'
-                        : 'text-[#059669] dark:text-[#10B981]'
+                        : 'text-emerald-800 dark:text-[#10B981]'
                     }`}
                   >
                     {phaseClass.label}
                   </span>
                 </span>
-                <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                   {phaseDeltaSummaryLabel}
                 </span>
               </div>
 
               {currentCascadeBlockedByRedSafety && (
-                <div className="p-3 rounded-[10px] bg-[#EF4444]/10 border border-[#EF4444]/40 flex items-start gap-2 text-xs font-medium text-[#DC2626] dark:text-[#EF4444]">
+                <div className="p-3 rounded-[10px] bg-[#EF4444]/10 border border-[#EF4444]/40 flex items-start gap-2 text-xs font-medium text-red-700 dark:text-[#EF4444]">
                   <ShieldAlert strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     Safety Rosso attivo: il Target attivo ({cfg.targetKcal.toLocaleString('it-IT')}{' '}
@@ -1893,7 +1947,7 @@ export function NutritionTargetsSubTab({
 
               {phaseClass.warningMessage && (
                 <div
-                  className={`p-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border space-y-2 ${
+                  className={`p-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border space-y-2 ${
                     phaseClass.severity === 'blocked'
                       ? 'border-[#EF4444]'
                       : 'border-[#F59E0B]'
@@ -1902,8 +1956,8 @@ export function NutritionTargetsSubTab({
                   <div
                     className={`flex items-start gap-2 text-xs font-medium ${
                       phaseClass.severity === 'blocked'
-                        ? 'text-[#EF4444]'
-                        : 'text-[#B45309] dark:text-[#F59E0B]'
+                        ? 'text-red-700 dark:text-[#EF4444]'
+                        : 'text-amber-800 dark:text-[#F59E0B]'
                     }`}
                   >
                     <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1911,7 +1965,7 @@ export function NutritionTargetsSubTab({
                   </div>
 
                   {phaseClass.requiresExplicitConfirmation && (
-                    <label className="flex items-start gap-2 pt-1 text-xs text-[#111113] dark:text-white cursor-pointer select-none">
+                    <label className="flex items-start gap-2 pt-1 text-xs text-slate-800 dark:text-white cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={eCfg.extremePhaseConfirmed}
@@ -1934,18 +1988,18 @@ export function NutritionTargetsSubTab({
           )}
 
           {/* Weight Rate of Change */}
-          <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
+          <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-[#111113] dark:text-white">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-white">
                     Velocità di variazione del peso
                   </span>
-                  <span className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
                     · {weightRate.calculable ? 'Misurato' : 'Dati mancanti'}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums">
                   {weightRate.calculable && weightRate.fromDate && weightRate.toDate
                     ? `Pesate Valutazione (${formatItalianDate(weightRate.fromDate)} → ${formatItalianDate(weightRate.toDate)})`
                     : 'Calcolata automaticamente dalle rilevazioni del Modulo Valutazione'}
@@ -1955,34 +2009,34 @@ export function NutritionTargetsSubTab({
               <div className="text-right">
                 {weightRate.calculable && weightRate.weeklyPctChange !== null ? (
                   <>
-                    <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                    <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                       {weightRate.weeklyPctChange > 0 ? '+' : ''}
                       {weightRate.weeklyPctChange.toFixed(2)}% / sett
                     </div>
-                    <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                    <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                       {weightRate.weeklyKgChange !== null
                         ? `${weightRate.weeklyKgChange > 0 ? '+' : ''}${weightRate.weeklyKgChange.toFixed(2)} kg/sett`
                         : ''}
                     </div>
                   </>
                 ) : (
-                  <span className="text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
                     Non calcolabile
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-xs text-slate-600 dark:text-[#8E8E93]">
               Esito:{' '}
               <span
                 className={`font-semibold ${
                   weightRate.comparisonStatus === 'in_target'
-                    ? 'text-[#059669] dark:text-[#10B981]'
+                    ? 'text-emerald-800 dark:text-[#10B981]'
                     : weightRate.comparisonStatus === 'too_fast' ||
                       weightRate.comparisonStatus === 'opposite'
                     ? 'text-[#D97706] dark:text-[#F59E0B]'
-                    : 'text-[#111113] dark:text-white'
+                    : 'text-slate-800 dark:text-white'
                 }`}
               >
                 {weightRate.comparisonLabel}
@@ -1991,7 +2045,7 @@ export function NutritionTargetsSubTab({
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                   Target min (%/sett · Manuale)
                 </label>
                 <input
@@ -2006,12 +2060,12 @@ export function NutritionTargetsSubTab({
                       customRateMinPct: s === '' ? null : Number.isFinite(n) ? n : activeRateMin,
                     });
                   }}
-                  className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                  className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                   Target max (%/sett · Manuale)
                 </label>
                 <input
@@ -2026,7 +2080,7 @@ export function NutritionTargetsSubTab({
                       customRateMaxPct: s === '' ? null : Number.isFinite(n) ? n : activeRateMax,
                     });
                   }}
-                  className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                  className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                 />
               </div>
             </div>
@@ -2041,18 +2095,18 @@ export function NutritionTargetsSubTab({
         preview={macroPreview}
         noPadding
       >
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
             Protocollo di ripartizione
           </span>
-          <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+          <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
             <button
               type="button"
               onClick={() => commitWithCascade({ macroPreset: 'larn' })}
               className={`h-8 px-3 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
                 cfg.macroPreset !== 'athlete'
-                  ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                  : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                  : 'text-slate-600 dark:text-[#8E8E93]'
               }`}
             >
               Standard LARN
@@ -2062,8 +2116,8 @@ export function NutritionTargetsSubTab({
               onClick={() => commitWithCascade({ macroPreset: 'athlete' })}
               className={`h-8 px-3 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
                 cfg.macroPreset === 'athlete'
-                  ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                  : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                  ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                  : 'text-slate-600 dark:text-[#8E8E93]'
               }`}
             >
               Atleta
@@ -2076,10 +2130,10 @@ export function NutritionTargetsSubTab({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <div className="flex items-center justify-between text-[11px] mb-1">
-                  <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-slate-600 dark:text-[#8E8E93]">
                     Carboidrati (45–60%)
                   </span>
-                  <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+                  <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
                     {formatPercentIt(macros.carbsPct)}% · {macros.carbsG} g
                   </span>
                 </div>
@@ -2096,10 +2150,10 @@ export function NutritionTargetsSubTab({
 
               <div>
                 <div className="flex items-center justify-between text-[11px] mb-1">
-                  <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-slate-600 dark:text-[#8E8E93]">
                     Grassi (20–35%)
                   </span>
-                  <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+                  <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
                     {formatPercentIt(macros.fatPct)}% · {macros.fatG} g
                   </span>
                 </div>
@@ -2115,7 +2169,7 @@ export function NutritionTargetsSubTab({
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                   Proteine (PRI LARN: 0,9 g/kg) · {macros.proteinG} g
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -2136,9 +2190,9 @@ export function NutritionTargetsSubTab({
                     onBlur={() =>
                       setLarnProteinDraft(formatDecimalDraft(cfg.larnProteinGPerKg, 2))
                     }
-                    className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                    className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                   />
-                  <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+                  <span className="text-xs text-slate-600 dark:text-[#8E8E93] shrink-0">
                     g/kg
                   </span>
                 </div>
@@ -2149,17 +2203,17 @@ export function NutritionTargetsSubTab({
               {/* Athlete Reference Weight Selector */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                     Peso di riferimento per g/kg
                   </span>
-                  <span className="text-[11px] font-semibold tabular-nums text-[#111113] dark:text-white">
+                  <span className="text-[11px] font-semibold tabular-nums text-slate-800 dark:text-white">
                     Riferimento attivo:{' '}
                     {athleteWeightInfo.referenceWeightKg.toFixed(1).replace('.', ',')} kg ·{' '}
                     {athleteWeightInfo.label}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                   {weightBasisOptions.map((opt) => {
                     const active = (cfg.athleteWeightBasis ?? 'auto') === opt.id;
                     return (
@@ -2170,10 +2224,10 @@ export function NutritionTargetsSubTab({
                         onClick={() => handleSelectAthleteWeightBasis(opt.id)}
                         className={`h-8 px-2 rounded-[8px] text-[11px] transition-colors whitespace-nowrap ${
                           opt.disabled
-                            ? 'opacity-40 cursor-not-allowed text-[#6E6E73] dark:text-[#8E8E93] font-medium'
+                            ? 'opacity-40 cursor-not-allowed text-slate-600 dark:text-[#8E8E93] font-medium'
                             : active
-                            ? 'bg-white dark:bg-[#2C2C2E] text-[#059669] dark:text-[#10B981] font-semibold cursor-pointer'
-                            : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium cursor-pointer'
+                            ? 'bg-white dark:bg-[#2C2C2E] text-emerald-800 dark:text-[#10B981] font-semibold cursor-pointer'
+                            : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer'
                         }`}
                       >
                         {opt.label}
@@ -2183,7 +2237,7 @@ export function NutritionTargetsSubTab({
                 </div>
 
                 {athleteWeightInfo.autoNote && (
-                  <p className="text-[11px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+                  <p className="text-[11px] leading-snug text-slate-600 dark:text-[#8E8E93]">
                     {athleteWeightInfo.autoNote}
                   </p>
                 )}
@@ -2191,7 +2245,7 @@ export function NutritionTargetsSubTab({
 
               {/* Training Volume Reference (used for carb adequacy verification) */}
               <div>
-                <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+                <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
                   Volume di allenamento (riferimento Carboidrati g/kg)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
@@ -2204,14 +2258,14 @@ export function NutritionTargetsSubTab({
                         onClick={() => handleSelectAthleteVolume(opt.id)}
                         className={`p-2.5 rounded-[10px] border text-left transition-colors cursor-pointer ${
                           active
-                            ? 'border-[#059669] dark:border-[#10B981] bg-[#F5F5F7] dark:bg-[#1C1C1E]'
-                            : 'border-[#E5E5EA] dark:border-[#222225] hover:bg-[#F5F5F7]/60 dark:hover:bg-[#1C1C1E]/50'
+                            ? 'border-[#059669] dark:border-[#10B981] bg-[#F5F7FA] dark:bg-[#1C1C1E]'
+                            : 'border-slate-200/90 dark:border-[#222225] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/50'
                         }`}
                       >
-                        <div className="text-xs font-semibold text-[#111113] dark:text-white">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-white">
                           {opt.label}
                         </div>
-                        <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                        <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                           {opt.minGPerKg}–{opt.maxGPerKg} g/kg · {opt.durationHint}
                         </div>
                       </button>
@@ -2223,7 +2277,7 @@ export function NutritionTargetsSubTab({
               {/* Athlete Macro Inputs: Protein (g/kg), Fat (% or g/kg), Carbs (auto-closed on Target fase) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
-                  <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                     Proteine (g/kg rif.) · {macros.proteinG} g
                   </label>
                   <input
@@ -2243,13 +2297,13 @@ export function NutritionTargetsSubTab({
                     onBlur={() =>
                       setAthleteProteinDraft(formatDecimalDraft(cfg.athleteProteinGPerKg, 2))
                     }
-                    className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                    className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                   />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                       Grassi ({cfg.athleteFatMode === 'g_per_kg' ? 'g/kg rif.' : '%'}) ·{' '}
                       {macros.fatG} g
                     </span>
@@ -2262,7 +2316,7 @@ export function NutritionTargetsSubTab({
                             : 'g_per_kg') as FatTargetMode,
                         })
                       }
-                      className="text-[11px] font-medium text-[#059669] dark:text-[#10B981] cursor-pointer"
+                      className="text-[11px] font-medium text-emerald-800 dark:text-[#10B981] cursor-pointer"
                     >
                       Usa {cfg.athleteFatMode === 'g_per_kg' ? '%' : 'g/kg'}
                     </button>
@@ -2289,7 +2343,7 @@ export function NutritionTargetsSubTab({
                       onBlur={() =>
                         setAthleteFatGPerKgDraft(formatDecimalDraft(cfg.athleteFatGPerKg, 2))
                       }
-                      className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                      className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                     />
                   ) : (
                     <input
@@ -2309,20 +2363,20 @@ export function NutritionTargetsSubTab({
                       onBlur={() =>
                         setAthleteFatPctDraft(String(Math.round(cfg.athleteFatPercent)))
                       }
-                      className="w-full h-9 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                      className="w-full h-9 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                     />
                   )}
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                  <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                     Carboidrati (chiusura su Target fase)
                   </div>
-                  <div className="h-9 px-2.5 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2 text-xs tabular-nums">
-                    <span className="font-semibold text-[#111113] dark:text-white">
+                  <div className="h-9 px-2.5 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2 text-xs tabular-nums">
+                    <span className="font-semibold text-slate-800 dark:text-white">
                       {macros.carbsG} g
                     </span>
-                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-slate-600 dark:text-[#8E8E93]">
                       {macros.actualCarbGPerKg.toFixed(1).replace('.', ',')} g/kg ·{' '}
                       {formatPercentIt(macros.carbsPct)}%
                     </span>
@@ -2332,7 +2386,7 @@ export function NutritionTargetsSubTab({
 
               {/* Discrete Amber Carb-Volume Adequacy Warning (never raises total kcal) */}
               {macros.carbVolumeWarning && (
-                <div className="p-3 rounded-[10px] bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-start gap-2 text-xs text-[#B45309] dark:text-[#FBBF24]">
+                <div className="p-3 rounded-[10px] bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-start gap-2 text-xs text-amber-800 dark:text-[#FBBF24]">
                   <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{macros.carbVolumeWarning}</span>
                 </div>
@@ -2341,9 +2395,9 @@ export function NutritionTargetsSubTab({
           )}
 
           {/* Cascaded Exact Closure Strip */}
-          <div className="p-3.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] space-y-2">
+          <div className="p-3.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] space-y-2">
             {currentCascadeBlockedByRedSafety && (
-              <div className="flex items-start gap-2 text-xs font-medium text-[#DC2626] dark:text-[#EF4444]">
+              <div className="flex items-start gap-2 text-xs font-medium text-red-700 dark:text-[#EF4444]">
                 <ShieldAlert strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   Riduzione calorica in Cutting bloccata dal Safety Engine (Criticità).
@@ -2352,7 +2406,7 @@ export function NutritionTargetsSubTab({
             )}
 
             {!currentCascadeBlockedByRedSafety && currentCascadeBlockedByExtremePhase && (
-              <div className="flex items-start gap-2 text-xs font-medium text-[#DC2626] dark:text-[#EF4444]">
+              <div className="flex items-start gap-2 text-xs font-medium text-red-700 dark:text-[#EF4444]">
                 <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   Aggiornamento sospeso: spunta la conferma esplicita del professionista nella
@@ -2363,14 +2417,14 @@ export function NutritionTargetsSubTab({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                   Ripartizione a cascata ({cfg.macroPreset === 'athlete' ? 'Atleta' : 'Standard LARN'})
                 </div>
-                <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                   {phaseTargetKcal.toLocaleString('it-IT')} kcal · P {macros.proteinG}g · C{' '}
                   {macros.carbsG}g · G {macros.fatG}g
                 </div>
-                <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                   {formatPercentIt(macros.proteinPct)}% P · {formatPercentIt(macros.carbsPct)}% C ·{' '}
                   {formatPercentIt(macros.fatPct)}% G · Fibre {macros.fiberG} g · Saturi max{' '}
                   {macros.saturatedFatMaxG} g
@@ -2392,7 +2446,7 @@ export function NutritionTargetsSubTab({
               ) : (
                 !currentCascadeBlockedByRedSafety &&
                 !currentCascadeBlockedByExtremePhase && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] dark:text-[#10B981] shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-[#10B981] shrink-0">
                     <Check strokeWidth={2.25} className="w-3.5 h-3.5" />
                     <span>Attivo in tutta l’app</span>
                   </span>
@@ -2403,20 +2457,20 @@ export function NutritionTargetsSubTab({
         </div>
 
         {/* Editable Active Targets (Manual Override) */}
-        <div className="px-4 py-3.5 border-t border-[#E5E5EA] dark:border-[#222225]">
+        <div className="px-4 py-3.5 border-t border-slate-200/90 dark:border-[#222225]">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xs font-semibold text-[#111113] dark:text-white">
+                <h3 className="text-xs font-semibold text-slate-800 dark:text-white">
                   Target giornalieri attivi (modifica manuale)
                 </h3>
                 {cfg.isManualTargetOverride && (
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#111113] dark:text-white leading-none">
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100/90 dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-slate-800 dark:text-white leading-none">
                     Personalizzato
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums mt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums mt-0.5">
                 Somma macro: {manualMacroKcal.toLocaleString('it-IT')} kcal
                 {manualMacroDiff !== 0 && (
                   <span className="text-[#D97706] dark:text-[#FBBF24]">
@@ -2436,7 +2490,7 @@ export function NutritionTargetsSubTab({
                 <button
                   type="button"
                   onClick={handleRestoreFromCalculation}
-                  className="text-[11px] font-semibold text-[#059669] dark:text-[#10B981] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="text-[11px] font-semibold text-emerald-800 dark:text-[#10B981] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <RotateCcw strokeWidth={2} className="w-3 h-3" />
                   <span>Ripristina da calcolo</span>
@@ -2446,7 +2500,7 @@ export function NutritionTargetsSubTab({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Target Kcal
               </label>
               <input
@@ -2464,12 +2518,12 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Proteine (g){' '}
                 {effectiveWeight > 0 && (
                   <span className="tabular-nums">
@@ -2489,12 +2543,12 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Carboidrati (g){' '}
                 {effectiveWeight > 0 && (
                   <span className="tabular-nums">
@@ -2514,12 +2568,12 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Grassi (g){' '}
                 {effectiveWeight > 0 && (
                   <span className="tabular-nums">
@@ -2539,12 +2593,12 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Fibre target (g)
               </label>
               <input
@@ -2559,12 +2613,12 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#8E8E93] mb-1">
                 Saturi max (g &lt;10%)
               </label>
               <input
@@ -2581,27 +2635,27 @@ export function NutritionTargetsSubTab({
                     isManualTargetOverride: true,
                   });
                 }}
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
           </div>
 
           {/* Daily Water Target Setting */}
-          <div className="mt-4 pt-3.5 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
+          <div className="mt-4 pt-3.5 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-semibold text-[#111113] dark:text-white">
+                <h4 className="text-xs font-semibold text-slate-800 dark:text-white">
                   Target idratazione giornaliero
                 </h4>
-                <p className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                   Target attivo cliente:{' '}
-                  <span className="font-semibold text-[#059669] dark:text-[#10B981]">
+                  <span className="font-semibold text-emerald-800 dark:text-[#10B981]">
                     {effectiveWaterTargetMl.toLocaleString('it-IT')} ml/die
                   </span>
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 {(
                   [
                     { id: 'weight_35', label: '35 ml/kg' },
@@ -2615,8 +2669,8 @@ export function NutritionTargetsSubTab({
                     onClick={() => updateConfigDirect({ waterTargetMode: opt.id })}
                     className={`h-8 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       cfg.waterTargetMode === opt.id
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {opt.label}
@@ -2627,7 +2681,7 @@ export function NutritionTargetsSubTab({
 
             {cfg.waterTargetMode === 'manual' && (
               <div className="flex items-center gap-2">
-                <label className="text-xs text-[#6E6E73] dark:text-[#8E8E93] whitespace-nowrap">
+                <label className="text-xs text-slate-600 dark:text-[#8E8E93] whitespace-nowrap">
                   Target manuale (ml):
                 </label>
                 <input
@@ -2643,7 +2697,7 @@ export function NutritionTargetsSubTab({
                     });
                   }}
                   aria-label="Target acqua giornaliero manuale in ml"
-                  className="w-28 h-9 px-3 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                  className="w-28 h-9 px-3 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                 />
               </div>
             )}

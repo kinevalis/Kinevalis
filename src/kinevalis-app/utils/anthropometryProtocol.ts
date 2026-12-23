@@ -537,12 +537,12 @@ export function evaluatePreTestStrictCompliance(params: {
 
 export function getProtocolStatusTextClass(status: ProtocolQualityStatus): string {
   if (status === 'standardized') {
-    return 'text-[#059669] dark:text-[#10B981]';
+    return 'text-emerald-800 dark:text-[#10B981]';
   }
   if (status === 'interference') {
-    return 'text-[#B45309] dark:text-[#F59E0B]';
+    return 'text-amber-800 dark:text-[#F59E0B]';
   }
-  return 'text-[#6E6E73] dark:text-[#8E8E93]';
+  return 'text-slate-600 dark:text-[#8E8E93]';
 }
 
 export function getHydrationLabel(status: HydrationStatus): string {

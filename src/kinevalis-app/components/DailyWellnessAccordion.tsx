@@ -131,7 +131,7 @@ export function DailyWellnessFormBody({
   return (
     <>
       {/* 8 Wellness Indicators (1–5 scale, Emerald Green accent) */}
-      <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+      <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
         {WELLNESS_INDICATORS.map((ind) => {
           const currentVal = scores[ind.key];
           return (
@@ -141,16 +141,16 @@ export function DailyWellnessFormBody({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[13px] font-medium text-[#111113] dark:text-white">
+                  <span className="text-[13px] font-medium text-slate-800 dark:text-white">
                     {ind.label}
                   </span>
                   {ind.optional && (
-                    <span className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-[10px] text-slate-600 dark:text-[#8E8E93]">
                       (opzionale)
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                   {ind.helper}
                 </div>
               </div>
@@ -168,7 +168,7 @@ export function DailyWellnessFormBody({
                       className={`h-9 w-9 rounded-[8px] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                         selected
                           ? 'bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#000000]'
-                          : 'bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#111113] dark:text-white hover:bg-[#E5E5EA] dark:hover:bg-[#2C2C2E]'
+                          : 'bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-800 dark:text-white hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E]'
                       }`}
                     >
                       {num}
@@ -182,8 +182,8 @@ export function DailyWellnessFormBody({
                     aria-pressed={currentVal === null}
                     className={`h-9 px-2.5 rounded-[8px] text-[11px] font-medium transition-colors cursor-pointer ${
                       currentVal === null
-                        ? 'bg-[#111113] dark:bg-white text-white dark:text-[#000000] font-semibold'
-                        : 'bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                        ? 'bg-slate-800 dark:bg-white text-white dark:text-[#000000] font-semibold'
+                        : 'bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     Salta
@@ -196,14 +196,14 @@ export function DailyWellnessFormBody({
       </div>
 
       {/* Flags + Notes */}
-      <div className="p-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-3">
+      <div className="p-4 border-t border-slate-200/90 dark:border-[#222225] space-y-3">
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#111113] dark:text-white">
+          <div className="text-xs font-semibold text-slate-800 dark:text-white">
             {clientFacing ? 'Segnalazioni aggiuntive (se presenti)' : 'Segnali clinici rapidi'}
           </div>
 
           {sex === 'F' && (
-            <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] cursor-pointer">
+            <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] cursor-pointer">
               <input
                 type="checkbox"
                 checked={flags.menstrualChanges}
@@ -211,17 +211,17 @@ export function DailyWellnessFormBody({
                 className="mt-0.5 h-4 w-4 rounded accent-[#059669] cursor-pointer"
               />
               <div className="text-xs">
-                <div className="font-medium text-[#111113] dark:text-white">
+                <div className="font-medium text-slate-800 dark:text-white">
                   Alterazioni del ciclo mestruale
                 </div>
-                <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   Irregolarità o cambiamenti recenti del ciclo
                 </div>
               </div>
             </label>
           )}
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] cursor-pointer">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] cursor-pointer">
             <input
               type="checkbox"
               checked={flags.persistentFatigue}
@@ -229,16 +229,16 @@ export function DailyWellnessFormBody({
               className="mt-0.5 h-4 w-4 rounded accent-[#059669] cursor-pointer"
             />
             <div className="text-xs">
-              <div className="font-medium text-[#111113] dark:text-white">
+              <div className="font-medium text-slate-800 dark:text-white">
                 Stanchezza persistente
               </div>
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 Affaticamento non risolto dal riposo abituale
               </div>
             </div>
           </label>
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] cursor-pointer">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] cursor-pointer">
             <input
               type="checkbox"
               checked={flags.restrictiveEating}
@@ -246,10 +246,10 @@ export function DailyWellnessFormBody({
               className="mt-0.5 h-4 w-4 rounded accent-[#059669] cursor-pointer"
             />
             <div className="text-xs">
-              <div className="font-medium text-[#111113] dark:text-white">
+              <div className="font-medium text-slate-800 dark:text-white">
                 Rapporto difficile o restrittivo con il cibo
               </div>
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 Rigidità alimentare o disagio nella gestione dei pasti
               </div>
             </div>
@@ -257,7 +257,7 @@ export function DailyWellnessFormBody({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+          <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
             Note brevi (opzionale)
           </label>
           <input
@@ -266,7 +266,7 @@ export function DailyWellnessFormBody({
             onChange={(e) => onChangeNotes(e.target.value)}
             maxLength={220}
             placeholder="Es. giornata di carico elevato, sonno ridotto, stress lavorativo..."
-            className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs sm:text-[13px] text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+            className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs sm:text-[13px] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
           />
         </div>
       </div>
@@ -276,6 +276,8 @@ export function DailyWellnessFormBody({
 
 interface DailyWellnessAccordionProps {
   role: AppRole;
+  isPersonalProfile?: boolean;
+  openTriggerNonce?: number;
   client: ClientProfile;
   todayIso: string;
   onOpenWellnessAnalysis?: () => void;
@@ -284,6 +286,8 @@ interface DailyWellnessAccordionProps {
 
 export function DailyWellnessAccordion({
   role,
+  isPersonalProfile = false,
+  openTriggerNonce,
   client,
   todayIso,
   onOpenWellnessAnalysis,
@@ -318,6 +322,12 @@ export function DailyWellnessAccordion({
     setIsOpen(false);
     setSavedToast(null);
   }, [client.id, todayIso, role]);
+
+  useEffect(() => {
+    if (openTriggerNonce && openTriggerNonce > 0) {
+      setIsOpen(true);
+    }
+  }, [openTriggerNonce]);
 
   useEffect(() => {
     if (todayEntry) {
@@ -380,10 +390,10 @@ export function DailyWellnessAccordion({
   };
 
   // ============================================================================
-  // OPERATOR VIEW: Strictly Read-Only (shows completion, 3-band colored average,
-  // compiled indicators, clinical flags, and direct link to full Safety Engine)
+  // OPERATOR VIEW (External Clients): Strictly Read-Only (shows completion,
+  // 3-band colored average, compiled indicators, clinical flags, Safety Engine link)
   // ============================================================================
-  if (role === 'operator') {
+  if (role === 'operator' && !isPersonalProfile) {
     const operatorPreviewText = todayEntry
       ? `Compilato oggi • Media ${todayEntry.averageScore.toFixed(2)}/5`
       : 'Non compilato oggi';
@@ -415,8 +425,8 @@ export function DailyWellnessAccordion({
       >
         {todayEntry ? (
           <div>
-            <div className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/50 dark:bg-[#1C1C1E]/40 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium tabular-nums text-slate-600 dark:text-[#8E8E93]">
                 Oggi · {formatItalianDate(todayEntry.date)}
               </span>
               <span
@@ -428,15 +438,15 @@ export function DailyWellnessAccordion({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-[#E5E5EA] dark:divide-[#222225] border-b border-[#E5E5EA] dark:border-[#222225]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-slate-200/80 dark:divide-[#222225] border-b border-slate-200/90 dark:border-[#222225]">
               {WELLNESS_INDICATORS.map((ind) => {
                 const val = todayEntry.scores[ind.key];
                 return (
                   <div key={ind.key} className="px-3.5 py-2.5">
-                    <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                    <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] truncate">
                       {ind.label}
                     </div>
-                    <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                    <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                       {val !== null ? `${val} / 5` : '—'}
                     </div>
                   </div>
@@ -445,13 +455,13 @@ export function DailyWellnessAccordion({
             </div>
 
             {(activeFlagLabels.length > 0 || todayEntry.notes) && (
-              <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] space-y-2 text-xs">
+              <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] space-y-2 text-xs">
                 {activeFlagLabels.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {activeFlagLabels.map((label) => (
                       <span
                         key={label}
-                        className="px-2 py-0.5 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 text-[11px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                        className="px-2 py-0.5 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 text-[11px] font-medium text-red-700 dark:text-[#EF4444]"
                       >
                         {label}
                       </span>
@@ -459,8 +469,8 @@ export function DailyWellnessAccordion({
                   </div>
                 )}
                 {todayEntry.notes && (
-                  <p className="text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
-                    <span className="font-medium text-[#111113] dark:text-white">Note: </span>
+                  <p className="text-slate-600 dark:text-[#8E8E93] leading-relaxed">
+                    <span className="font-medium text-slate-800 dark:text-white">Note: </span>
                     {todayEntry.notes}
                   </p>
                 )}
@@ -468,12 +478,12 @@ export function DailyWellnessAccordion({
             )}
           </div>
         ) : (
-          <div className="px-4 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] space-y-1.5">
-            <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+          <div className="px-4 py-3.5 border-b border-slate-200/90 dark:border-[#222225] space-y-1.5">
+            <p className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed">
               Il cliente non ha ancora compilato il Daily Wellness di oggi ({formatItalianDate(todayIso)}).
             </p>
             {latestHistoricalEntry && (
-              <div className="text-xs text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+              <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
                 Ultima compilazione ({formatItalianDate(latestHistoricalEntry.date)}):{' '}
                 <span
                   className={`font-semibold ${getWellnessScoreTextClass(
@@ -489,14 +499,14 @@ export function DailyWellnessAccordion({
 
         {onOpenWellnessAnalysis && (
           <div className="px-4 py-2.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums">
               Storico: {sortedHistory.length}{' '}
               {sortedHistory.length === 1 ? 'valutazione' : 'valutazioni'}
             </span>
             <button
               type="button"
               onClick={onOpenWellnessAnalysis}
-              className="text-xs font-medium text-[#059669] dark:text-[#10B981] hover:opacity-80 inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
+              className="text-xs font-medium text-emerald-800 dark:text-[#10B981] hover:opacity-80 inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
             >
               <span>Storico e Safety Engine</span>
               <ChevronRight strokeWidth={1.75} className="w-3.5 h-3.5" />
@@ -508,30 +518,59 @@ export function DailyWellnessAccordion({
   }
 
   // ============================================================================
-  // CLIENT VIEW: Shows ONLY "Compilato oggi" (editable until 23:59),
-  // completely hiding numeric averages, colored score bands, and Safety Engine
+  // INTERACTIVE DAILY WELLNESS:
+  // - Client View: hides numeric averages, colored score bands, and Safety Engine
+  // - Operator Personal Profile: full interactive form + Operator average & Safety link
   // ============================================================================
-  const clientPreviewText = todayEntry ? 'Compilato oggi' : 'Da compilare oggi';
-  const clientPreviewTone: PreviewTone = todayEntry ? 'emerald' : 'neutral';
+  const isPersonalOperator = role === 'operator' && isPersonalProfile;
+
+  const previewText = isPersonalOperator
+    ? todayEntry
+      ? `Compilato oggi • Media ${todayEntry.averageScore.toFixed(2)}/5`
+      : 'Da compilare oggi'
+    : todayEntry
+    ? 'Compilato oggi'
+    : 'Da compilare oggi';
+
+  const previewTone: PreviewTone = isPersonalOperator
+    ? todayEntry
+      ? getWellnessScoreBand(todayEntry.averageScore)
+      : 'neutral'
+    : todayEntry
+    ? 'emerald'
+    : 'neutral';
 
   return (
     <AccordionCard
       title="Daily Wellness"
       subtitle={
-        todayEntry
+        isPersonalOperator
+          ? todayEntry
+            ? 'Profilo Personale · Modificabile fino alle 23:59'
+            : 'Profilo Personale · Compilazione giornaliera'
+          : todayEntry
           ? 'Modificabile fino alle 23:59'
           : 'Compilazione giornaliera'
       }
-      preview={clientPreviewText}
-      previewTone={clientPreviewTone}
+      preview={previewText}
+      previewTone={previewTone}
       open={isOpen}
       onOpenChange={setIsOpen}
       noPadding
     >
-      <div className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/50 dark:bg-[#1C1C1E]/40">
-        <span className="text-xs font-medium tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+      <div className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium tabular-nums text-slate-600 dark:text-[#8E8E93]">
           Oggi · {formatItalianDate(todayIso)} · Modificabile entro le 23:59
         </span>
+        {isPersonalOperator && todayEntry && (
+          <span
+            className={`text-xs font-semibold tabular-nums ${getWellnessScoreTextClass(
+              todayEntry.averageScore
+            )}`}
+          >
+            Media: {todayEntry.averageScore.toFixed(2)} / 5
+          </span>
+        )}
       </div>
 
       <DailyWellnessFormBody
@@ -539,13 +578,26 @@ export function DailyWellnessAccordion({
         scores={scores}
         flags={flags}
         notes={notes}
-        clientFacing
+        clientFacing={!isPersonalOperator}
         onSetScore={handleSetScore}
         onToggleFlag={handleToggleFlag}
         onChangeNotes={setNotes}
       />
 
-      <div className="px-4 pb-4 flex justify-end">
+      <div className="px-4 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        {isPersonalOperator && onOpenWellnessAnalysis ? (
+          <button
+            type="button"
+            onClick={onOpenWellnessAnalysis}
+            className="text-xs font-medium text-emerald-800 dark:text-[#10B981] hover:opacity-80 inline-flex items-center gap-0.5 transition-opacity cursor-pointer"
+          >
+            <span>Storico e Safety Engine ({sortedHistory.length})</span>
+            <ChevronRight strokeWidth={1.75} className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <span />
+        )}
+
         <button
           type="button"
           onClick={handleSaveDailyWellness}

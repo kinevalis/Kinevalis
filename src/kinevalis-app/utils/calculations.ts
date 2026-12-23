@@ -215,17 +215,17 @@ export function calculateMetrics(params: {
 export function getBadgeClasses(severity: BadgeSeverity): string {
   switch (severity) {
     case 'green':
-      return 'text-[#10B981]';
+      return 'text-emerald-700 dark:text-[#10B981]';
     case 'amber':
       return 'text-amber-600 dark:text-amber-400';
     case 'orange':
-      return 'text-[#EA580C] dark:text-[#F97316]';
+      return 'text-orange-800 dark:text-[#F97316]';
     case 'red':
-      return 'text-[#DC2626] dark:text-[#EF4444]';
+      return 'text-red-700 dark:text-[#EF4444]';
     case 'sky':
-      return 'text-[#2563EB] dark:text-[#3B82F6]';
+      return 'text-blue-700 dark:text-[#3B82F6]';
     default:
-      return 'text-[#6E6E73] dark:text-[#8E8E93]';
+      return 'text-slate-600 dark:text-[#8E8E93]';
   }
 }
 

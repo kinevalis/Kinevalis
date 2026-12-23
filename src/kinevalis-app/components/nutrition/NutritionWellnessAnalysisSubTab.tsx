@@ -190,16 +190,16 @@ export function NutritionWellnessAnalysisSubTab({
   );
 
   const emeraldStroke = theme === 'dark' ? '#10B981' : '#059669';
-  const gridStroke = theme === 'dark' ? '#222225' : '#E5E5EA';
-  const axisTickColor = theme === 'dark' ? '#8E8E93' : '#6E6E73';
-  const refLineColor = theme === 'dark' ? '#8E8E93' : '#6E6E73';
+  const gridStroke = theme === 'dark' ? '#222225' : '#CBD5E1';
+  const axisTickColor = theme === 'dark' ? '#8E8E93' : '#475569';
+  const refLineColor = theme === 'dark' ? '#8E8E93' : '#475569';
 
   const statusBadgeClasses =
     safetyEval.level === 'red'
-      ? 'text-[#DC2626] dark:text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/30'
+      ? 'text-red-700 dark:text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/30'
       : safetyEval.level === 'yellow'
-      ? 'text-[#B45309] dark:text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30'
-      : 'text-[#059669] dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30';
+      ? 'text-amber-800 dark:text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30'
+      : 'text-emerald-800 dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30';
 
   const StatusIcon =
     safetyEval.level === 'red'
@@ -234,14 +234,14 @@ export function NutritionWellnessAnalysisSubTab({
       {/* Top Essential Block: Compact Safety Engine Status Summary */}
       <section
         aria-label="Stato Safety Engine"
-        className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+        className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
       >
         <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+            <div className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
               Safety Engine
             </div>
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+            <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
               {safetyEval.recommendation}
             </p>
           </div>
@@ -254,11 +254,11 @@ export function NutritionWellnessAnalysisSubTab({
         </div>
 
         {safetyEval.level !== 'green' && (
-          <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 space-y-1">
+          <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/50 space-y-1">
             {safetyEval.reasons.map((reason, idx) => (
               <div
                 key={`${idx}_${reason.slice(0, 12)}`}
-                className="text-xs text-[#111113] dark:text-white flex items-start gap-2"
+                className="text-xs text-slate-800 dark:text-white flex items-start gap-2"
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
@@ -281,10 +281,10 @@ export function NutritionWellnessAnalysisSubTab({
       >
         <div className="space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+            <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
               Sorgente apporto calorico (EI)
             </span>
-            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               {(
                 [
                   { id: 'target', label: 'EI: Target' },
@@ -297,8 +297,8 @@ export function NutritionWellnessAnalysisSubTab({
                   onClick={() => updateEnergyConfig({ eiSource: opt.id })}
                   className={`h-8 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     eCfg.eiSource === opt.id
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   {opt.label}
@@ -308,17 +308,17 @@ export function NutritionWellnessAnalysisSubTab({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225]">
-              <div className="flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="p-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225]">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 <span>EI (Apporto)</span>
                 <span>{eCfg.eiSource === 'diary7d' ? 'Misurato' : 'Manuale'}</span>
               </div>
-              <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-1">
+              <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-1">
                 {activeEiKcal !== null
                   ? `${activeEiKcal.toLocaleString('it-IT')} kcal/die`
                   : 'Dati mancanti'}
               </div>
-              <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <div className="text-[10px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                 {eCfg.eiSource === 'diary7d'
                   ? diary7d.loggedDaysCount > 0
                     ? `Media su ${diary7d.loggedDaysCount}/7 gg nel Diario`
@@ -327,25 +327,25 @@ export function NutritionWellnessAnalysisSubTab({
               </div>
             </div>
 
-            <div className="p-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225]">
-              <div className="flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="p-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225]">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 <span>FFM (Massa magra)</span>
                 <span>{biometrics.ffmKg !== null ? 'Stimato' : 'Mancante'}</span>
               </div>
-              <div className="text-sm font-semibold tabular-nums text-[#111113] dark:text-white mt-1">
+              <div className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white mt-1">
                 {biometrics.ffmKg !== null
                   ? `${biometrics.ffmKg.toFixed(1)} kg`
                   : 'Non disponibile'}
               </div>
-              <div className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <div className="text-[10px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                 {biometrics.ffmKg !== null
                   ? 'Da plicometria Antropometria'
                   : 'Compila le pliche in Rilevazione'}
               </div>
             </div>
 
-            <div className="p-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="p-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 <span>EEE (Esercizio/die)</span>
                 <span>
                   {eCfg.eeeDailyKcal !== null
@@ -364,41 +364,41 @@ export function NutritionWellnessAnalysisSubTab({
                   onChange={(e) => handleChangeEeeInput(e.target.value)}
                   placeholder="kcal/die"
                   aria-label="Dispendio da esercizio EEE in kcal al giorno"
-                  className="w-full h-8 px-2.5 rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                  className="w-full h-8 px-2.5 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                 />
               </div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-3.5 rounded-[10px] border border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-3">
             {currentEa.calculable && currentEa.value !== null ? (
               <>
                 <div>
-                  <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                     Energy Availability stimata
                   </div>
                   <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-2xl font-semibold tabular-nums text-[#111113] dark:text-white">
+                    <span className="text-2xl font-semibold tabular-nums text-slate-800 dark:text-white">
                       {currentEa.value.toFixed(1)}
                     </span>
-                    <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-xs text-slate-600 dark:text-[#8E8E93]">
                       kcal/kg FFM/die
                     </span>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                     Fascia orientativa
                   </div>
                   <div
                     className={`text-xs sm:text-sm font-semibold mt-0.5 ${
                       currentEa.band === 'reference'
-                        ? 'text-[#059669] dark:text-[#10B981]'
+                        ? 'text-emerald-800 dark:text-[#10B981]'
                         : currentEa.band === 'high_attention'
-                        ? 'text-[#EF4444]'
+                        ? 'text-red-700 dark:text-[#EF4444]'
                         : currentEa.band === 'attention'
                         ? 'text-[#D97706] dark:text-[#F59E0B]'
-                        : 'text-[#111113] dark:text-white'
+                        : 'text-slate-800 dark:text-white'
                     }`}
                   >
                     {currentEa.bandLabel}
@@ -407,24 +407,24 @@ export function NutritionWellnessAnalysisSubTab({
               </>
             ) : (
               <div className="space-y-0.5">
-                <div className="text-sm font-semibold text-[#111113] dark:text-white">
+                <div className="text-sm font-semibold text-slate-800 dark:text-white">
                   Non calcolabile (dati mancanti)
                 </div>
-                <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   Mancano: {currentEa.missingFields.join(' · ')}.
                 </div>
               </div>
             )}
           </div>
 
-          <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] flex flex-wrap gap-x-3 gap-y-1">
+          <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] flex flex-wrap gap-x-3 gap-y-1">
             <span>≥ 45 riferimento</span>
             <span>· 40–44,9 monitoraggio</span>
             <span>· 30–39,9 attenzione</span>
             <span>· &lt; 30 elevata attenzione</span>
           </div>
 
-          <div className="px-3 py-2.5 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-start gap-2 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+          <div className="px-3 py-2.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-start gap-2 text-[11px] text-slate-600 dark:text-[#8E8E93] leading-relaxed">
             <Info strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
               Nota scientifica (consenso IOC 2023 RED-S): la Energy Availability è un
@@ -446,16 +446,16 @@ export function NutritionWellnessAnalysisSubTab({
         <div className="p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs sm:text-[13px] font-semibold text-[#111113] dark:text-white">
+              <h3 className="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-white">
                 Aderenza calorica giornaliera
               </h3>
-              <p className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                 {avgKcal !== null
                   ? `Media: ${avgKcal.toLocaleString('it-IT')} kcal · Entro ±10% target: ${daysWithin10Pct}/${loggedDays.length} gg`
                   : `Target attivo: ${cfg.targetKcal.toLocaleString('it-IT')} kcal/die`}
               </p>
             </div>
-            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               {([14, 30] as const).map((d) => (
                 <button
                   key={d}
@@ -463,8 +463,8 @@ export function NutritionWellnessAnalysisSubTab({
                   onClick={() => setChartDays(d)}
                   className={`h-8 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors cursor-pointer ${
                     chartDays === d
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   {d} gg
@@ -474,7 +474,7 @@ export function NutritionWellnessAnalysisSubTab({
           </div>
 
           {loggedDays.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-xs text-[#6E6E73] dark:text-[#8E8E93] text-center px-4">
+            <div className="h-40 flex items-center justify-center text-xs text-slate-600 dark:text-[#8E8E93] text-center px-4">
               Nessun pasto registrato dal cliente nel Diario alimentare negli ultimi {chartDays}{' '}
               giorni.
             </div>
@@ -509,10 +509,10 @@ export function NutritionWellnessAnalysisSubTab({
                   <Tooltip
                     contentStyle={{
                       backgroundColor: theme === 'dark' ? '#111113' : '#FFFFFF',
-                      borderColor: theme === 'dark' ? '#222225' : '#E5E5EA',
+                      borderColor: theme === 'dark' ? '#222225' : '#CBD5E1',
                       borderRadius: '10px',
                       fontSize: '12px',
-                      color: theme === 'dark' ? '#FFFFFF' : '#111113',
+                      color: theme === 'dark' ? '#FFFFFF' : '#1E293B',
                     }}
                     formatter={(value: unknown) => [
                       value !== null && value !== undefined
@@ -553,13 +553,13 @@ export function NutritionWellnessAnalysisSubTab({
         </div>
 
         {/* Part B: Daily Wellness & EA Trend Chart */}
-        <div className="p-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-3">
+        <div className="p-4 border-t border-slate-200/90 dark:border-[#222225] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs sm:text-[13px] font-semibold text-[#111113] dark:text-white">
+              <h3 className="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-white">
                 Andamento Daily Wellness &amp; EA
               </h3>
-              <p className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                 {sortedHistoryDesc.length > 0
                   ? `${sortedHistoryDesc.length} ${
                       sortedHistoryDesc.length === 1 ? 'valutazione' : 'valutazioni'
@@ -567,14 +567,14 @@ export function NutritionWellnessAnalysisSubTab({
                   : 'Nessuna valutazione registrata'}
               </p>
             </div>
-            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="flex items-center gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               <button
                 type="button"
                 onClick={() => setWellnessChartMetric('wellness')}
                 className={`h-8 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors cursor-pointer ${
                   wellnessChartMetric === 'wellness'
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-[#8E8E93]'
                 }`}
               >
                 Wellness (1–5)
@@ -584,8 +584,8 @@ export function NutritionWellnessAnalysisSubTab({
                 onClick={() => setWellnessChartMetric('ea')}
                 className={`h-8 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors cursor-pointer ${
                   wellnessChartMetric === 'ea'
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-[#8E8E93]'
                 }`}
               >
                 EA (kcal/kg)
@@ -594,12 +594,12 @@ export function NutritionWellnessAnalysisSubTab({
           </div>
 
           {wellnessChartData.length === 0 ? (
-            <div className="h-36 flex items-center justify-center text-xs text-[#6E6E73] dark:text-[#8E8E93] text-center px-4">
+            <div className="h-36 flex items-center justify-center text-xs text-slate-600 dark:text-[#8E8E93] text-center px-4">
               Compila il Questionario &quot;Daily Wellness&quot; dalla schermata Home per tracciare
               il trend nel tempo.
             </div>
           ) : wellnessChartMetric === 'ea' && !hasEaSnapshots ? (
-            <div className="h-36 flex items-center justify-center text-xs text-[#6E6E73] dark:text-[#8E8E93] text-center px-4">
+            <div className="h-36 flex items-center justify-center text-xs text-slate-600 dark:text-[#8E8E93] text-center px-4">
               Nessuno snapshot EA disponibile: compila FFM ed EEE prima di salvare una scheda
               Daily Wellness.
             </div>
@@ -632,10 +632,10 @@ export function NutritionWellnessAnalysisSubTab({
                   <Tooltip
                     contentStyle={{
                       backgroundColor: theme === 'dark' ? '#111113' : '#FFFFFF',
-                      borderColor: theme === 'dark' ? '#222225' : '#E5E5EA',
+                      borderColor: theme === 'dark' ? '#222225' : '#CBD5E1',
                       borderRadius: '10px',
                       fontSize: '12px',
-                      color: theme === 'dark' ? '#FFFFFF' : '#111113',
+                      color: theme === 'dark' ? '#FFFFFF' : '#1E293B',
                     }}
                     formatter={(value: unknown) => {
                       if (value === null || value === undefined) {
@@ -690,7 +690,7 @@ export function NutritionWellnessAnalysisSubTab({
 
         {/* Part C: Chronological Daily Wellness Archive */}
         {sortedHistoryDesc.length > 0 && (
-          <div className="border-t border-[#E5E5EA] dark:border-[#222225] divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+          <div className="border-t border-slate-200/90 dark:border-[#222225] divide-y divide-slate-200/80 dark:divide-[#222225]">
             {sortedHistoryDesc.map((entry) => {
               const activeFlags: string[] = [];
               if (entry.flags.menstrualChanges) activeFlags.push('Alterazioni ciclo');
@@ -704,7 +704,7 @@ export function NutritionWellnessAnalysisSubTab({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
-                      <span className="font-semibold text-[#111113] dark:text-white tabular-nums">
+                      <span className="font-semibold text-slate-800 dark:text-white tabular-nums">
                         {formatItalianDate(entry.date)}
                       </span>
                       <span
@@ -714,14 +714,14 @@ export function NutritionWellnessAnalysisSubTab({
                       >
                         Media {entry.averageScore.toFixed(2)} / 5
                       </span>
-                      <span className="tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                      <span className="tabular-nums text-slate-600 dark:text-[#8E8E93]">
                         {entry.eaSnapshot !== null
                           ? `EA ${entry.eaSnapshot.toFixed(1)}`
                           : 'EA N/D'}
                       </span>
                     </div>
 
-                    <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                    <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                       Sonno {entry.scores.sleep} · Energia {entry.scores.daytimeEnergy} · Fame{' '}
                       {entry.scores.hungerSatiety} · Umore {entry.scores.moodIrritability} · Recupero{' '}
                       {entry.scores.muscleRecovery} · Perf. {entry.scores.trainingPerformance} · Infort.{' '}
@@ -730,13 +730,13 @@ export function NutritionWellnessAnalysisSubTab({
                     </div>
 
                     {activeFlags.length > 0 && (
-                      <div className="text-[11px] font-medium text-[#DC2626] dark:text-[#EF4444]">
+                      <div className="text-[11px] font-medium text-red-700 dark:text-[#EF4444]">
                         Segnali clinici: {activeFlags.join(' · ')}
                       </div>
                     )}
 
                     {entry.notes && (
-                      <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+                      <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] leading-relaxed">
                         Note: {entry.notes}
                       </p>
                     )}
@@ -746,7 +746,7 @@ export function NutritionWellnessAnalysisSubTab({
                     type="button"
                     onClick={() => handleDeleteEvaluation(entry.id)}
                     aria-label={`Elimina valutazione del ${formatItalianDate(entry.date)}`}
-                    className="h-8 w-8 rounded-[8px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] transition-colors shrink-0 cursor-pointer"
+                    className="h-8 w-8 rounded-[8px] flex items-center justify-center text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] transition-colors shrink-0 cursor-pointer"
                   >
                     <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                   </button>

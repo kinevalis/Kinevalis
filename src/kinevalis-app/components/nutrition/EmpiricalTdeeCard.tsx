@@ -62,20 +62,20 @@ export function EmpiricalTdeeCard({
     : `${result.validDiaryDays}/${result.expectedDiaryDays} (min. 70%)`;
 
   return (
-    <div className="p-4 border-t border-[#E5E5EA] dark:border-[#222225]">
-      <div className="rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] bg-white dark:bg-[#111113] overflow-hidden">
+    <div className="p-4 border-t border-slate-200/90 dark:border-[#222225]">
+      <div className="rounded-[10px] border border-slate-200/90 dark:border-[#222225] bg-white dark:bg-[#111113] overflow-hidden">
         {/* Header: Title + Reliability Micro-Badge + 14 gg / 28 gg Toggle */}
-        <div className="px-3.5 py-2.5 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3.5 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="text-xs font-semibold text-[#111113] dark:text-white">
+            <span className="text-xs font-semibold text-slate-800 dark:text-white">
               Calibrazione Empirica (TDEE reale)
             </span>
             {result.isValid && result.reliabilityLabel && (
               <span
                 className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border leading-none shrink-0 ${
                   result.reliability === 'high'
-                    ? 'text-[#059669] dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30'
-                    : 'text-[#B45309] dark:text-[#FBBF24] bg-[#F59E0B]/10 border-[#F59E0B]/30'
+                    ? 'text-emerald-800 dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30'
+                    : 'text-amber-800 dark:text-[#FBBF24] bg-[#F59E0B]/10 border-[#F59E0B]/30'
                 }`}
               >
                 {result.reliabilityLabel}
@@ -86,7 +86,7 @@ export function EmpiricalTdeeCard({
           <div
             role="group"
             aria-label="Finestra temporale calibrazione empirica"
-            className="flex items-center gap-0.5 p-0.5 rounded-[8px] bg-[#E5E5EA]/70 dark:bg-[#222225] shrink-0"
+            className="flex items-center gap-0.5 p-0.5 rounded-[8px] bg-slate-200 dark:bg-[#222225] shrink-0"
           >
             {([14, 28] as EmpiricalWindowDays[]).map((days) => {
               const active = windowDays === days;
@@ -97,8 +97,8 @@ export function EmpiricalTdeeCard({
                   onClick={() => onChangeWindow(days)}
                   className={`h-7 px-2.5 rounded-[6px] text-[11px] tabular-nums transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white dark:bg-[#111113] text-[#111113] dark:text-white font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                      ? 'bg-white dark:bg-[#111113] text-slate-800 dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
                   }`}
                 >
                   {days} gg
@@ -112,7 +112,7 @@ export function EmpiricalTdeeCard({
         <div className="p-3.5 space-y-3">
           {!result.isValid || result.empiricalTdeeKcal === null ? (
             <div className="space-y-2.5">
-              <div className="flex items-start gap-2 text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-[#8E8E93]">
                 <Clock strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
                   Dati insufficienti nella finestra di {windowDays} giorni per stimare il TDEE
@@ -120,29 +120,29 @@ export function EmpiricalTdeeCard({
                 </span>
               </div>
 
-              <div className="rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] divide-y divide-[#E5E5EA] dark:divide-[#222225] bg-[#F5F5F7]/40 dark:bg-[#1C1C1E]/40">
+              <div className="rounded-[8px] border border-slate-200/90 dark:border-[#222225] divide-y divide-slate-200/80 dark:divide-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40">
                 <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     {result.hasEnoughWeights ? (
                       <Check
                         strokeWidth={2.25}
-                        className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981] shrink-0"
+                        className="w-3.5 h-3.5 text-emerald-800 dark:text-[#10B981] shrink-0"
                       />
                     ) : (
                       <Circle
                         strokeWidth={1.75}
-                        className="w-3.5 h-3.5 text-[#8E8E93] shrink-0"
+                        className="w-3.5 h-3.5 text-slate-500 shrink-0"
                       />
                     )}
-                    <span className="text-[#111113] dark:text-white truncate">
+                    <span className="text-slate-800 dark:text-white truncate">
                       Pesate su almeno 14 giorni
                     </span>
                   </div>
                   <span
                     className={`font-semibold tabular-nums shrink-0 ${
                       result.hasEnoughWeights
-                        ? 'text-[#059669] dark:text-[#10B981]'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'text-emerald-800 dark:text-[#10B981]'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {weightChecklistSummary}
@@ -154,23 +154,23 @@ export function EmpiricalTdeeCard({
                     {result.hasEnoughAdherence ? (
                       <Check
                         strokeWidth={2.25}
-                        className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981] shrink-0"
+                        className="w-3.5 h-3.5 text-emerald-800 dark:text-[#10B981] shrink-0"
                       />
                     ) : (
                       <Circle
                         strokeWidth={1.75}
-                        className="w-3.5 h-3.5 text-[#8E8E93] shrink-0"
+                        className="w-3.5 h-3.5 text-slate-500 shrink-0"
                       />
                     )}
-                    <span className="text-[#111113] dark:text-white truncate">
+                    <span className="text-slate-800 dark:text-white truncate">
                       Giorni diario validi
                     </span>
                   </div>
                   <span
                     className={`font-semibold tabular-nums shrink-0 ${
                       result.hasEnoughAdherence
-                        ? 'text-[#059669] dark:text-[#10B981]'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'text-emerald-800 dark:text-[#10B981]'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {diaryChecklistSummary}
@@ -181,30 +181,30 @@ export function EmpiricalTdeeCard({
           ) : (
             <>
               {/* 3 Micro-Metrics in a Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5EA] dark:divide-[#222225] rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/40 dark:bg-[#1C1C1E]/40">
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-[#222225] rounded-[8px] border border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40">
                 <div className="p-2.5 min-w-0">
-                  <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-[10px] font-medium text-slate-600 dark:text-[#8E8E93]">
                     Media Diario
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                     {result.averageIntakeKcal?.toLocaleString('it-IT')}{' '}
-                    <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-[11px] font-normal text-slate-600 dark:text-[#8E8E93]">
                       kcal/die
                     </span>
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                  <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                     {result.validDiaryDays}/{result.expectedDiaryDays} gg ({result.adherencePct}%)
                   </div>
                 </div>
 
                 <div className="p-2.5 min-w-0">
-                  <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-[10px] font-medium text-slate-600 dark:text-[#8E8E93]">
                     Variazione Peso
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                     {result.weightDeltaKg !== null ? formatSignedKgIt(result.weightDeltaKg) : '—'}
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                  <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                     in {result.deltaDays} gg
                     {result.initialWeightKg !== null && result.finalWeightKg !== null
                       ? ` (${result.initialWeightKg.toFixed(1).replace('.', ',')} → ${result.finalWeightKg
@@ -215,16 +215,16 @@ export function EmpiricalTdeeCard({
                 </div>
 
                 <div className="p-2.5 min-w-0">
-                  <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-[10px] font-medium text-slate-600 dark:text-[#8E8E93]">
                     TDEE Empirico
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                  <div className="mt-0.5 text-sm font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                     {result.empiricalTdeeKcal.toLocaleString('it-IT')}{' '}
-                    <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="text-[11px] font-normal text-slate-600 dark:text-[#8E8E93]">
                       kcal/die
                     </span>
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+                  <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5 truncate">
                     {comparisonText ?? `Calibrato su ${result.deltaDays} gg`}
                   </div>
                 </div>
@@ -232,7 +232,7 @@ export function EmpiricalTdeeCard({
 
               {/* Amber Methodological Warning (below BMR or > ±30% vs theoretical DET) */}
               {result.hasHighDeviationWarning && result.deviationWarningMessage && (
-                <div className="p-2.5 rounded-[8px] bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-start gap-2 text-[11px] leading-relaxed font-medium text-[#B45309] dark:text-[#FBBF24]">
+                <div className="p-2.5 rounded-[8px] bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-start gap-2 text-[11px] leading-relaxed font-medium text-amber-800 dark:text-[#FBBF24]">
                   <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span>{result.deviationWarningMessage}</span>
                 </div>
@@ -242,7 +242,7 @@ export function EmpiricalTdeeCard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {isEmpiricalActive ? (
                   <>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] dark:text-[#10B981]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-[#10B981]">
                       <Check strokeWidth={2.25} className="w-3.5 h-3.5" />
                       <span>Attivo come DET (Step 2)</span>
                     </span>
@@ -250,14 +250,14 @@ export function EmpiricalTdeeCard({
                       <button
                         type="button"
                         onClick={() => onSwitchToTheoretical('laf')}
-                        className="h-8 px-2.5 rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[11px] font-medium text-[#111113] dark:text-white transition-colors cursor-pointer"
+                        className="h-8 px-2.5 rounded-[8px] border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[11px] font-medium text-slate-800 dark:text-white transition-colors cursor-pointer"
                       >
                         Torna a LAF
                       </button>
                       <button
                         type="button"
                         onClick={() => onSwitchToTheoretical('factorial')}
-                        className="h-8 px-2.5 rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[11px] font-medium text-[#111113] dark:text-white transition-colors cursor-pointer"
+                        className="h-8 px-2.5 rounded-[8px] border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[11px] font-medium text-slate-800 dark:text-white transition-colors cursor-pointer"
                       >
                         Torna a Fattoriale 24h
                       </button>
@@ -278,7 +278,7 @@ export function EmpiricalTdeeCard({
           )}
 
           {/* Discreet Methodology Footnote */}
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] pt-2 border-t border-[#E5E5EA] dark:border-[#222225]">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] pt-2 border-t border-slate-200/90 dark:border-[#222225]">
             Stima basata su 7700 kcal/kg; esclude giorni con diario &lt; 500 kcal
           </p>
         </div>

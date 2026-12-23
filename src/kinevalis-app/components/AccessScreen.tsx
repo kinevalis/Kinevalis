@@ -15,10 +15,12 @@ import {
   Trash2,
   User,
   UserPlus,
+  X,
 } from 'lucide-react';
 import type {
   ClientProfile,
   OperatorProfile,
+  SavedDeviceAccess,
   Sex,
   ThemeMode,
 } from '../types/anthropometry';
@@ -36,20 +38,26 @@ import { calculateAgeFromBirthDate, isValidBirthDateIso } from '../utils/birthDa
 import { parseNumericInput } from '../utils/calculations';
 import {
   blockInvalidNumericKeyDown,
-  sanitizeDecimalInput,
+  exceedsNumericLimit,
+  HEIGHT_MAX_ERROR,
+  MAX_HEIGHT_CM,
+  sanitizeClampedHeightChange,
 } from '../utils/numericInput';
 import {
   applyProperNameInputChange,
   finalizeProperName,
 } from '../utils/properName';
 import { scrollToTopInstant } from '../utils/scroll';
+import { MIN_PRIVATE_PASSWORD_LENGTH } from '../utils/storage';
 import { BirthDateSelector } from './ui/BirthDateSelector';
 import { ClientAvatar } from './ui/ClientAvatar';
 import { KinevalisWordmark } from './ui/KinevalisLogo';
+import { PrivatePasswordField } from './ui/PrivatePasswordField';
 
 export interface OperatorRegistrationPayload {
   firstName: string;
   lastName: string;
+  privatePassword: string;
   qualification?: string;
 }
 
@@ -60,6 +68,7 @@ export type OperatorAuthResult =
 export interface ClientSelfRegistrationPayload {
   firstName: string;
   lastName: string;
+  privatePassword: string;
   avatarUrl?: string;
   birthDate: string;
   sex: Sex;
@@ -77,10 +86,17 @@ export type ClientRegistrationResult =
   | { status: 'created'; client: ClientProfile; linkedOperatorName?: string }
   | { status: 'error'; message: string };
 
+export type NamePasswordAuthResult =
+  | { status: 'ok'; code: string; role: 'operator' | 'client' }
+  | { status: 'error'; message: string };
+
 interface AccessScreenProps {
   theme: ThemeMode;
   initialClientCode?: string;
+  savedDeviceAccess: SavedDeviceAccess | null;
+  onReturnToSite?: () => void;
   onToggleTheme: () => void;
+  onForgetSavedAccess: () => void;
   onOperatorLoginByCode: (operatorCode: string) => Promise<OperatorAuthResult>;
   onOperatorRegister: (
     payload: OperatorRegistrationPayload
@@ -94,11 +110,15 @@ interface AccessScreenProps {
     client: ClientProfile,
     pin: string | null
   ) => Promise<void>;
-  onReturnToSite?: () => void;
+  onLoginByNameAndPassword: (
+    fullName: string,
+    privatePassword: string
+  ) => Promise<NamePasswordAuthResult>;
 }
 
 type AccessView =
   | 'gateway'
+  | 'password_recovery'
   | 'operator_register'
   | 'operator_created'
   | 'client_register'
@@ -127,16 +147,29 @@ async function copyTextSafe(value: string): Promise<boolean> {
 export function AccessScreen({
   theme,
   initialClientCode,
+  savedDeviceAccess,
+  onReturnToSite,
   onToggleTheme,
+  onForgetSavedAccess,
   onOperatorLoginByCode,
   onOperatorRegister,
   onEnterOperatorHome,
   onClientLoginByCode,
   onClientSelfRegister,
   onClientCompletePinChoice,
-  onReturnToSite,
+  onLoginByNameAndPassword,
 }: AccessScreenProps) {
   const [view, setView] = useState<AccessView>('gateway');
+
+  // Quick-access saved profile login
+  const [quickLoginLoading, setQuickLoginLoading] = useState(false);
+  const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
+
+  // Alternative Name + Private Password recovery login
+  const [recoveryFullName, setRecoveryFullName] = useState('');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   // Gateway: Operator KVO-XXXXXX login
   const [operatorCodeInput, setOperatorCodeInput] = useState('');
@@ -146,6 +179,7 @@ export function AccessScreen({
   // Operator registration
   const [opFirstName, setOpFirstName] = useState('');
   const [opLastName, setOpLastName] = useState('');
+  const [opPrivatePassword, setOpPrivatePassword] = useState('');
   const [opQualification, setOpQualification] = useState('');
   const [opRegLoading, setOpRegLoading] = useState(false);
   const [opRegError, setOpRegError] = useState<string | null>(null);
@@ -163,6 +197,7 @@ export function AccessScreen({
   // Client self-registration
   const [regFirstName, setRegFirstName] = useState('');
   const [regLastName, setRegLastName] = useState('');
+  const [regPrivatePassword, setRegPrivatePassword] = useState('');
   const [regAvatarUrl, setRegAvatarUrl] = useState<string | undefined>(undefined);
   const [regAvatarProcessing, setRegAvatarProcessing] = useState(false);
   const [regAvatarError, setRegAvatarError] = useState<string | null>(null);
@@ -197,6 +232,74 @@ export function AccessScreen({
       setClientCodeInput(normalizeClientCode(initialClientCode));
     }
   }, [initialClientCode]);
+
+  // ---------------------------------------------------------------------------
+  // Quick-Access & Name + Password Recovery Handlers
+  // ---------------------------------------------------------------------------
+
+  const handleQuickSavedLogin = async () => {
+    if (!savedDeviceAccess || quickLoginLoading) return;
+    setQuickLoginError(null);
+    setQuickLoginLoading(true);
+    try {
+      if (savedDeviceAccess.role === 'operator') {
+        const result = await onOperatorLoginByCode(savedDeviceAccess.code);
+        if (result.status === 'error') {
+          setQuickLoginError(result.message);
+        }
+      } else {
+        const result = await onClientLoginByCode(savedDeviceAccess.code);
+        if (result.status === 'error') {
+          setQuickLoginError(result.message);
+        } else if (result.status === 'prompt_pin') {
+          setPendingClient(result.client);
+          setShowPinInputs(false);
+          setChoicePin('');
+          setChoicePinConfirm('');
+          setChoicePinError(null);
+          setView('client_pin_choice');
+        }
+      }
+    } finally {
+      setQuickLoginLoading(false);
+    }
+  };
+
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (recoveryLoading) return;
+    setRecoveryError(null);
+
+    const cleanedFullName = finalizeProperName(recoveryFullName);
+    const cleanedPassword = recoveryPassword.trim();
+    setRecoveryFullName(cleanedFullName);
+
+    if (!cleanedFullName) {
+      setRecoveryError('Inserisci Nome e cognome.');
+      return;
+    }
+    if (cleanedPassword.length < MIN_PRIVATE_PASSWORD_LENGTH) {
+      setRecoveryError('Nome e cognome o password privata non corretti');
+      return;
+    }
+
+    setRecoveryLoading(true);
+    try {
+      const result = await onLoginByNameAndPassword(cleanedFullName, cleanedPassword);
+      if (result.status === 'error') {
+        setRecoveryError(result.message);
+      }
+    } finally {
+      setRecoveryLoading(false);
+    }
+  };
+
+  const openPasswordRecovery = () => {
+    setRecoveryFullName('');
+    setRecoveryPassword('');
+    setRecoveryError(null);
+    setView('password_recovery');
+  };
 
   // ---------------------------------------------------------------------------
   // Operator Handlers
@@ -235,6 +338,7 @@ export function AccessScreen({
 
     const cleanedFirst = finalizeProperName(opFirstName);
     const cleanedLast = finalizeProperName(opLastName);
+    const cleanedPassword = opPrivatePassword.trim();
     const cleanedQualification = opQualification.trim();
     setOpFirstName(cleanedFirst);
     setOpLastName(cleanedLast);
@@ -247,12 +351,17 @@ export function AccessScreen({
       setOpRegError('Inserisci il tuo Cognome.');
       return;
     }
+    if (cleanedPassword.length < MIN_PRIVATE_PASSWORD_LENGTH) {
+      setOpRegError('Inserisci una password privata di almeno 4 caratteri.');
+      return;
+    }
 
     setOpRegLoading(true);
     try {
       const result = await onOperatorRegister({
         firstName: cleanedFirst,
         lastName: cleanedLast,
+        privatePassword: cleanedPassword,
         ...(cleanedQualification ? { qualification: cleanedQualification } : {}),
       });
       if (result.status === 'error') {
@@ -314,6 +423,7 @@ export function AccessScreen({
 
     const cleanedFirst = finalizeProperName(regFirstName);
     const cleanedLast = finalizeProperName(regLastName);
+    const cleanedPassword = regPrivatePassword.trim();
     const normalizedOpCode = regOperatorCode.trim()
       ? normalizeOperatorCode(regOperatorCode)
       : '';
@@ -329,6 +439,10 @@ export function AccessScreen({
       setRegError('Inserisci il tuo Cognome.');
       return;
     }
+    if (cleanedPassword.length < MIN_PRIVATE_PASSWORD_LENGTH) {
+      setRegError('Inserisci una password privata di almeno 4 caratteri.');
+      return;
+    }
     if (!isValidBirthDateIso(regBirthDate)) {
       setRegError(
         'Seleziona una data di nascita valida (giorno, mese e anno dal 1926 al 2026, non futura).'
@@ -340,8 +454,13 @@ export function AccessScreen({
       setRegError('Data di nascita non valida rispetto alla data odierna.');
       return;
     }
-    if (parseNumericInput(regHeightCm) === null) {
+    const parsedRegHeight = parseNumericInput(regHeightCm);
+    if (parsedRegHeight === null) {
       setRegError('Inserisci la tua altezza in cm.');
+      return;
+    }
+    if (parsedRegHeight > MAX_HEIGHT_CM) {
+      setRegError(HEIGHT_MAX_ERROR);
       return;
     }
     if (normalizedOpCode && !isValidOperatorCode(normalizedOpCode)) {
@@ -356,6 +475,7 @@ export function AccessScreen({
       const result = await onClientSelfRegister({
         firstName: cleanedFirst,
         lastName: cleanedLast,
+        privatePassword: cleanedPassword,
         ...(regAvatarUrl ? { avatarUrl: regAvatarUrl } : {}),
         birthDate: regBirthDate,
         sex: regSex,
@@ -434,6 +554,7 @@ export function AccessScreen({
   const openOperatorRegistration = () => {
     setOpFirstName('');
     setOpLastName('');
+    setOpPrivatePassword('');
     setOpQualification('');
     setOpRegError(null);
     setView('operator_register');
@@ -442,6 +563,7 @@ export function AccessScreen({
   const openClientRegistration = () => {
     setRegFirstName('');
     setRegLastName('');
+    setRegPrivatePassword('');
     setRegAvatarUrl(undefined);
     setRegAvatarError(null);
     setRegAvatarProcessing(false);
@@ -454,84 +576,161 @@ export function AccessScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
-      {/* Minimal Top Bar with Discreet Site Return (Gateway only) & Theme Toggle */}
-      <header
-        className={`w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pt-3 sm:pt-5 flex items-center ${
-          view === 'gateway' && onReturnToSite ? 'justify-between' : 'justify-end'
-        }`}
+    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
+      {/* Fixed Top-Right Theme Toggle (always reachable across Gateway, Registration & Recovery) */}
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        aria-label={theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
+        title={theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
+        className="fixed top-4 right-4 z-40 h-10 w-10 rounded-xl bg-white/95 dark:bg-[#111113]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-[#3A3A3D] flex items-center justify-center transition-colors cursor-pointer"
       >
-        {view === 'gateway' && onReturnToSite && (
+        {theme === 'dark' ? (
+          <Sun strokeWidth={1.75} className="w-[18px] h-[18px]" />
+        ) : (
+          <Moon strokeWidth={1.75} className="w-[18px] h-[18px]" />
+        )}
+      </button>
+
+      {/* Minimal Top Bar with Return-to-Site */}
+      <header className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 sm:pt-5 pr-16 flex items-center justify-between gap-2 min-h-[56px]">
+        {onReturnToSite ? (
           <button
             type="button"
             onClick={onReturnToSite}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer"
+            className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[12px] sm:text-[13px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-[#3A3A3D] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
-            <span>Torna al sito</span>
+            <ArrowLeft strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+            <span>Sito ufficiale</span>
           </button>
+        ) : (
+          <div />
         )}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
-          title={theme === 'dark' ? 'Tema Chiaro' : 'Tema Scuro'}
-          className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-        >
-          {theme === 'dark' ? (
-            <Sun strokeWidth={1.75} className="w-[18px] h-[18px]" />
-          ) : (
-            <Moon strokeWidth={1.75} className="w-[18px] h-[18px]" />
-          )}
-        </button>
       </header>
 
       {/* Main Centered Content */}
-      <main className="flex-1 w-full max-w-[960px] mx-auto px-4 sm:px-6 pt-2 pb-8 sm:py-8 flex flex-col justify-center">
+      <main className="flex-1 w-full max-w-[780px] mx-auto px-4 sm:px-6 pt-2 pb-10 sm:py-8 flex flex-col justify-center">
         {/* Centered KINEVALIS Wordmark */}
         <div className="flex flex-col items-center text-center mb-5 sm:mb-7">
-          <div className="text-[#111113] dark:text-white">
+          <div className="text-slate-800 dark:text-white">
             <KinevalisWordmark className="text-[21px] sm:text-[25px]" />
           </div>
+          {view === 'password_recovery' && (
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
+              Recupera l&apos;accesso con Nome, Cognome e Password privata
+            </p>
+          )}
           {view === 'operator_register' && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Crea il tuo profilo Operatore personale
             </p>
           )}
           {view === 'operator_created' && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Profilo Operatore creato
             </p>
           )}
           {view === 'client_register' && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Crea il tuo profilo Cliente
             </p>
           )}
           {view === 'client_created' && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Profilo Cliente creato
             </p>
           )}
           {view === 'client_pin_choice' && (
-            <p className="mt-1.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Impostazione privacy del dispositivo
             </p>
           )}
         </div>
 
         {/* ===================================================================== */}
-        {/* VIEW 1: GATEWAY (Accesso Operatore KVO-XXXXXX + Accesso Cliente KVC-XXXXXX) */}
+        {/* VIEW 1: GATEWAY (Quick Saved Access + Operator KVO + Client KVC)      */}
         {/* ===================================================================== */}
         {view === 'gateway' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-stretch">
+          <div className="space-y-4">
+            {/* Highlighted Quick-Access Card for Saved Device Code */}
+            {savedDeviceAccess && (
+              <section className="rounded-xl bg-white dark:bg-[#111113] border border-blue-300/90 dark:border-[#3B82F6]/40 shadow-sm dark:shadow-none overflow-hidden">
+                <div className="p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="h-7 w-7 rounded-[8px] bg-blue-100/80 dark:bg-[#3B82F6]/15 text-blue-800 dark:text-[#3B82F6] flex items-center justify-center shrink-0">
+                        {savedDeviceAccess.role === 'operator' ? (
+                          <Briefcase strokeWidth={1.75} className="w-3.5 h-3.5" />
+                        ) : (
+                          <User strokeWidth={1.75} className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-[#60A5FA]">
+                          Accesso rapido salvato
+                        </div>
+                        <div className="text-[13px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
+                          {savedDeviceAccess.role === 'operator'
+                            ? 'Profilo Operatore su questo dispositivo'
+                            : 'Profilo Cliente su questo dispositivo'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={quickLoginLoading}
+                      onClick={() => {
+                        setQuickLoginError(null);
+                        onForgetSavedAccess();
+                      }}
+                      aria-label="Dimentica codice salvato su questo dispositivo"
+                      title="Dimentica codice salvato"
+                      className="h-8 px-2.5 rounded-[8px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <X strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <span>Dimentica</span>
+                    </button>
+                  </div>
+
+                  {quickLoginError && (
+                    <p
+                      role="alert"
+                      className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
+                    >
+                      {quickLoginError}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={quickLoginLoading}
+                    onClick={() => void handleQuickSavedLogin()}
+                    className={`w-full min-h-[44px] px-4 py-2.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 text-center transition-colors cursor-pointer disabled:opacity-60 ${
+                      savedDeviceAccess.role === 'operator'
+                        ? 'bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000]'
+                        : 'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white'
+                    }`}
+                  >
+                    <span className="break-words">
+                      {quickLoginLoading
+                        ? 'Accesso in corso...'
+                        : `Continua come ${savedDeviceAccess.fullName} (${savedDeviceAccess.code})`}
+                    </span>
+                    <ArrowRight strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+              </section>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 items-stretch">
             {/* Path 1: Accesso Operatore */}
-            <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex flex-col overflow-hidden">
-              <div className="px-4 sm:px-5 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-white shrink-0">
+            <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex flex-col overflow-hidden">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-center text-slate-800 dark:text-white shrink-0">
                   <Briefcase strokeWidth={1.75} className="w-4 h-4" />
                 </div>
-                <h1 className="text-[14px] sm:text-[15px] font-semibold tracking-normal [word-spacing:0.12em] text-[#111113] dark:text-white leading-snug">
+                <h1 className="text-[14px] sm:text-[15px] font-semibold tracking-normal [word-spacing:0.12em] text-slate-800 dark:text-white leading-snug">
                   Accesso{' '}Operatore
                 </h1>
               </div>
@@ -545,7 +744,7 @@ export function AccessScreen({
                   <div>
                     <label
                       htmlFor="access-operator-code"
-                      className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5"
+                      className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5"
                     >
                       Codice Operatore (KVO-XXXXXX)
                     </label>
@@ -564,10 +763,10 @@ export function AccessScreen({
                         setOperatorLoginError(null);
                       }}
                       placeholder="KVO-8X49M2"
-                      className={`w-full h-11 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border text-[15px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors ${
+                      className={`w-full h-11 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border text-[15px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors ${
                         operatorLoginError
                           ? 'border-[#DC2626] dark:border-[#EF4444]'
-                          : 'border-transparent focus:border-[#111113] dark:focus:border-white focus:bg-white dark:focus:bg-[#111113]'
+                          : 'border-transparent focus:border-slate-700 dark:focus:border-white focus:bg-white dark:focus:bg-slate-800'
                       }`}
                     />
                   </div>
@@ -575,7 +774,7 @@ export function AccessScreen({
                   {operatorLoginError && (
                     <p
                       role="alert"
-                      className="text-[12px] font-medium leading-snug text-[#DC2626] dark:text-[#EF4444]"
+                      className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
                     >
                       {operatorLoginError}
                     </p>
@@ -584,7 +783,7 @@ export function AccessScreen({
                   <button
                     type="submit"
                     disabled={operatorLoginLoading}
-                    className="w-full h-10 sm:h-11 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                    className="w-full h-10 sm:h-11 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <span>
                       {operatorLoginLoading ? 'Verifica codice...' : 'Accedi'}
@@ -593,11 +792,11 @@ export function AccessScreen({
                   </button>
                 </form>
 
-                <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] flex flex-col items-center">
+                <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] flex flex-col items-center">
                   <button
                     type="button"
                     onClick={openOperatorRegistration}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors py-0.5 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors py-0.5 cursor-pointer"
                   >
                     <UserPlus strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>Primo accesso? Crea profilo Operatore</span>
@@ -607,12 +806,12 @@ export function AccessScreen({
             </section>
 
             {/* Path 2: Accesso Cliente */}
-            <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex flex-col overflow-hidden">
-              <div className="px-4 sm:px-5 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#2563EB] dark:text-[#3B82F6] shrink-0">
+            <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex flex-col overflow-hidden">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-center text-blue-700 dark:text-[#3B82F6] shrink-0">
                   <User strokeWidth={1.75} className="w-4 h-4" />
                 </div>
-                <h2 className="text-[14px] sm:text-[15px] font-semibold tracking-normal [word-spacing:0.12em] text-[#111113] dark:text-white leading-snug">
+                <h2 className="text-[14px] sm:text-[15px] font-semibold tracking-normal [word-spacing:0.12em] text-slate-800 dark:text-white leading-snug">
                   Accesso{' '}Cliente
                 </h2>
               </div>
@@ -626,7 +825,7 @@ export function AccessScreen({
                   <div>
                     <label
                       htmlFor="access-client-code"
-                      className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5"
+                      className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5"
                     >
                       Codice Cliente (KVC-XXXXXX)
                     </label>
@@ -645,10 +844,10 @@ export function AccessScreen({
                         setClientLoginError(null);
                       }}
                       placeholder="KVC-3P91R7"
-                      className={`w-full h-11 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border text-[15px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors ${
+                      className={`w-full h-11 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border text-[15px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors ${
                         clientLoginError
                           ? 'border-[#DC2626] dark:border-[#EF4444]'
-                          : 'border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113]'
+                          : 'border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800'
                       }`}
                     />
                   </div>
@@ -656,7 +855,7 @@ export function AccessScreen({
                   {clientLoginError && (
                     <p
                       role="alert"
-                      className="text-[12px] font-medium leading-snug text-[#DC2626] dark:text-[#EF4444]"
+                      className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
                     >
                       {clientLoginError}
                     </p>
@@ -674,11 +873,11 @@ export function AccessScreen({
                   </button>
                 </form>
 
-                <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] flex flex-col items-center">
+                <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] flex flex-col items-center">
                   <button
                     type="button"
                     onClick={openClientRegistration}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#2563EB] dark:hover:text-[#3B82F6] transition-colors py-0.5 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-[#2563EB] dark:hover:text-[#3B82F6] transition-colors py-0.5 cursor-pointer"
                   >
                     <UserPlus strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>Primo accesso? Crea il tuo profilo</span>
@@ -687,6 +886,126 @@ export function AccessScreen({
               </div>
             </section>
           </div>
+
+          {/* Alternative Recovery Login Trigger */}
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={openPasswordRecovery}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none hover:border-[#2563EB]/50 dark:hover:border-[#3B82F6]/50 text-[12px] sm:text-[13px] font-medium text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <KeyRound strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-blue-700 dark:text-[#3B82F6]" />
+              <span>Codice KVO/KVC dimenticato? Accedi con Nome e Password</span>
+            </button>
+          </div>
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* VIEW 1B: PASSWORD RECOVERY LOGIN (Nome e cognome + Password privata)  */}
+        {/* ===================================================================== */}
+        {view === 'password_recovery' && (
+          <form
+            onSubmit={handleRecoverySubmit}
+            noValidate
+            className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
+          >
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <KeyRound
+                  strokeWidth={1.75}
+                  className="w-4 h-4 text-blue-700 dark:text-[#3B82F6] shrink-0"
+                />
+                <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white leading-snug">
+                  Accedi con Nome e Password
+                </h1>
+              </div>
+              <button
+                type="button"
+                disabled={recoveryLoading}
+                onClick={() => {
+                  setRecoveryError(null);
+                  setView('gateway');
+                }}
+                className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <span>Indietro</span>
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3.5">
+              {recoveryError && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
+                >
+                  {recoveryError}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="recovery-full-name"
+                  className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
+                >
+                  Nome e cognome *
+                </label>
+                <input
+                  id="recovery-full-name"
+                  type="text"
+                  autoFocus
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  autoCorrect="off"
+                  disabled={recoveryLoading}
+                  value={recoveryFullName}
+                  onChange={(e) =>
+                    applyProperNameInputChange(e, (formatted) => {
+                      setRecoveryFullName(formatted);
+                      setRecoveryError(null);
+                    })
+                  }
+                  onBlur={() =>
+                    setRecoveryFullName((prev) => finalizeProperName(prev))
+                  }
+                  placeholder="Es. Marco Rossi"
+                  className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors disabled:opacity-50"
+                />
+              </div>
+
+              <PrivatePasswordField
+                id="recovery-private-password"
+                label="Password privata"
+                required
+                value={recoveryPassword}
+                onChange={(val) => {
+                  setRecoveryPassword(val);
+                  setRecoveryError(null);
+                }}
+                placeholder="Inserisci la tua password privata"
+                autoComplete="current-password"
+                accent="blue"
+                disabled={recoveryLoading}
+                hasError={Boolean(recoveryError)}
+              />
+
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
+                Funziona sia per profili Operatore (KVO) sia per profili Cliente (KVC). All&apos;accesso il codice verrà recuperato e risalvato automaticamente su questo dispositivo.
+              </p>
+
+              <button
+                type="submit"
+                disabled={recoveryLoading}
+                className="w-full h-11 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <span>
+                  {recoveryLoading ? 'Verifica credenziali...' : 'Accedi e recupera codice'}
+                </span>
+                <ArrowRight strokeWidth={1.75} className="w-4 h-4" />
+              </button>
+            </div>
+          </form>
         )}
 
         {/* ===================================================================== */}
@@ -696,10 +1015,10 @@ export function AccessScreen({
           <form
             onSubmit={handleOperatorRegisterSubmit}
             noValidate
-            className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+            className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
           >
-            <div className="px-4 sm:px-5 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-3">
-              <h1 className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-3">
+              <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
                 Nuovo profilo Operatore
               </h1>
               <button
@@ -708,7 +1027,7 @@ export function AccessScreen({
                   setOpRegError(null);
                   setView('gateway');
                 }}
-                className="h-9 px-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] text-[12px] font-medium text-[#111113] dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>Indietro</span>
@@ -719,7 +1038,7 @@ export function AccessScreen({
               {opRegError && (
                 <div
                   role="alert"
-                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                 >
                   {opRegError}
                 </div>
@@ -729,7 +1048,7 @@ export function AccessScreen({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="op-reg-first"
-                    className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Nome *
                   </label>
@@ -749,14 +1068,14 @@ export function AccessScreen({
                     }
                     onBlur={() => setOpFirstName((prev) => finalizeProperName(prev))}
                     placeholder="Es. Luca"
-                    className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#111113] dark:focus:border-white focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                    className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-slate-700 dark:focus:border-white focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="op-reg-last"
-                    className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Cognome *
                   </label>
@@ -775,15 +1094,30 @@ export function AccessScreen({
                     }
                     onBlur={() => setOpLastName((prev) => finalizeProperName(prev))}
                     placeholder="Es. Bianchi"
-                    className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#111113] dark:focus:border-white focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                    className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-slate-700 dark:focus:border-white focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                   />
                 </div>
               </div>
 
+              <PrivatePasswordField
+                id="op-reg-password"
+                label="Password privata"
+                required
+                value={opPrivatePassword}
+                onChange={(val) => {
+                  setOpPrivatePassword(val);
+                  setOpRegError(null);
+                }}
+                placeholder="Almeno 4 caratteri"
+                helperText="Ti permette di recuperare il codice KVO accedendo con Nome, Cognome e Password."
+                accent="neutral"
+                disabled={opRegLoading}
+              />
+
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="op-reg-qual"
-                  className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                  className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                 >
                   Qualifica / Studio (opzionale)
                 </label>
@@ -794,13 +1128,13 @@ export function AccessScreen({
                   value={opQualification}
                   onChange={(e) => setOpQualification(e.target.value)}
                   placeholder="Es. Chinesiologo · Studio Kinevalis"
-                  className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#111113] dark:focus:border-white focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                  className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-slate-700 dark:focus:border-white focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                 />
               </div>
 
-              <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                 Verrà generato automaticamente il tuo Codice Operatore univoco{' '}
-                <span className="font-semibold text-[#111113] dark:text-white">
+                <span className="font-semibold text-slate-800 dark:text-white">
                   KVO-XXXXXX
                 </span>{' '}
                 per accedere in sicurezza da qualsiasi dispositivo e isolare i tuoi clienti.
@@ -809,7 +1143,7 @@ export function AccessScreen({
               <button
                 type="submit"
                 disabled={opRegLoading}
-                className="w-full h-11 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full h-11 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
                 <span>
                   {opRegLoading ? 'Creazione profilo...' : 'Crea profilo Operatore'}
@@ -824,12 +1158,12 @@ export function AccessScreen({
         {/* VIEW 3: OPERATOR CREATED (Display KVO-XXXXXX + Copy + Warning)        */}
         {/* ===================================================================== */}
         {view === 'operator_created' && createdOperator && (
-          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225]">
-              <h1 className="text-[16px] font-semibold tracking-tight text-[#111113] dark:text-white">
+          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200/90 dark:border-[#222225]">
+              <h1 className="text-[16px] font-semibold tracking-tight text-slate-800 dark:text-white">
                 Il tuo Codice Operatore personale
               </h1>
-              <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                 {createdOperator.firstName} {createdOperator.lastName}
                 {createdOperator.qualification
                   ? ` · ${createdOperator.qualification}`
@@ -838,8 +1172,8 @@ export function AccessScreen({
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="rounded-xl bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] p-4 flex flex-col items-center gap-3 text-center">
-                <span className="text-[24px] sm:text-[26px] font-bold tracking-[0.12em] tabular-nums text-[#111113] dark:text-white select-all">
+              <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] p-4 flex flex-col items-center gap-3 text-center">
+                <span className="text-[24px] sm:text-[26px] font-bold tracking-[0.12em] tabular-nums text-slate-800 dark:text-white select-all">
                   {createdOperator.operatorCode}
                 </span>
 
@@ -852,10 +1186,10 @@ export function AccessScreen({
                       window.setTimeout(() => setCopiedOpCode(false), 2000);
                     }
                   }}
-                  className="h-9 px-3.5 rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-semibold text-[#111113] dark:text-white hover:bg-[#EBEBF0] dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-9 px-3.5 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-semibold text-slate-800 dark:text-white hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {copiedOpCode ? (
-                    <Check strokeWidth={2} className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Check strokeWidth={2} className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981]" />
                   ) : (
                     <Copy strokeWidth={1.75} className="w-3.5 h-3.5" />
                   )}
@@ -863,12 +1197,12 @@ export function AccessScreen({
                 </button>
               </div>
 
-              <div className="rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/70 dark:bg-[#1C1C1E]/60 px-3.5 py-3 flex items-start gap-2.5">
+              <div className="rounded-[10px] border border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/60 px-3.5 py-3 flex items-start gap-2.5">
                 <AlertTriangle
                   strokeWidth={1.75}
-                  className="w-4 h-4 text-[#EA580C] dark:text-[#F97316] shrink-0 mt-0.5"
+                  className="w-4 h-4 text-orange-800 dark:text-[#F97316] shrink-0 mt-0.5"
                 />
-                <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                   Conserva questo codice in un luogo sicuro: ti servirà per accedere
                   nuovamente o aprire la tua area Operatore da un altro PC. Potrai sempre
                   rivederlo dal pannello profilo.
@@ -876,7 +1210,7 @@ export function AccessScreen({
               </div>
 
               {migratedLocalClientsCount > 0 && (
-                <p className="text-[12px] text-[#059669] dark:text-[#10B981] font-medium">
+                <p className="text-[12px] text-emerald-800 dark:text-[#10B981] font-medium">
                   {migratedLocalClientsCount === 1
                     ? '1 cliente già presente su questo dispositivo è stato associato automaticamente al tuo profilo.'
                     : `${migratedLocalClientsCount} clienti già presenti su questo dispositivo sono stati associati automaticamente al tuo profilo.`}
@@ -886,7 +1220,7 @@ export function AccessScreen({
               <button
                 type="button"
                 onClick={() => onEnterOperatorHome(createdOperator)}
-                className="w-full h-11 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full h-11 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <span>Entra nella Home Operatore</span>
                 <ArrowRight strokeWidth={1.75} className="w-4 h-4" />
@@ -902,14 +1236,14 @@ export function AccessScreen({
           <form
             onSubmit={handleClientRegisterSubmit}
             noValidate
-            className="w-full max-w-lg mx-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+            className="w-full max-w-lg mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
           >
-            <div className="px-4 sm:px-5 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white">
+                <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
                   Crea il tuo profilo
                 </h1>
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   Dati essenziali per iniziare subito in Vista Cliente
                 </p>
               </div>
@@ -919,7 +1253,7 @@ export function AccessScreen({
                   setRegError(null);
                   setView('gateway');
                 }}
-                className="h-9 px-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] text-[12px] font-medium text-[#111113] dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>Indietro</span>
@@ -930,7 +1264,7 @@ export function AccessScreen({
               {regError && (
                 <div
                   role="alert"
-                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                 >
                   {regError}
                 </div>
@@ -960,7 +1294,7 @@ export function AccessScreen({
                       type="button"
                       disabled={regAvatarProcessing}
                       onClick={() => regAvatarInputRef.current?.click()}
-                      className="h-8 px-3 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#111113] dark:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="h-8 px-3 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Camera strokeWidth={1.75} className="w-3.5 h-3.5" />
                       <span>
@@ -976,14 +1310,14 @@ export function AccessScreen({
                         type="button"
                         onClick={() => setRegAvatarUrl(undefined)}
                         aria-label="Rimuovi foto"
-                        className="h-8 w-8 rounded-[8px] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[#DC2626] dark:text-[#EF4444] flex items-center justify-center cursor-pointer"
+                        className="h-8 w-8 rounded-[8px] border border-slate-200/90 dark:border-[#2C2C2E] text-red-700 dark:text-[#EF4444] flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
                   {regAvatarError && (
-                    <p className="text-[11px] text-[#DC2626] dark:text-[#EF4444] mt-1">
+                    <p className="text-[11px] text-red-700 dark:text-[#EF4444] mt-1">
                       {regAvatarError}
                     </p>
                   )}
@@ -994,7 +1328,7 @@ export function AccessScreen({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="reg-first-name"
-                    className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Nome *
                   </label>
@@ -1014,14 +1348,14 @@ export function AccessScreen({
                     }
                     onBlur={() => setRegFirstName((prev) => finalizeProperName(prev))}
                     placeholder="Es. Marco"
-                    className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                    className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="reg-last-name"
-                    className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Cognome *
                   </label>
@@ -1040,10 +1374,25 @@ export function AccessScreen({
                     }
                     onBlur={() => setRegLastName((prev) => finalizeProperName(prev))}
                     placeholder="Es. Rossi"
-                    className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                    className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                   />
                 </div>
               </div>
+
+              <PrivatePasswordField
+                id="reg-private-password"
+                label="Password privata"
+                required
+                value={regPrivatePassword}
+                onChange={(val) => {
+                  setRegPrivatePassword(val);
+                  setRegError(null);
+                }}
+                placeholder="Almeno 4 caratteri"
+                helperText="Ti permette di recuperare il codice KVC accedendo con Nome, Cognome e Password."
+                accent="blue"
+                disabled={regSubmitting}
+              />
 
               <BirthDateSelector
                 idPrefix="reg-birth"
@@ -1058,17 +1407,17 @@ export function AccessScreen({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                 <div>
-                  <span className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+                  <span className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                     Sesso *
                   </span>
-                  <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+                  <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                     <button
                       type="button"
                       onClick={() => setRegSex('M')}
                       className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
                         regSex === 'M'
-                          ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                          ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                          : 'text-slate-600 dark:text-[#8E8E93]'
                       }`}
                     >
                       Uomo (M)
@@ -1078,8 +1427,8 @@ export function AccessScreen({
                       onClick={() => setRegSex('F')}
                       className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
                         regSex === 'F'
-                          ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                          ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                          : 'text-slate-600 dark:text-[#8E8E93]'
                       }`}
                     >
                       Donna (F)
@@ -1090,37 +1439,54 @@ export function AccessScreen({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="reg-height"
-                    className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Altezza *
                   </label>
                   <div className="relative flex items-center">
                     <input
                       id="reg-height"
-                      type="text"
+                      type="number"
+                      min={0}
+                      max={MAX_HEIGHT_CM}
+                      step="0.1"
                       inputMode="decimal"
                       autoComplete="off"
                       value={regHeightCm}
                       onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                       onChange={(e) => {
-                        setRegHeightCm(sanitizeDecimalInput(e.target.value));
+                        const nextVal = sanitizeClampedHeightChange(e);
+                        setRegHeightCm(nextVal);
                         setRegError(null);
                       }}
                       placeholder="178"
-                      className="w-full h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 pr-10 text-[14px] tabular-nums text-[#111113] dark:text-white placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                      aria-invalid={exceedsNumericLimit(regHeightCm, MAX_HEIGHT_CM)}
+                      className={`w-full h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border px-3 pr-10 text-[14px] tabular-nums text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                        exceedsNumericLimit(regHeightCm, MAX_HEIGHT_CM)
+                          ? 'border-[#DC2626] dark:border-[#EF4444] bg-white dark:bg-[#111113]'
+                          : 'border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800'
+                      }`}
                     />
-                    <span className="pointer-events-none absolute right-2.5 text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                    <span className="pointer-events-none absolute right-2.5 text-[11px] text-slate-600 dark:text-[#8E8E93]">
                       cm
                     </span>
                   </div>
+                  {exceedsNumericLimit(regHeightCm, MAX_HEIGHT_CM) && (
+                    <p
+                      role="alert"
+                      className="text-[11px] font-medium text-red-700 dark:text-[#EF4444]"
+                    >
+                      {HEIGHT_MAX_ERROR}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Optional Operator Code (KVO-XXXXXX) */}
-              <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] flex flex-col gap-1">
+              <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] flex flex-col gap-1">
                 <label
                   htmlFor="reg-operator-code"
-                  className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                  className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                 >
                   Codice Operatore (opzionale)
                 </label>
@@ -1137,9 +1503,9 @@ export function AccessScreen({
                     setRegError(null);
                   }}
                   placeholder="KVO-8X49M2"
-                  className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                  className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                 />
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   Se seguito da un professionista su Kinevalis, inserisci il suo codice per collegare subito il profilo (potrai farlo anche in seguito).
                 </p>
               </div>
@@ -1162,22 +1528,22 @@ export function AccessScreen({
         {/* VIEW 5: CLIENT CREATED (Show KVC-XXXXXX + Copy -> PIN Choice)         */}
         {/* ===================================================================== */}
         {view === 'client_created' && pendingClient && (
-          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center gap-3">
+          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-center gap-3">
               <ClientAvatar client={pendingClient} size="md" />
               <div className="min-w-0">
-                <h1 className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white truncate">
+                <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white truncate">
                   Il tuo Codice Cliente personale
                 </h1>
-                <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] truncate">
                   {pendingClient.firstName} {pendingClient.lastName}
                 </p>
               </div>
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="rounded-xl bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] p-4 flex flex-col items-center gap-3 text-center">
-                <span className="text-[24px] sm:text-[26px] font-bold tracking-[0.12em] tabular-nums text-[#2563EB] dark:text-[#3B82F6] select-all">
+              <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] p-4 flex flex-col items-center gap-3 text-center">
+                <span className="text-[24px] sm:text-[26px] font-bold tracking-[0.12em] tabular-nums text-blue-700 dark:text-[#3B82F6] select-all">
                   {pendingClient.inviteCode}
                 </span>
 
@@ -1190,10 +1556,10 @@ export function AccessScreen({
                       window.setTimeout(() => setCopiedClientCode(false), 2000);
                     }
                   }}
-                  className="h-9 px-3.5 rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-semibold text-[#111113] dark:text-white hover:bg-[#EBEBF0] dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-9 px-3.5 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-semibold text-slate-800 dark:text-white hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {copiedClientCode ? (
-                    <Check strokeWidth={2} className="w-3.5 h-3.5 text-[#10B981]" />
+                    <Check strokeWidth={2} className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981]" />
                   ) : (
                     <Copy strokeWidth={1.75} className="w-3.5 h-3.5" />
                   )}
@@ -1201,12 +1567,12 @@ export function AccessScreen({
                 </button>
               </div>
 
-              <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                 Conservalo: ti servirà per accedere da un nuovo dispositivo o per collegarti al tuo Operatore. Lo ritroverai sempre toccando la tua foto profilo.
               </p>
 
               {linkedOperatorName && (
-                <p className="text-[12px] font-medium text-[#059669] dark:text-[#10B981]">
+                <p className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]">
                   Profilo collegato a {linkedOperatorName}.
                 </p>
               )}
@@ -1233,23 +1599,23 @@ export function AccessScreen({
         {/* VIEW 6: OPTIONAL 4-DIGIT CLIENT PRIVACY PIN CHOICE                    */}
         {/* ===================================================================== */}
         {view === 'client_pin_choice' && pendingClient && (
-          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center gap-3">
-              <div className="h-9 w-9 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] flex items-center justify-center text-[#2563EB] dark:text-[#3B82F6] shrink-0">
+          <section className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-center gap-3">
+              <div className="h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] flex items-center justify-center text-blue-700 dark:text-[#3B82F6] shrink-0">
                 <ShieldCheck strokeWidth={1.75} className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white">
+                <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
                   Proteggi la tua privacy con un PIN a 4 cifre
                 </h1>
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] truncate">
                   {pendingClient.firstName} {pendingClient.lastName} · Scelta opzionale
                 </p>
               </div>
             </div>
 
             <div className="p-5 space-y-4">
-              <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                 Alla riapertura dell&apos;app potrai sbloccare rapidamente con il tuo PIN a 4 cifre invece di reinserire il codice lungo, oppure entrare direttamente senza alcun blocco.
               </p>
 
@@ -1274,7 +1640,7 @@ export function AccessScreen({
                     type="button"
                     disabled={choicePinSaving}
                     onClick={() => void handleSkipOptionalPin()}
-                    className="w-full h-11 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[13px] font-medium text-[#111113] dark:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                    className="w-full h-11 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[13px] font-medium text-slate-800 dark:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <span>
                       {choicePinSaving
@@ -1290,7 +1656,7 @@ export function AccessScreen({
                     <div>
                       <label
                         htmlFor="choice-pin"
-                        className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                        className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                       >
                         PIN (4 cifre)
                       </label>
@@ -1307,14 +1673,14 @@ export function AccessScreen({
                           setChoicePinError(null);
                         }}
                         placeholder="••••"
-                        className="w-full h-11 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-center text-base font-semibold tracking-[0.5em] tabular-nums text-[#111113] dark:text-white placeholder:tracking-[0.35em] placeholder:text-[#8E8E93] focus:outline-none transition-colors"
+                        className="w-full h-11 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-center text-base font-semibold tracking-[0.5em] tabular-nums text-slate-800 dark:text-white placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none transition-colors"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="choice-pin-confirm"
-                        className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                        className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                       >
                         Conferma PIN
                       </label>
@@ -1332,7 +1698,7 @@ export function AccessScreen({
                           setChoicePinError(null);
                         }}
                         placeholder="••••"
-                        className="w-full h-11 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-center text-base font-semibold tracking-[0.5em] tabular-nums text-[#111113] dark:text-white placeholder:tracking-[0.35em] placeholder:text-[#8E8E93] focus:outline-none transition-colors"
+                        className="w-full h-11 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-center text-base font-semibold tracking-[0.5em] tabular-nums text-slate-800 dark:text-white placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -1340,7 +1706,7 @@ export function AccessScreen({
                   {choicePinError && (
                     <p
                       role="alert"
-                      className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                      className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                     >
                       {choicePinError}
                     </p>
@@ -1364,7 +1730,7 @@ export function AccessScreen({
                       type="button"
                       disabled={choicePinSaving}
                       onClick={() => void handleSkipOptionalPin()}
-                      className="w-full h-10 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full h-10 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-60"
                     >
                       Salta (entra senza PIN)
                     </button>

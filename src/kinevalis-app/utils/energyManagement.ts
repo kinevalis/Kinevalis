@@ -615,7 +615,7 @@ export function getWellnessScoreBand(score: number): WellnessScoreBand {
 
 export function getWellnessScoreTextClass(score: number): string {
   const band = getWellnessScoreBand(score);
-  if (band === 'red') return 'text-[#DC2626] dark:text-[#EF4444]';
+  if (band === 'red') return 'text-red-700 dark:text-[#EF4444]';
   if (band === 'yellow') return 'text-[#CA8A04] dark:text-[#FACC15]';
   return 'text-[#16A34A] dark:text-[#22C55E]';
 }

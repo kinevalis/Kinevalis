@@ -197,16 +197,16 @@ function NumericField({
       <div className="flex items-baseline justify-between gap-1.5">
         <label
           htmlFor={id}
-          className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate"
+          className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] truncate"
         >
           {label}
         </label>
         {highlightTag ? (
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#3B82F6] shrink-0">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-[#3B82F6] shrink-0">
             {highlightTag}
           </span>
         ) : metaTag ? (
-          <span className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+          <span className="text-[10px] font-medium text-slate-600 dark:text-[#8E8E93] shrink-0">
             {metaTag}
           </span>
         ) : null}
@@ -235,16 +235,16 @@ function NumericField({
           placeholder={placeholder ?? (disabled ? '—' : '0.0')}
           className={`w-full h-10 rounded-[10px] px-3 pr-10 text-[15px] font-medium tabular-nums transition-colors ${
             disabled
-              ? 'bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E5EA] dark:border-[#222225] text-[#111113]/80 dark:text-[#FFFFFF]/85 placeholder:text-[#6E6E73]/65 dark:placeholder:text-[#8E8E93]/60 cursor-not-allowed select-text'
-              : 'bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent text-[#111113] dark:text-[#FFFFFF] placeholder:text-[#6E6E73]/50 dark:placeholder:text-[#8E8E93]/45 focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-[#2563EB] dark:focus:border-[#3B82F6]'
+              ? 'bg-[#F5F7FA] dark:bg-[#161618] border border-slate-200/90 dark:border-[#222225] text-slate-800/80 dark:text-[#FFFFFF]/85 placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/60 cursor-not-allowed select-text'
+              : 'bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#2563EB] dark:focus:border-[#3B82F6]'
           }`}
         />
-        <span className="pointer-events-none absolute right-2.5 text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+        <span className="pointer-events-none absolute right-2.5 text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
           {unit}
         </span>
       </div>
       {helperNote && (
-        <span className="text-[10px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+        <span className="text-[10px] leading-snug text-slate-600 dark:text-[#8E8E93]">
           {helperNote}
         </span>
       )}
@@ -261,21 +261,21 @@ function AnthropometricIndicesGrid({
 }) {
   return (
     <div>
-      <div className="px-4 py-2 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+      <div className="px-4 py-2 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between text-[11px] text-slate-600 dark:text-[#8E8E93]">
         <span>Calcolo live dai dati base</span>
         <span>Soglie {sex === 'M' ? 'Uomo' : 'Donna'}</span>
       </div>
 
       <div className="grid grid-cols-2">
         {/* BMI */}
-        <div className="p-3.5 sm:p-4 border-r border-b border-[#E5E5EA] dark:border-[#222225] flex flex-col justify-between gap-1.5">
+        <div className="p-3.5 sm:p-4 border-r border-b border-slate-200/90 dark:border-[#222225] flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">BMI</span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">BMI</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums">
               kg/m²
             </span>
           </div>
-          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
             {metrics.bmi.value !== null ? metrics.bmi.value.toFixed(1) : '—'}
           </div>
           <div className={`text-[11px] font-medium truncate ${getBadgeClasses(metrics.bmi.severity)}`}>
@@ -284,14 +284,14 @@ function AnthropometricIndicesGrid({
         </div>
 
         {/* Rischio Circonferenza Addominale */}
-        <div className="p-3.5 sm:p-4 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-col justify-between gap-1.5">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200/90 dark:border-[#222225] flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
               Rischio addom.
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">cm</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums">cm</span>
           </div>
-          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
             {metrics.waistRisk.value !== null ? metrics.waistRisk.value.toFixed(1) : '—'}
           </div>
           <div
@@ -304,12 +304,12 @@ function AnthropometricIndicesGrid({
         </div>
 
         {/* WHtR */}
-        <div className="p-3.5 sm:p-4 border-r border-[#E5E5EA] dark:border-[#222225] flex flex-col justify-between gap-1.5">
+        <div className="p-3.5 sm:p-4 border-r border-slate-200/90 dark:border-[#222225] flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">WHtR</span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Vita / Alt.</span>
+            <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">WHtR</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">Vita / Alt.</span>
           </div>
-          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
             {metrics.whtr.value !== null ? metrics.whtr.value.toFixed(2) : '—'}
           </div>
           <div className={`text-[11px] font-medium truncate ${getBadgeClasses(metrics.whtr.severity)}`}>
@@ -320,10 +320,10 @@ function AnthropometricIndicesGrid({
         {/* WHR */}
         <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">WHR</span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Vita / Fian.</span>
+            <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">WHR</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">Vita / Fian.</span>
           </div>
-          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+          <div className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
             {metrics.whr.value !== null ? metrics.whr.value.toFixed(2) : '—'}
           </div>
           <div className={`text-[11px] font-medium truncate ${getBadgeClasses(metrics.whr.severity)}`}>
@@ -350,77 +350,77 @@ function BodyCompositionGrid({
   return (
     <div>
       {/* Top Pair: Σ8SKF & FM% */}
-      <div className="grid grid-cols-2 border-b border-[#E5E5EA] dark:border-[#222225]">
-        <div className="p-3.5 sm:p-4 border-r border-[#E5E5EA] dark:border-[#222225]">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+      <div className="grid grid-cols-2 border-b border-slate-200/90 dark:border-[#222225]">
+        <div className="p-3.5 sm:p-4 border-r border-slate-200/90 dark:border-[#222225]">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
             Somma 8 pliche
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+            <span className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
               {metrics.sum8Isak !== null ? metrics.sum8Isak.toFixed(1) : '—'}
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">mm</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">mm</span>
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-1">
+          <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-1">
             Σ8SKF ({metrics.filledIsakCount}/8 ISAK)
           </div>
         </div>
 
         <div className="p-3.5 sm:p-4">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
             Massa grassa
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#2563EB] dark:text-[#3B82F6]">
+            <span className="text-[22px] font-semibold tabular-nums tracking-tight leading-none text-blue-700 dark:text-[#3B82F6]">
               {metrics.fmPercent !== null ? metrics.fmPercent.toFixed(1) : '—'}
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">%</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">%</span>
           </div>
-          <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-1">
+          <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-1">
             JP3 + Siri
           </div>
         </div>
       </div>
 
       {/* Bottom Trio: FM kg, FFM kg, BMR */}
-      <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] dark:divide-[#222225]">
+      <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#222225]">
         <div className="px-3.5 py-3">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">FM</div>
+          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">FM</div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-[16px] font-semibold tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+            <span className="text-[16px] font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF]">
               {metrics.fmKg !== null ? metrics.fmKg.toFixed(1) : '—'}
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kg</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kg</span>
           </div>
         </div>
 
         <div className="px-3.5 py-3">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">FFM</div>
+          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">FFM</div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-[16px] font-semibold tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+            <span className="text-[16px] font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF]">
               {metrics.ffmKg !== null ? metrics.ffmKg.toFixed(1) : '—'}
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kg</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kg</span>
           </div>
         </div>
 
         <div className="px-3.5 py-3">
-          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">BMR</div>
+          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">BMR</div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-[16px] font-semibold tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+            <span className="text-[16px] font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF]">
               {metrics.bmrKcal !== null ? metrics.bmrKcal : '—'}
             </span>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kcal</span>
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kcal</span>
           </div>
         </div>
       </div>
 
-      <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+      <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-[#8E8E93]">
         <span>
           JP3 ({sex === 'M' ? 'Uomo' : 'Donna'}): {jp3FormulaHint}
         </span>
         {metrics.bodyDensity !== null && (
-          <span className="tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+          <span className="tabular-nums text-slate-800 dark:text-[#FFFFFF]">
             DB {metrics.bodyDensity.toFixed(4)} g/cm³
           </span>
         )}
@@ -836,8 +836,8 @@ export function NewMeasurementTab({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
       {/* Top Essential Strip: 3 Live Metrics + Date/Reset or Nuova valutazione Controls */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-visible">
-        <div className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-visible">
+        <div className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <CustomDatePicker
               value={form.date}
@@ -853,7 +853,7 @@ export function NewMeasurementTab({
                 onClick={handleReset}
                 aria-label="Pulisci campi della sessione"
                 title="Pulisci campi"
-                className="h-9 w-9 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="h-9 w-9 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -880,49 +880,49 @@ export function NewMeasurementTab({
           )}
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#222225]">
           <div className="px-3.5 py-3">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">Peso</div>
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">Peso</div>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
                 {parsedValues.weightKg !== null ? parsedValues.weightKg.toFixed(1) : '—'}
               </span>
-              <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kg</span>
+              <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kg</span>
             </div>
           </div>
 
           <div className="px-3.5 py-3">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">BMI</div>
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">BMI</div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
                 {metrics.bmi.value !== null ? metrics.bmi.value.toFixed(1) : '—'}
               </span>
             </div>
           </div>
 
           <div className="px-3.5 py-3">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
               Massa grassa
             </div>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-[#2563EB] dark:text-[#3B82F6]">
+              <span className="text-[18px] sm:text-[20px] font-semibold tabular-nums tracking-tight leading-none text-blue-700 dark:text-[#3B82F6]">
                 {metrics.fmPercent !== null ? metrics.fmPercent.toFixed(1) : '—'}
               </span>
-              <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">%</span>
+              <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">%</span>
             </div>
           </div>
         </div>
 
         {latestClientWeightRecord && (
-          <div className="px-4 py-2 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/40 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-            <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="px-4 py-2 border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+            <span className="text-slate-600 dark:text-[#8E8E93]">
               Ultimo peso cliente:{' '}
-              <strong className="font-semibold text-[#111113] dark:text-white">
+              <strong className="font-semibold text-slate-800 dark:text-white">
                 {latestClientWeightRecord.weightKg.toFixed(1)} kg
               </strong>{' '}
               ({formatItalianDate(latestClientWeightRecord.date)})
             </span>
-            <span className="font-medium text-[#2563EB] dark:text-[#3B82F6]">
+            <span className="font-medium text-blue-700 dark:text-[#3B82F6]">
               Peso cliente attivo
             </span>
           </div>
@@ -933,10 +933,10 @@ export function NewMeasurementTab({
       {isLocked && lockedRecord && !savedMessage && (
         <div
           role="status"
-          className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
+          className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
         >
-          <div className="flex items-center gap-2 text-[13px] font-medium text-[#111113] dark:text-[#FFFFFF]">
-            <Lock className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6] shrink-0" strokeWidth={1.75} />
+          <div className="flex items-center gap-2 text-[13px] font-medium text-slate-800 dark:text-[#FFFFFF]">
+            <Lock className="w-4 h-4 text-blue-700 dark:text-[#3B82F6] shrink-0" strokeWidth={1.75} />
             <span>
               Valutazione del {formatItalianDate(lockedRecord.date)} · Salvata in sola lettura
             </span>
@@ -945,14 +945,14 @@ export function NewMeasurementTab({
             <button
               type="button"
               onClick={onGoToHistory}
-              className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+              className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
             >
               Storico
             </button>
             <button
               type="button"
               onClick={handleStartNewEvaluation}
-              className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2563EB] dark:text-[#3B82F6] hover:opacity-80 transition-opacity whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-blue-700 dark:text-[#3B82F6] hover:opacity-80 transition-opacity whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Nuova valutazione</span>
@@ -967,22 +967,22 @@ export function NewMeasurementTab({
           role="status"
           className="rounded-xl bg-white dark:bg-[#111113] border border-[#10B981]/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5"
         >
-          <div className="flex items-center gap-2 text-[13px] font-medium text-[#111113] dark:text-[#FFFFFF]">
-            <Check className="w-4 h-4 text-[#10B981] shrink-0" strokeWidth={2} />
+          <div className="flex items-center gap-2 text-[13px] font-medium text-slate-800 dark:text-[#FFFFFF]">
+            <Check className="w-4 h-4 text-emerald-700 dark:text-[#10B981] shrink-0" strokeWidth={2} />
             <span>{savedMessage}</span>
           </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onGoToHistory}
-              className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white whitespace-nowrap cursor-pointer"
+              className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white whitespace-nowrap cursor-pointer"
             >
               Vai a Storico
             </button>
             <button
               type="button"
               onClick={handleStartNewEvaluation}
-              className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2563EB] dark:text-[#3B82F6] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-blue-700 dark:text-[#3B82F6] hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Nuova valutazione</span>
@@ -995,7 +995,7 @@ export function NewMeasurementTab({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-4 py-3 text-[13px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+          className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-4 py-3 text-[13px] font-medium text-red-700 dark:text-[#EF4444]"
         >
           {errorMsg}
         </div>
@@ -1012,7 +1012,7 @@ export function NewMeasurementTab({
           <div
             role="tablist"
             aria-label="Aree del protocollo di misurazione"
-            className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]"
+            className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]"
           >
             {PROTOCOL_GUIDE_SECTIONS.map((sec) => {
               const active = guideArea === sec.id;
@@ -1025,8 +1025,8 @@ export function NewMeasurementTab({
                   onClick={() => setGuideArea(sec.id)}
                   className={`h-9 px-2 rounded-[8px] text-[12px] transition-colors whitespace-nowrap truncate cursor-pointer ${
                     active
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <span className="sm:hidden">{sec.shortLabel}</span>
@@ -1037,10 +1037,10 @@ export function NewMeasurementTab({
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-[12px] font-semibold text-[#111113] dark:text-white">
+            <h3 className="text-[12px] font-semibold text-slate-800 dark:text-white">
               {activeGuideSection.title}
             </h3>
-            <ul className="space-y-1.5 text-[12px] leading-relaxed text-[#111113] dark:text-[#E5E5EA]">
+            <ul className="space-y-1.5 text-[12px] leading-relaxed text-slate-800 dark:text-[#E5E5EA]">
               {activeGuideSection.bullets.map((bullet) => (
                 <li key={bullet} className="flex items-start gap-2">
                   <span
@@ -1052,7 +1052,7 @@ export function NewMeasurementTab({
               ))}
             </ul>
             {activeGuideSection.note && (
-              <p className="pt-2 border-t border-[#E5E5EA] dark:border-[#222225] text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="pt-2 border-t border-slate-200/90 dark:border-[#222225] text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                 Nota: {activeGuideSection.note}
               </p>
             )}
@@ -1061,16 +1061,16 @@ export function NewMeasurementTab({
       </AccordionCard>
 
       {/* Compact Selector Card: Modalità di Standardizzazione & Protocollo Vita */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] p-3.5 sm:p-4">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none p-3.5 sm:p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Modalità di standardizzazione */}
           <div>
             <div className="flex items-baseline justify-between gap-2 mb-1.5">
-              <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Modalità rilevazione
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               {(['standardized', 'flexible'] as StandardizationMode[]).map((mode) => {
                 const active = form.standardizationMode === mode;
                 return (
@@ -1080,8 +1080,8 @@ export function NewMeasurementTab({
                     onClick={() => updateField('standardizationMode', mode)}
                     className={`h-9 rounded-[8px] text-[12px] sm:text-[13px] transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {STANDARDIZATION_MODE_META[mode].label}
@@ -1089,7 +1089,7 @@ export function NewMeasurementTab({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[11px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-600 dark:text-[#8E8E93]">
               {STANDARDIZATION_MODE_META[form.standardizationMode].description}
             </p>
           </div>
@@ -1097,17 +1097,17 @@ export function NewMeasurementTab({
           {/* Protocollo Circonferenza Vita */}
           <div>
             <div className="flex items-baseline justify-between gap-2 mb-1.5">
-              <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Protocollo circonferenza vita
               </span>
               {previousMeasurement?.waistProtocol &&
                 previousMeasurement.waistProtocol !== form.waistProtocol && (
-                  <span className="text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B] whitespace-nowrap">
+                  <span className="text-[11px] font-medium text-amber-800 dark:text-[#F59E0B] whitespace-nowrap">
                     Prec.: {previousMeasurement.waistProtocol}
                   </span>
                 )}
             </div>
-            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               {(['WHO', 'NIH'] as WaistProtocol[]).map((proto) => {
                 const active = form.waistProtocol === proto;
                 return (
@@ -1117,8 +1117,8 @@ export function NewMeasurementTab({
                     onClick={() => updateField('waistProtocol', proto)}
                     className={`h-9 rounded-[8px] text-[12px] sm:text-[13px] transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {WAIST_PROTOCOL_META[proto].label}
@@ -1126,7 +1126,7 @@ export function NewMeasurementTab({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[11px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-600 dark:text-[#8E8E93]">
               {WAIST_PROTOCOL_META[form.waistProtocol].landmark}
             </p>
           </div>
@@ -1134,17 +1134,17 @@ export function NewMeasurementTab({
       </section>
 
       {/* Compact Read-Only Pre-Test Micro-Summary (Questionnaire completed via modal) */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <ClipboardCheck
-            className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6] shrink-0"
+            className="w-4 h-4 text-blue-700 dark:text-[#3B82F6] shrink-0"
             strokeWidth={1.85}
           />
           <div className="min-w-0">
-            <div className="text-[12px] sm:text-[13px] font-semibold text-[#111113] dark:text-white leading-tight">
+            <div className="text-[12px] sm:text-[13px] font-semibold text-slate-800 dark:text-white leading-tight">
               Questionario Pre-Test
             </div>
-            <div className="mt-0.5 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums truncate">
+            <div className="mt-0.5 text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums truncate">
               {preTestMetaParts.length > 0
                 ? `${
                     form.preTest.strictlyCompliant
@@ -1179,25 +1179,25 @@ export function NewMeasurementTab({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle
-                className="w-4 h-4 text-[#B45309] dark:text-[#F59E0B] shrink-0"
+                className="w-4 h-4 text-amber-800 dark:text-[#F59E0B] shrink-0"
                 strokeWidth={1.75}
               />
-              <span className="text-[12px] sm:text-[13px] font-semibold text-[#111113] dark:text-white truncate">
+              <span className="text-[12px] sm:text-[13px] font-semibold text-slate-800 dark:text-white truncate">
                 {protocolEvaluation.statusLabel}
               </span>
             </div>
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] shrink-0">
               Salvataggio sempre consentito
             </span>
           </div>
 
-          <ul className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+          <ul className="divide-y divide-slate-200/80 dark:divide-[#222225]">
             {protocolEvaluation.warnings.map((w) => (
               <li key={w.id} className="py-2 first:pt-0 last:pb-0">
-                <div className="text-[12px] font-semibold text-[#B45309] dark:text-[#F59E0B]">
+                <div className="text-[12px] font-semibold text-amber-800 dark:text-[#F59E0B]">
                   {w.title}
                 </div>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                   {w.detail}
                 </p>
               </li>
@@ -1207,18 +1207,18 @@ export function NewMeasurementTab({
       )}
 
       {/* Core Input Card: Dati Base (Always Visible) */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF]">
             Dati base
           </h2>
           {isLocked ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[10px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#1C1C1E] text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
               <Lock className="w-3 h-3" strokeWidth={1.75} />
               <span>Salvato • Non modificabile</span>
             </span>
           ) : (
-            <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
               Misure e circonferenze
             </span>
           )}
@@ -1227,10 +1227,10 @@ export function NewMeasurementTab({
         <div className="p-4 space-y-4">
           {/* Sex Segmented Selector */}
           <div>
-            <span className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+            <span className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
               Sesso
             </span>
-            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
               <button
                 type="button"
                 disabled={isLocked}
@@ -1239,8 +1239,8 @@ export function NewMeasurementTab({
                   isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
                 } ${
                   form.sex === 'M'
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] disabled:opacity-55'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] disabled:opacity-55'
                 }`}
               >
                 Uomo (M)
@@ -1253,8 +1253,8 @@ export function NewMeasurementTab({
                   isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
                 } ${
                   form.sex === 'F'
-                    ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] disabled:opacity-55'
+                    ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] disabled:opacity-55'
                 }`}
               >
                 Donna (F)
@@ -1335,13 +1335,13 @@ export function NewMeasurementTab({
         previewTone={metrics.filledIsakCount > 0 ? 'blue' : 'neutral'}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
             I siti con etichetta{' '}
-            <span className="text-[#2563EB] dark:text-[#3B82F6] font-semibold">JP3</span>{' '}
+            <span className="text-blue-700 dark:text-[#3B82F6] font-semibold">JP3</span>{' '}
             alimentano il calcolo della densità corporea ({form.sex === 'M' ? 'Uomo' : 'Donna'}).
           </p>
           {isLocked && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] dark:bg-[#1C1C1E] text-[10px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#1C1C1E] text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
               <Lock className="w-3 h-3" strokeWidth={1.75} />
               <span>Salvato • Non modificabile</span>
             </span>

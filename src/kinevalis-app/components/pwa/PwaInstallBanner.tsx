@@ -115,11 +115,11 @@ export function PwaInstallBanner() {
     <div
       role="region"
       aria-label="Installazione App Kinevalis"
-      className="w-full pt-safe bg-[#FFFFFF] dark:bg-[#111113] border-b border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-[#FFFFFF]"
+      className="w-full pt-safe bg-[#FFFFFF] dark:bg-[#111113] border-b border-slate-200/90 dark:border-[#222225] text-slate-800 dark:text-[#FFFFFF]"
     >
       <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 lg:px-10 py-2.5 flex items-center justify-between gap-2.5">
         <div className="min-w-0 flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-md bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-[#FFFFFF] shrink-0">
+          <div className="h-7 w-7 rounded-md bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-center text-slate-800 dark:text-[#FFFFFF] shrink-0">
             {platform === 'ios' ? (
               <Share strokeWidth={1.75} className="w-3.5 h-3.5" />
             ) : (
@@ -130,7 +130,7 @@ export function PwaInstallBanner() {
             <p className="text-[12px] font-semibold leading-tight truncate">
               Installa Kinevalis a schermo intero
             </p>
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] leading-snug">
+            <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] leading-snug">
               {platform === 'ios'
                 ? 'Tocca Condividi → Aggiungi alla schermata Home'
                 : deferredPrompt
@@ -146,7 +146,7 @@ export function PwaInstallBanner() {
               type="button"
               onClick={handleInstallClick}
               disabled={installing}
-              className="h-7 px-2.5 rounded-md bg-[#111113] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[11px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              className="h-7 px-2.5 rounded-md bg-slate-800 dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[11px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
             >
               {installing ? '...' : 'Installa'}
             </button>
@@ -155,7 +155,7 @@ export function PwaInstallBanner() {
             type="button"
             onClick={handleDismiss}
             aria-label="Chiudi avviso installazione"
-            className="h-7 w-7 rounded-md text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
+            className="h-7 w-7 rounded-md text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-3.5 h-3.5" />
           </button>

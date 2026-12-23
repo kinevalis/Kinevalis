@@ -5,10 +5,14 @@ import type {
   ExerciseCatalogItem,
   ExerciseImageMap,
   MuscleGroup,
+  TrainingCategory,
 } from '../../types/training';
 import { resolveExerciseCustomImage } from '../../utils/exerciseImages';
 import { useExerciseRealPhotos } from '../../utils/exercisePhotoDb';
-import { resolveExerciseGuide } from '../../utils/exerciseVisuals';
+import {
+  resolveExerciseGuide,
+  supportsExerciseVisualsAndGuides,
+} from '../../utils/exerciseVisuals';
 import { ExerciseFallbackTile } from './ExerciseFallbackTile';
 import { ExerciseGuideModal } from './ExerciseGuideModal';
 
@@ -23,6 +27,7 @@ interface ExerciseThumbnailProps {
   name: string;
   muscleGroup?: MuscleGroup;
   equipment?: EquipmentType;
+  category?: TrainingCategory;
   role: AppRole;
   exerciseImages: ExerciseImageMap;
   customExercises?: ExerciseCatalogItem[];
@@ -38,14 +43,15 @@ interface ExerciseThumbnailProps {
 }
 
 /**
- * Hevy-style 44x44 px rounded-square real photo thumbnail shown beside every exercise name.
- * Priority: Operator customImageUrl -> free-exercise-db real execution photo -> minimalist monogram/equipment fallback.
- * Tapping opens the ExerciseGuideModal showing start & end execution photos + 3 technical guidelines.
+ * Hevy-style 44x44 px rounded-square real photo thumbnail shown beside Forza & Potenza exercises.
+ * Priority: Operator customImageUrl -> public /exercises/... string path -> free-exercise-db real execution photo -> minimalist initials fallback.
+ * Renders nothing for Circuit Training and Corsa.
  */
 export function ExerciseThumbnail({
   name,
   muscleGroup,
   equipment,
+  category,
   role,
   exerciseImages,
   customExercises,
@@ -54,42 +60,71 @@ export function ExerciseThumbnail({
   interactive = true,
   onSetExerciseImage,
 }: ExerciseThumbnailProps) {
+  const isSupported = !category || supportsExerciseVisualsAndGuides(category);
   const [modalOpen, setModalOpen] = useState(false);
   const [failedSrcs, setFailedSrcs] = useState<Record<string, boolean>>({});
 
   const customImageUrl = useMemo(() => {
+    if (!isSupported) return undefined;
     if (previewImageUrl) return previewImageUrl;
     return resolveExerciseCustomImage(name, exerciseImages, customExercises);
-  }, [previewImageUrl, name, exerciseImages, customExercises]);
+  }, [isSupported, previewImageUrl, name, exerciseImages, customExercises]);
 
   const guide = useMemo(
     () =>
-      resolveExerciseGuide({
-        name,
-        muscleGroup,
-        equipment,
-        customExercises,
-      }),
-    [name, muscleGroup, equipment, customExercises]
+      isSupported
+        ? resolveExerciseGuide({
+            name,
+            muscleGroup,
+            equipment,
+            category,
+            customExercises,
+          })
+        : null,
+    [isSupported, name, muscleGroup, equipment, category, customExercises]
   );
 
   const realPhotos = useExerciseRealPhotos(
     name,
     muscleGroup,
-    guide.equipment ?? equipment
+    guide?.equipment ?? equipment,
+    category
   );
 
-  // Ordered candidate URLs: custom Operator photo -> real start photo (0.jpg) -> real end photo (1.jpg)
+  // Ordered candidate URLs: custom Operator photo -> public /exercises/... string path -> real start/end photo -> initials fallback
   const activePhotoUrl = useMemo(() => {
-    const candidates = [customImageUrl, realPhotos.startUrl, realPhotos.endUrl].filter(
-      (u): u is string => Boolean(u)
-    );
+    if (!isSupported) return null;
+    const candidates = [
+      customImageUrl,
+      realPhotos.publicStartUrl,
+      realPhotos.startUrl,
+      realPhotos.endUrl,
+      realPhotos.technicalStartUrl,
+      realPhotos.technicalEndUrl,
+    ].filter((u): u is string => Boolean(u));
     return candidates.find((url) => !failedSrcs[url]) ?? null;
-  }, [customImageUrl, realPhotos.startUrl, realPhotos.endUrl, failedSrcs]);
+  }, [
+    isSupported,
+    customImageUrl,
+    realPhotos.publicStartUrl,
+    realPhotos.startUrl,
+    realPhotos.endUrl,
+    realPhotos.technicalStartUrl,
+    realPhotos.technicalEndUrl,
+    failedSrcs,
+  ]);
 
   useEffect(() => {
     setFailedSrcs({});
   }, [name, customImageUrl]);
+
+  if (!isSupported || !guide) {
+    return null;
+  }
+
+  const isSvgIllustration = Boolean(
+    activePhotoUrl && activePhotoUrl.startsWith('data:image/svg+xml')
+  );
 
   const visualContent = activePhotoUrl ? (
     <img
@@ -104,7 +139,7 @@ export function ExerciseThumbnail({
           [activePhotoUrl]: true,
         }))
       }
-      className="h-full w-full object-cover"
+      className={`h-full w-full ${isSvgIllustration ? 'object-contain' : 'object-cover'}`}
     />
   ) : (
     <ExerciseFallbackTile
@@ -117,7 +152,7 @@ export function ExerciseThumbnail({
   if (!interactive) {
     return (
       <div
-        className={`${SIZE_CLASSES[size]} rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] dark:bg-[#18181B] overflow-hidden shrink-0`}
+        className={`${SIZE_CLASSES[size]} rounded-[10px] border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#18181B] overflow-hidden shrink-0`}
       >
         {visualContent}
       </div>
@@ -134,7 +169,7 @@ export function ExerciseThumbnail({
         }}
         aria-label={`Apri guida esercizio per ${name}`}
         title={`Guida esercizio: ${name}`}
-        className={`${SIZE_CLASSES[size]} rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] hover:border-[#EA580C] dark:hover:border-[#F97316] bg-[#F5F5F7] dark:bg-[#18181B] overflow-hidden shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/40 dark:focus-visible:ring-[#F97316]/50`}
+        className={`${SIZE_CLASSES[size]} rounded-[10px] border border-slate-200/90 dark:border-[#222225] hover:border-[#EA580C] dark:hover:border-[#F97316] bg-[#F5F7FA] dark:bg-[#18181B] overflow-hidden shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/40 dark:focus-visible:ring-[#F97316]/50`}
       >
         {visualContent}
       </button>
@@ -143,6 +178,7 @@ export function ExerciseThumbnail({
         <ExerciseGuideModal
           open={modalOpen}
           guide={guide}
+          category={category}
           customImageUrl={customImageUrl}
           role={role}
           onClose={() => setModalOpen(false)}

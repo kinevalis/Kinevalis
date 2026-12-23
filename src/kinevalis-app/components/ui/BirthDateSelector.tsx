@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CustomSelect } from './CustomSelect';
 import {
   BIRTH_YEAR_MAX,
   BIRTH_YEAR_MIN,
@@ -123,22 +123,19 @@ export function BirthDateSelector({
 
   const liveAge = useMemo(() => calculateAgeFromBirthDate(value), [value]);
 
-  const selectClass =
-    'w-full h-10 appearance-none rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] pl-3 pr-7 text-[13px] sm:text-[14px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] focus:outline-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
-
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+        <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
           {label}
           {required ? ' *' : ''}
         </span>
         {liveAge !== null ? (
-          <span className="text-[11px] font-semibold tabular-nums text-[#2563EB] dark:text-[#3B82F6] shrink-0">
+          <span className="text-[11px] font-semibold tabular-nums text-blue-700 dark:text-[#3B82F6] shrink-0">
             {liveAge} {liveAge === 1 ? 'anno' : 'anni'}
           </span>
         ) : legacyAgeFallback ? (
-          <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+          <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] shrink-0">
             Età salvata: {legacyAgeFallback} anni
           </span>
         ) : null}
@@ -146,88 +143,62 @@ export function BirthDateSelector({
 
       <div className="grid grid-cols-[0.82fr_1.32fr_0.96fr] gap-2">
         {/* Giorno */}
-        <div className="relative flex items-center">
-          <select
-            id={`${idPrefix}-day`}
-            aria-label="Giorno di nascita"
-            value={day}
-            disabled={disabled}
-            onChange={(e) => emitNormalized(e.target.value, month, year)}
-            className={`${selectClass} ${
-              !day ? 'text-[#6E6E73]/75 dark:text-[#8E8E93]/70 font-normal' : ''
-            }`}
-          >
-            <option value="">Giorno</option>
-            {days.map((d) => (
-              <option key={d} value={String(d)}>
-                {String(d).padStart(2, '0')}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2 w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]"
-            strokeWidth={1.75}
-          />
-        </div>
+        <CustomSelect
+          id={`${idPrefix}-day`}
+          ariaLabel="Giorno di nascita"
+          value={day}
+          disabled={disabled}
+          placeholder="Giorno"
+          size="md"
+          minMenuWidth={92}
+          className="tabular-nums"
+          onChange={(val) => emitNormalized(val, month, year)}
+          options={days.map((d) => ({
+            value: String(d),
+            label: String(d).padStart(2, '0'),
+          }))}
+        />
 
         {/* Mese */}
-        <div className="relative flex items-center">
-          <select
-            id={`${idPrefix}-month`}
-            aria-label="Mese di nascita"
-            value={month}
-            disabled={disabled}
-            onChange={(e) => emitNormalized(day, e.target.value, year)}
-            className={`${selectClass} ${
-              !month ? 'text-[#6E6E73]/75 dark:text-[#8E8E93]/70 font-normal' : ''
-            }`}
-          >
-            <option value="">Mese</option>
-            {ITALIAN_MONTHS.map((m) => {
-              const isFutureMonth =
-                selectedYearNum !== null &&
-                selectedYearNum === today.year &&
-                m.value > today.month;
-              return (
-                <option key={m.value} value={String(m.value)} disabled={isFutureMonth}>
-                  {m.label}
-                </option>
-              );
-            })}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2 w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]"
-            strokeWidth={1.75}
-          />
-        </div>
+        <CustomSelect
+          id={`${idPrefix}-month`}
+          ariaLabel="Mese di nascita"
+          value={month}
+          disabled={disabled}
+          placeholder="Mese"
+          size="md"
+          minMenuWidth={132}
+          onChange={(val) => emitNormalized(day, val, year)}
+          options={ITALIAN_MONTHS.map((m) => {
+            const isFutureMonth =
+              selectedYearNum !== null &&
+              selectedYearNum === today.year &&
+              m.value > today.month;
+            return {
+              value: String(m.value),
+              label: m.label,
+              disabled: isFutureMonth,
+            };
+          })}
+        />
 
         {/* Anno (1926–2026) */}
-        <div className="relative flex items-center">
-          <select
-            id={`${idPrefix}-year`}
-            aria-label="Anno di nascita"
-            value={year}
-            disabled={disabled}
-            onChange={(e) => emitNormalized(day, month, e.target.value)}
-            className={`${selectClass} ${
-              !year ? 'text-[#6E6E73]/75 dark:text-[#8E8E93]/70 font-normal' : ''
-            }`}
-          >
-            <option value="">Anno</option>
-            {years.map((y) => {
-              const isFutureYear = y > today.year;
-              return (
-                <option key={y} value={String(y)} disabled={isFutureYear}>
-                  {y}
-                </option>
-              );
-            })}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2 w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93]"
-            strokeWidth={1.75}
-          />
-        </div>
+        <CustomSelect
+          id={`${idPrefix}-year`}
+          ariaLabel="Anno di nascita"
+          value={year}
+          disabled={disabled}
+          placeholder="Anno"
+          size="md"
+          minMenuWidth={100}
+          className="tabular-nums"
+          onChange={(val) => emitNormalized(day, month, val)}
+          options={years.map((y) => ({
+            value: String(y),
+            label: String(y),
+            disabled: y > today.year,
+          }))}
+        />
       </div>
     </div>
   );

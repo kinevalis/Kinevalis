@@ -116,21 +116,21 @@ export function DailyWellnessGateModal({
       aria-labelledby="daily-wellness-gate-title"
       className="fixed inset-0 z-[100] bg-black/75 dark:bg-black/85 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5"
     >
-      <div className="w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex flex-col overflow-hidden shadow-2xl">
+      <div className="w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex flex-col overflow-hidden shadow-2xl">
         {/* Mandatory Client Gate Header (No close, no skip, no client switcher; discreet Operator PIN link only) */}
-        <div className="px-4 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] shrink-0">
+        <div className="px-4 py-4 border-b border-slate-200/90 dark:border-[#222225] shrink-0">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h2
                 id="daily-wellness-gate-title"
-                className="text-[15px] sm:text-base font-semibold tracking-tight text-[#111113] dark:text-white"
+                className="text-lg sm:text-xl font-semibold tracking-tight text-slate-800 dark:text-white leading-snug"
               >
                 Daily Wellness
               </h2>
-              <div className="text-xs text-[#6E6E73] dark:text-[#8E8E93] tabular-nums mt-0.5 truncate">
+              <div className="text-xs sm:text-sm text-slate-600 dark:text-[#8E8E93] tabular-nums leading-relaxed mt-0.5 break-words">
                 {getClientFullName(activeClient)} · {formatItalianDate(todayIso)}
               </div>
-              <div className="text-[11px] font-medium text-[#059669] dark:text-[#10B981] mt-1">
+              <div className="text-xs font-medium text-emerald-800 dark:text-[#10B981] leading-relaxed mt-1">
                 Compilazione giornaliera obbligatoria · Modificabile fino alle 23:59
               </div>
             </div>
@@ -138,7 +138,7 @@ export function DailyWellnessGateModal({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer pt-0.5"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer pt-1"
             >
               <LogOut strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
               <span>Esci</span>
@@ -148,8 +148,8 @@ export function DailyWellnessGateModal({
 
         {/* Scrollable Questionnaire Body (Zero numeric averages, zero clinical/Safety Engine exposure) */}
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/50 dark:bg-[#1C1C1E]/40">
-            <span className="text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/40">
+            <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
               Scala 1–5 · Indica come ti senti oggi prima di iniziare
             </span>
           </div>
@@ -167,7 +167,7 @@ export function DailyWellnessGateModal({
         </div>
 
         {/* Sticky Primary Save Footer */}
-        <div className="px-4 py-3 border-t border-[#E5E5EA] dark:border-[#222225] bg-white dark:bg-[#111113] shrink-0">
+        <div className="px-4 py-3 border-t border-slate-200/90 dark:border-[#222225] bg-white dark:bg-[#111113] shrink-0">
           <button
             type="button"
             onClick={handleConfirmSave}

@@ -290,14 +290,14 @@ export function ClientEnergyExpenditureSection({
             className={`p-3 rounded-[10px] border text-left flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
               active
                 ? 'border-[#059669] dark:border-[#10B981] bg-[#059669]/5 dark:bg-[#10B981]/10'
-                : 'border-[#E5E5EA] dark:border-[#222225] bg-white dark:bg-[#111113] hover:bg-[#F5F5F7]/70 dark:hover:bg-[#1C1C1E]/60'
+                : 'border-slate-200/90 dark:border-[#222225] bg-white dark:bg-[#111113] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/60'
             }`}
           >
-            <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-[#111113] dark:text-white">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-slate-800 dark:text-white leading-snug">
                 {opt.label}
               </div>
-              <div className="text-[11px] leading-snug text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <div className="text-xs leading-relaxed text-slate-600 dark:text-[#8E8E93] mt-1">
                 {opt.description}
               </div>
             </div>
@@ -306,7 +306,7 @@ export function ClientEnergyExpenditureSection({
               className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                 active
                   ? 'border-[#059669] dark:border-[#10B981] bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#000000]'
-                  : 'border-[#D1D1D6] dark:border-[#3A3A3C]'
+                  : 'border-slate-300 dark:border-[#3A3A3C]'
               }`}
             >
               {active && <Check strokeWidth={2.5} className="w-3 h-3" />}
@@ -321,32 +321,32 @@ export function ClientEnergyExpenditureSection({
     <form onSubmit={handleSubmit} noValidate>
       {/* 1. Habitual Physical Activity Level (LAF) — Zero numeric multipliers, zero calories */}
       {mode === 'accordion' ? (
-        <div className="p-3.5 sm:p-4 border-b border-[#E5E5EA] dark:border-[#222225]">
-          <div className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200/90 dark:border-[#222225]">
+          <div className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
             <button
               type="button"
               onClick={() => setLafAccordionOpen((prev) => !prev)}
               aria-expanded={lafAccordionOpen}
-              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F5F7]/60 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
+              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
             >
-              <span className="min-w-0 flex-1 text-[13px] sm:text-sm leading-snug tracking-tight text-[#111113] dark:text-white">
+              <span className="min-w-0 flex-1 text-[13px] sm:text-sm leading-snug tracking-tight text-slate-800 dark:text-white">
                 <span className="font-semibold">Livello di attività abituale: </span>
-                <span className="font-semibold text-[#059669] dark:text-[#10B981]">
+                <span className="font-semibold text-emerald-800 dark:text-[#10B981]">
                   {activeLafLabel}
                 </span>
               </span>
               <ChevronDown
                 strokeWidth={1.75}
                 aria-hidden="true"
-                className={`w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
+                className={`w-4 h-4 text-slate-600 dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
                   lafAccordionOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
             {lafAccordionOpen && (
-              <div className="p-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="p-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   Seleziona il profilo che descrive meglio il tuo stile di vita settimanale
                 </p>
                 {lafRadioGroup}
@@ -355,18 +355,18 @@ export function ClientEnergyExpenditureSection({
           </div>
         </div>
       ) : (
-        <div className="p-4 border-b border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <h3 className="text-[13px] font-semibold text-[#111113] dark:text-white">
+        <div className="p-4 border-b border-slate-200/90 dark:border-[#222225] space-y-2.5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-white leading-snug">
                 Livello di attività abituale
               </h3>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                 Seleziona il profilo che descrive meglio il tuo stile di vita settimanale
               </p>
             </div>
             {selectedLaf === null && (
-              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+              <span className="text-xs font-medium text-slate-600 dark:text-[#8E8E93] shrink-0">
                 Obbligatorio
               </span>
             )}
@@ -377,32 +377,32 @@ export function ClientEnergyExpenditureSection({
       )}
 
       {/* 2. Neutral 24-hour Counter & Quick Helper Bar */}
-      <div className="px-4 py-3 bg-[#F5F5F7]/70 dark:bg-[#1C1C1E]/60 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3 bg-slate-100/75 dark:bg-[#1C1C1E]/60 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
-          <span className="text-[#6E6E73] dark:text-[#8E8E93]">Ore totali:</span>
+          <span className="text-slate-600 dark:text-[#8E8E93]">Ore totali:</span>
           <span
             className={`font-semibold ${
               isExact24h
-                ? 'text-[#059669] dark:text-[#10B981]'
+                ? 'text-emerald-800 dark:text-[#10B981]'
                 : excessHours > 0
-                ? 'text-[#DC2626] dark:text-[#EF4444]'
-                : 'text-[#111113] dark:text-white'
+                ? 'text-red-700 dark:text-[#EF4444]'
+                : 'text-slate-800 dark:text-white'
             }`}
           >
             {formatHoursIt(totalHours)} / 24 h
           </span>
           {missingHours > 0 && (
-            <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+            <span className="text-slate-600 dark:text-[#8E8E93]">
               · Mancano {formatHoursIt(missingHours)} h
             </span>
           )}
           {excessHours > 0 && (
-            <span className="font-medium text-[#DC2626] dark:text-[#EF4444]">
+            <span className="font-medium text-red-700 dark:text-[#EF4444]">
               · Eccedenza +{formatHoursIt(excessHours)} h
             </span>
           )}
           {isExact24h && (
-            <span className="font-medium text-[#059669] dark:text-[#10B981]">
+            <span className="font-medium text-emerald-800 dark:text-[#10B981]">
               · Giornata completa
             </span>
           )}
@@ -412,7 +412,7 @@ export function ClientEnergyExpenditureSection({
           <button
             type="button"
             onClick={handleFillRemainingWithRest}
-            className="text-xs font-medium text-[#059669] dark:text-[#10B981] hover:underline cursor-pointer whitespace-nowrap"
+            className="text-xs font-medium text-emerald-800 dark:text-[#10B981] hover:underline cursor-pointer whitespace-nowrap"
           >
             Completa a 24 h (Seduto / Riposo)
           </button>
@@ -421,25 +421,25 @@ export function ClientEnergyExpenditureSection({
 
       {/* Activity Rows (Activity Name + Category + Hours ONLY) */}
       {rows.length === 0 ? (
-        <div className="px-4 py-6 text-center text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="px-4 py-6 text-center text-xs text-slate-600 dark:text-[#8E8E93]">
           Nessuna attività in elenco. Aggiungi le attività della tua giornata tipo dal pulsante
           qui sotto.
         </div>
       ) : (
-        <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
           {rows.map((row) => {
             const def = FACTORIAL_ACTIVITIES.find((a) => a.id === row.activityId);
             if (!def) return null;
             return (
               <div
                 key={row.activityId}
-                className="px-4 py-2.5 flex items-center justify-between gap-3"
+                className="px-4 py-3 flex items-start sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                  <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                     {def.label}
                   </div>
-                  <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                  <div className="text-xs text-slate-600 dark:text-[#8E8E93] mt-0.5">
                     {def.category}
                   </div>
                 </div>
@@ -454,15 +454,15 @@ export function ClientEnergyExpenditureSection({
                       onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                       onChange={(e) => handleHoursChange(row.activityId, e.target.value)}
                       aria-label={`Ore per ${def.label}`}
-                      className="w-16 h-10 px-2.5 text-right rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#059669] dark:focus:border-[#10B981] focus:bg-white dark:focus:bg-[#111113] text-sm font-semibold tabular-nums text-[#111113] dark:text-white placeholder:text-[#8E8E93]/60 focus:outline-none transition-colors"
+                      className="w-16 h-10 px-2.5 text-right rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#059669] dark:focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 text-sm font-semibold tabular-nums text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none transition-colors"
                     />
-                    <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93] w-3">h</span>
+                    <span className="text-xs text-slate-600 dark:text-[#8E8E93] w-3">h</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRemoveRow(row.activityId)}
                     aria-label={`Rimuovi ${def.label}`}
-                    className="h-10 w-10 rounded-[8px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+                    className="h-10 w-10 rounded-[8px] flex items-center justify-center text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
                   >
                     <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                   </button>
@@ -474,26 +474,26 @@ export function ClientEnergyExpenditureSection({
       )}
 
       {/* Expandable Activity Catalog Picker (Zero Multipliers / Zero Calories) */}
-      <div className="border-t border-[#E5E5EA] dark:border-[#222225]">
+      <div className="border-t border-slate-200/90 dark:border-[#222225]">
         <button
           type="button"
           onClick={() => setPickerOpen((prev) => !prev)}
           aria-expanded={pickerOpen}
-          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#F5F5F7]/60 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
+          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
         >
-          <span className="text-xs font-semibold text-[#059669] dark:text-[#10B981] inline-flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-emerald-800 dark:text-[#10B981] inline-flex items-center gap-1.5">
             <Plus strokeWidth={2} className="w-3.5 h-3.5" />
             <span>Aggiungi attività (Quotidiane o Sport)</span>
           </span>
           {pickerOpen ? (
             <ChevronUp
               strokeWidth={1.75}
-              className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93]"
+              className="w-4 h-4 text-slate-600 dark:text-[#8E8E93]"
             />
           ) : (
             <ChevronDown
               strokeWidth={1.75}
-              className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93]"
+              className="w-4 h-4 text-slate-600 dark:text-[#8E8E93]"
             />
           )}
         </button>
@@ -504,18 +504,18 @@ export function ClientEnergyExpenditureSection({
               <div className="relative flex-1">
                 <Search
                   strokeWidth={1.75}
-                  className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-slate-600 dark:text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cerca attività quotidiana o sport..."
-                  className="w-full h-10 pl-8 pr-3 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs sm:text-[13px] text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                  className="w-full h-10 pl-8 pr-3 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs sm:text-[13px] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[9px] bg-[#F2F2F7] dark:bg-[#1C1C1E] shrink-0">
+              <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[9px] bg-slate-100/90 dark:bg-[#1C1C1E] shrink-0">
                 {(['Tutte', 'Quotidiane', 'Sport'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -523,8 +523,8 @@ export function ClientEnergyExpenditureSection({
                     onClick={() => setCategoryFilter(cat)}
                     className={`h-9 px-2.5 rounded-[7px] text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       categoryFilter === cat
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {cat}
@@ -533,9 +533,9 @@ export function ClientEnergyExpenditureSection({
               </div>
             </div>
 
-            <div className="max-h-56 overflow-y-auto rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+            <div className="max-h-56 overflow-y-auto rounded-[10px] border border-slate-200/90 dark:border-[#222225] divide-y divide-slate-200/80 dark:divide-[#222225]">
               {filteredCatalog.length === 0 ? (
-                <div className="p-3 text-center text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="p-3 text-center text-xs text-slate-600 dark:text-[#8E8E93]">
                   Nessuna attività disponibile con questo filtro.
                 </div>
               ) : (
@@ -544,19 +544,19 @@ export function ClientEnergyExpenditureSection({
                     key={def.id}
                     type="button"
                     onClick={() => handleAddActivity(def.id)}
-                    className="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+                    className="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                         {def.label}
                       </div>
-                      <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                      <div className="text-xs text-slate-600 dark:text-[#8E8E93] mt-0.5">
                         {def.category}
                       </div>
                     </div>
                     <Plus
                       strokeWidth={2}
-                      className="w-4 h-4 text-[#059669] dark:text-[#10B981] shrink-0"
+                      className="w-4 h-4 text-emerald-800 dark:text-[#10B981] shrink-0"
                     />
                   </button>
                 ))
@@ -567,13 +567,13 @@ export function ClientEnergyExpenditureSection({
       </div>
 
       {/* Footer Validation & Save CTA */}
-      <div className="p-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5 bg-white dark:bg-[#111113]">
+      <div className="p-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5 bg-white dark:bg-[#111113]">
         {!isFormValid && (
-          <p className="text-[12px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+          <p className="text-[12px] leading-snug text-slate-600 dark:text-[#8E8E93]">
             {selectedLaf === null && !isExact24h ? (
               <>
                 Seleziona il tuo livello di attività abituale e completa esattamente le{' '}
-                <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+                <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
                   24 ore
                 </span>{' '}
                 della giornata tipo.
@@ -581,14 +581,14 @@ export function ClientEnergyExpenditureSection({
             ) : selectedLaf === null ? (
               <>Seleziona il tuo livello di attività abituale per procedere.</>
             ) : excessHours > 0 ? (
-              <span className="text-[#DC2626] dark:text-[#EF4444] font-medium">
+              <span className="text-red-700 dark:text-[#EF4444] font-medium">
                 Hai superato le 24 ore di {formatHoursIt(excessHours)} h. Riduci una o più
                 attività per raggiungere esattamente 24 ore.
               </span>
             ) : (
               <>
                 Distribuisci ancora{' '}
-                <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+                <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
                   {formatHoursIt(missingHours)} h
                 </span>{' '}
                 per completare le 24 ore della tua giornata tipo.
@@ -600,7 +600,7 @@ export function ClientEnergyExpenditureSection({
         {savedNotice && mode === 'accordion' && (
           <div
             role="status"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#059669] dark:text-[#10B981]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-[#10B981]"
           >
             <Check strokeWidth={2} className="w-3.5 h-3.5" />
             <span>Dispendio energetico aggiornato</span>
@@ -625,7 +625,7 @@ export function ClientEnergyExpenditureSection({
             <button
               type="button"
               onClick={handleResetDraft}
-              className="h-11 px-3.5 rounded-[10px] bg-[#F2F2F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-xs font-medium text-[#111113] dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-11 px-3.5 rounded-[10px] bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-xs font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>Annulla</span>
@@ -655,29 +655,29 @@ export function ClientEnergyExpenditureSection({
   return (
     <section
       aria-labelledby="client-energy-gate-title"
-      className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+      className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
     >
-      <div className="px-4 sm:px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
+      <div className="px-4 sm:px-5 py-4 border-b border-slate-200/90 dark:border-[#222225] space-y-2.5">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#059669] dark:text-[#10B981] shrink-0">
+          <div className="h-8 w-8 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-center text-emerald-800 dark:text-[#10B981] shrink-0">
             <Clock strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <h2
             id="client-energy-gate-title"
-            className="text-[15px] sm:text-base font-semibold tracking-tight text-[#111113] dark:text-white"
+            className="text-lg sm:text-xl font-semibold tracking-tight text-slate-800 dark:text-white leading-snug"
           >
             Dispendio Energetico
           </h2>
         </div>
 
-        <div className="space-y-1.5 text-[12px] sm:text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="space-y-1.5 text-[12px] sm:text-[13px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
           <p>
             Prima di accedere al tuo Diario alimentare, seleziona il tuo{' '}
-            <span className="font-medium text-[#111113] dark:text-white">
+            <span className="font-medium text-slate-800 dark:text-white">
               livello di attività abituale
             </span>{' '}
             e descrivi una sola volta la tua{' '}
-            <span className="font-medium text-[#111113] dark:text-white">
+            <span className="font-medium text-slate-800 dark:text-white">
               giornata tipo generica
             </span>{' '}
             (non riferita solo a oggi). Potrai aggiornare questi dati in seguito se cambierà il
@@ -687,7 +687,7 @@ export function ClientEnergyExpenditureSection({
             Compila tutte le attività senza tralasciare nulla: includi sonno, lavoro o studio,
             spostamenti, attività domestiche, tempo libero e attività fisica fino a coprire
             tutte le{' '}
-            <span className="font-medium text-[#111113] dark:text-white">
+            <span className="font-medium text-slate-800 dark:text-white">
               24 ore della giornata
             </span>
             .

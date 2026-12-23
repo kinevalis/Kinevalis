@@ -2,9 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Trash2, X } from 'lucide-react';
 import type { AppRole } from '../../types/anthropometry';
+import type { TrainingCategory } from '../../types/training';
 import { compressExerciseImage } from '../../utils/exerciseImages';
 import { useExerciseRealPhotos } from '../../utils/exercisePhotoDb';
-import type { ResolvedExerciseGuide } from '../../utils/exerciseVisuals';
+import {
+  supportsExerciseVisualsAndGuides,
+  type ResolvedExerciseGuide,
+} from '../../utils/exerciseVisuals';
 import { ExerciseFallbackTile } from './ExerciseFallbackTile';
 
 type PhaseViewMode = 'both' | 'start' | 'end';
@@ -13,6 +17,7 @@ type SourceTab = 'custom' | 'guide';
 interface ExerciseGuideModalProps {
   open: boolean;
   guide: ResolvedExerciseGuide;
+  category?: TrainingCategory;
   customImageUrl?: string;
   role: AppRole;
   onClose: () => void;
@@ -23,21 +28,24 @@ interface ExerciseGuideModalProps {
 }
 
 /**
- * Tap-to-Preview Exercise Guide Modal (Client & Operator).
- * Displays real start (0.jpg) and end (1.jpg) execution photos side-by-side (or selectable individually),
+ * Tap-to-Preview Exercise Guide Modal (Forza & Potenza only — Client & Operator).
+ * Displays public /exercises/... image or real start (0.jpg) and end (1.jpg) execution photos,
  * Operator custom photo when uploaded, clean unboxed muscle/equipment metadata, 3 concise technical
  * execution guidelines, and Operator-only custom photo upload/removal.
  */
 export function ExerciseGuideModal({
   open,
   guide,
+  category,
   customImageUrl,
   role,
   onClose,
   onSetExerciseImage,
 }: ExerciseGuideModalProps) {
+  const isSupported = !category || supportsExerciseVisualsAndGuides(category);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [customImgError, setCustomImgError] = useState(false);
+  const [publicImgError, setPublicImgError] = useState(false);
   const [startImgError, setStartImgError] = useState(false);
   const [endImgError, setEndImgError] = useState(false);
   const [phaseView, setPhaseView] = useState<PhaseViewMode>('both');
@@ -51,7 +59,8 @@ export function ExerciseGuideModal({
   const realPhotos = useExerciseRealPhotos(
     guide.name,
     undefined,
-    guide.equipment ?? undefined
+    guide.equipment ?? undefined,
+    category
   );
 
   useEffect(() => {
@@ -60,10 +69,11 @@ export function ExerciseGuideModal({
   }, [customImageUrl]);
 
   useEffect(() => {
+    setPublicImgError(false);
     setStartImgError(false);
     setEndImgError(false);
     setPhaseView('both');
-  }, [guide.name, realPhotos.startUrl, realPhotos.endUrl]);
+  }, [guide.name, realPhotos.publicStartUrl, realPhotos.startUrl, realPhotos.endUrl]);
 
   useEffect(() => {
     if (!open) {
@@ -87,13 +97,30 @@ export function ExerciseGuideModal({
     };
   }, [open, isProcessing, onClose]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open || !isSupported || typeof document === 'undefined') return null;
 
   const hasValidCustomPhoto = Boolean(customImageUrl) && !customImgError;
-  const hasStartPhoto = Boolean(realPhotos.startUrl) && !startImgError;
-  const hasEndPhoto = Boolean(realPhotos.endUrl) && !endImgError;
+  const usingPublicStart = Boolean(realPhotos.publicStartUrl) && !publicImgError;
+  const resolvedStartUrl = usingPublicStart
+    ? realPhotos.publicStartUrl ?? null
+    : !startImgError && realPhotos.startUrl
+    ? realPhotos.startUrl
+    : realPhotos.technicalStartUrl ?? null;
+  const resolvedEndUrl =
+    !endImgError && realPhotos.endUrl
+      ? realPhotos.endUrl
+      : realPhotos.technicalEndUrl ?? null;
+  const hasStartPhoto = Boolean(resolvedStartUrl);
+  const hasEndPhoto = Boolean(resolvedEndUrl);
   const hasAnyRealPhoto = hasStartPhoto || hasEndPhoto;
   const showingCustom = hasValidCustomPhoto && sourceTab === 'custom';
+  const handleStartPhotoError = () => {
+    if (usingPublicStart) {
+      setPublicImgError(true);
+    } else {
+      setStartImgError(true);
+    }
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -132,11 +159,18 @@ export function ExerciseGuideModal({
     }
   };
 
-  const cueItems: Array<{ label: string; text: string }> = [
-    { label: 'Setup e postura', text: guide.cues.setup },
-    { label: 'Esecuzione controllata', text: guide.cues.execution },
-    { label: 'Errore comune da evitare', text: guide.cues.avoid },
-  ];
+  const cueItems: Array<{ label: string; text: string }> =
+    guide.pattern === 'plyo_power'
+      ? [
+          { label: 'Setup e caricamento eccentrico', text: guide.cues.setup },
+          { label: 'Spinta esplosiva e tempo di contatto', text: guide.cues.execution },
+          { label: 'Ammortizzazione in atterraggio', text: guide.cues.avoid },
+        ]
+      : [
+          { label: 'Setup e postura', text: guide.cues.setup },
+          { label: 'Esecuzione controllata', text: guide.cues.execution },
+          { label: 'Errore comune da evitare', text: guide.cues.avoid },
+        ];
 
   const renderPhaseCard = (
     phase: 'start' | 'end',
@@ -146,49 +180,52 @@ export function ExerciseGuideModal({
     hasPhoto: boolean,
     onError: () => void,
     isExpanded: boolean
-  ) => (
-    <div className="flex flex-col gap-1.5 min-w-0">
-      <button
-        type="button"
-        onClick={() =>
-          setPhaseView((prev) => (prev === phase ? 'both' : phase))
-        }
-        aria-label={
-          isExpanded
-            ? `Torna alla vista affiancata di ${guide.name}`
-            : `Ingrandisci ${label} per ${guide.name}`
-        }
-        className={`w-full ${
-          isExpanded ? 'aspect-[4/3]' : 'aspect-square'
-        } rounded-xl border border-[#E5E5EA] dark:border-[#222225] hover:border-[#EA580C]/60 dark:hover:border-[#F97316]/60 bg-[#F5F5F7] dark:bg-[#18181B] overflow-hidden flex items-center justify-center transition-colors cursor-pointer`}
-      >
-        {hasPhoto && url ? (
-          <img
-            src={url}
-            alt={`${guide.name} — ${label}`}
-            referrerPolicy="no-referrer"
-            onError={onError}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <ExerciseFallbackTile
-            name={guide.name}
-            equipment={guide.equipment}
-            size="md"
-            caption="Foto non disponibile"
-          />
-        )}
-      </button>
-      <div className="flex items-center justify-between gap-1 px-0.5">
-        <span className="text-[11px] font-medium text-[#111113] dark:text-[#FFFFFF] truncate">
-          <span className="tabular-nums font-semibold text-[#EA580C] dark:text-[#F97316] mr-1">
-            {stepNum}.
+  ) => {
+    const isSvg = Boolean(url && url.startsWith('data:image/svg+xml'));
+    return (
+      <div className="flex flex-col gap-1.5 min-w-0">
+        <button
+          type="button"
+          onClick={() =>
+            setPhaseView((prev) => (prev === phase ? 'both' : phase))
+          }
+          aria-label={
+            isExpanded
+              ? `Torna alla vista affiancata di ${guide.name}`
+              : `Ingrandisci ${label} per ${guide.name}`
+          }
+          className={`w-full ${
+            isExpanded ? 'aspect-[4/3]' : 'aspect-square'
+          } rounded-xl border border-slate-200/90 dark:border-[#222225] hover:border-[#EA580C]/60 dark:hover:border-[#F97316]/60 bg-[#F5F7FA] dark:bg-[#18181B] overflow-hidden flex items-center justify-center transition-colors cursor-pointer`}
+        >
+          {hasPhoto && url ? (
+            <img
+              src={url}
+              alt={`${guide.name} — ${label}`}
+              referrerPolicy="no-referrer"
+              onError={onError}
+              className={`h-full w-full ${isSvg ? 'object-contain' : 'object-cover'}`}
+            />
+          ) : (
+            <ExerciseFallbackTile
+              name={guide.name}
+              equipment={guide.equipment}
+              size="md"
+              caption="Foto non disponibile"
+            />
+          )}
+        </button>
+        <div className="flex items-center justify-between gap-1 px-0.5">
+          <span className="text-[11px] font-medium text-slate-800 dark:text-[#FFFFFF] truncate">
+            <span className="tabular-nums font-semibold text-orange-800 dark:text-[#F97316] mr-1">
+              {stepNum}.
+            </span>
+            {label}
           </span>
-          {label}
-        </span>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return createPortal(
     <div
@@ -202,18 +239,18 @@ export function ExerciseGuideModal({
         }
       }}
     >
-      <div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#111113] border-t sm:border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+      <div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#111113] border-t sm:border border-slate-200/90 dark:border-[#222225] overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-start justify-between gap-3 shrink-0">
-          <div className="min-w-0">
+        <div className="px-4 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0 flex-1">
             <h2
               id="exercise-guide-title"
-              className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[#111113] dark:text-white leading-snug"
+              className="text-lg sm:text-xl font-semibold tracking-tight text-slate-800 dark:text-white leading-snug break-words"
             >
               {guide.name}
             </h2>
-            <p className="mt-1 text-[11px] sm:text-[12px] text-[#6E6E73] dark:text-[#8E8E93] leading-snug">
-              <span className="font-semibold text-[#EA580C] dark:text-[#F97316]">
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-[#8E8E93] leading-relaxed break-words">
+              <span className="font-semibold text-orange-800 dark:text-[#F97316]">
                 {guide.primaryMuscle}
               </span>
               {guide.secondaryMuscles.length > 0 && (
@@ -236,7 +273,7 @@ export function ExerciseGuideModal({
             disabled={isProcessing}
             onClick={onClose}
             aria-label="Chiudi guida esercizio"
-            className="h-9 w-9 -mr-1.5 -mt-0.5 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-40"
+            className="h-9 w-9 -mr-1.5 -mt-0.5 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-40"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -246,14 +283,14 @@ export function ExerciseGuideModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Source Toggle when both Operator Custom Photo and Real Start/End Photos exist */}
           {hasValidCustomPhoto && hasAnyRealPhoto && (
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-[10px] bg-[#F5F5F7] dark:bg-[#18181B] border border-[#E5E5EA] dark:border-[#222225]">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-[10px] bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225]">
               <button
                 type="button"
                 onClick={() => setSourceTab('custom')}
                 className={`h-8 rounded-[7px] text-[11px] font-semibold transition-colors cursor-pointer ${
                   sourceTab === 'custom'
-                    ? 'bg-white dark:bg-[#111113] text-[#111113] dark:text-white border border-[#E5E5EA] dark:border-[#2C2C2E]'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#111113] text-slate-800 dark:text-white border border-slate-200/90 dark:border-[#2C2C2E]'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Foto personalizzata
@@ -263,8 +300,8 @@ export function ExerciseGuideModal({
                 onClick={() => setSourceTab('guide')}
                 className={`h-8 rounded-[7px] text-[11px] font-semibold transition-colors cursor-pointer ${
                   sourceTab === 'guide'
-                    ? 'bg-white dark:bg-[#111113] text-[#111113] dark:text-white border border-[#E5E5EA] dark:border-[#2C2C2E]'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#111113] text-slate-800 dark:text-white border border-slate-200/90 dark:border-[#2C2C2E]'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Inizio / Fine
@@ -275,7 +312,7 @@ export function ExerciseGuideModal({
           {/* Photo Showcase */}
           {showingCustom ? (
             <div className="flex flex-col items-center gap-2">
-              <div className="w-[240px] h-[240px] rounded-xl border border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7] dark:bg-[#18181B] overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-[240px] h-[240px] rounded-xl border border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#18181B] overflow-hidden flex items-center justify-center shrink-0">
                 <img
                   src={customImageUrl}
                   alt={guide.name}
@@ -284,7 +321,7 @@ export function ExerciseGuideModal({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Foto personalizzata operatore · {guide.patternLabel}
               </div>
             </div>
@@ -293,10 +330,10 @@ export function ExerciseGuideModal({
               {/* Phase View Selector */}
               {hasStartPhoto && hasEndPhoto && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                     {guide.patternLabel}
                   </span>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F5F5F7] dark:bg-[#18181B] border border-[#E5E5EA] dark:border-[#222225]">
+                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225]">
                     {(
                       [
                         { id: 'both', label: 'Affiancate' },
@@ -310,8 +347,8 @@ export function ExerciseGuideModal({
                         onClick={() => setPhaseView(opt.id)}
                         className={`h-6 px-2 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                           phaseView === opt.id
-                            ? 'bg-white dark:bg-[#111113] text-[#111113] dark:text-white'
-                            : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                            ? 'bg-white dark:bg-[#111113] text-slate-800 dark:text-white'
+                            : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {opt.label}
@@ -328,16 +365,16 @@ export function ExerciseGuideModal({
                     'start',
                     '1',
                     'Posizione iniziale',
-                    realPhotos.startUrl,
+                    resolvedStartUrl,
                     hasStartPhoto,
-                    () => setStartImgError(true),
+                    handleStartPhotoError,
                     false
                   )}
                   {renderPhaseCard(
                     'end',
                     '2',
                     'Posizione finale',
-                    realPhotos.endUrl,
+                    resolvedEndUrl,
                     hasEndPhoto,
                     () => setEndImgError(true),
                     false
@@ -348,9 +385,9 @@ export function ExerciseGuideModal({
                   'start',
                   '1',
                   'Posizione iniziale',
-                  realPhotos.startUrl,
+                  resolvedStartUrl,
                   hasStartPhoto,
-                  () => setStartImgError(true),
+                  handleStartPhotoError,
                   true
                 )
               ) : (
@@ -358,7 +395,7 @@ export function ExerciseGuideModal({
                   'end',
                   '2',
                   'Posizione finale',
-                  realPhotos.endUrl,
+                  resolvedEndUrl,
                   hasEndPhoto,
                   () => setEndImgError(true),
                   true
@@ -366,7 +403,7 @@ export function ExerciseGuideModal({
               )}
             </div>
           ) : (
-            <div className="rounded-xl border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+            <div className="rounded-xl border border-slate-200/90 dark:border-[#222225] overflow-hidden">
               <ExerciseFallbackTile
                 name={guide.name}
                 equipment={guide.equipment}
@@ -381,16 +418,16 @@ export function ExerciseGuideModal({
           )}
 
           {/* 3 Technical Execution Guidelines */}
-          <div className="rounded-xl border border-[#E5E5EA] dark:border-[#222225] divide-y divide-[#E5E5EA] dark:divide-[#222225] overflow-hidden">
+          <div className="rounded-xl border border-slate-200/90 dark:border-[#222225] divide-y divide-slate-200/80 dark:divide-[#222225] overflow-hidden">
             {cueItems.map((item, idx) => (
               <div key={item.label} className="px-3.5 py-2.5 space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-tight text-[#111113] dark:text-white">
-                  <span className="tabular-nums text-[#EA580C] dark:text-[#F97316]">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-tight text-slate-800 dark:text-white">
+                  <span className="tabular-nums text-orange-800 dark:text-[#F97316]">
                     0{idx + 1}.
                   </span>
                   <span>{item.label}</span>
                 </div>
-                <p className="text-[12px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+                <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                   {item.text}
                 </p>
               </div>
@@ -403,7 +440,7 @@ export function ExerciseGuideModal({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3 py-2 text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3 py-2 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                 >
                   {errorMsg}
                 </div>
@@ -423,7 +460,7 @@ export function ExerciseGuideModal({
                   type="button"
                   disabled={isProcessing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex-1 h-10 px-3.5 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex-1 h-10 px-3.5 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Camera strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -440,7 +477,7 @@ export function ExerciseGuideModal({
                     type="button"
                     disabled={isProcessing}
                     onClick={handleRemovePhoto}
-                    className="h-10 px-3.5 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-10 px-3.5 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-red-700 dark:text-[#EF4444] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
                     <span>Rimuovi foto</span>

@@ -90,12 +90,12 @@ export function ExerciseFallbackTile({
   if (size === 'sm') {
     const shortEq = equipment ? SHORT_EQUIPMENT[equipment] : null;
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center bg-[#F5F5F7] dark:bg-[#18181B] select-none px-0.5">
-        <span className="text-[12px] font-semibold tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF] tabular-nums">
+      <div className="h-full w-full flex flex-col items-center justify-center bg-[#F5F7FA] dark:bg-[#18181B] select-none px-0.5">
+        <span className="text-[12px] font-semibold tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF] tabular-nums">
           {monogram}
         </span>
         {shortEq && (
-          <span className="mt-0.5 text-[8px] font-medium tracking-wide leading-none text-[#6E6E73] dark:text-[#8E8E93]">
+          <span className="mt-0.5 text-[8px] font-medium tracking-wide leading-none text-slate-600 dark:text-[#8E8E93]">
             {shortEq}
           </span>
         )}
@@ -105,17 +105,17 @@ export function ExerciseFallbackTile({
 
   if (size === 'md') {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center bg-[#F5F5F7] dark:bg-[#18181B] select-none p-3 text-center">
-        <span className="text-[22px] font-semibold tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+      <div className="h-full w-full flex flex-col items-center justify-center bg-[#F5F7FA] dark:bg-[#18181B] select-none p-3 text-center">
+        <span className="text-[22px] font-semibold tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
           {monogram}
         </span>
         {equipment && (
-          <span className="mt-1.5 text-[11px] font-medium text-[#EA580C] dark:text-[#F97316]">
+          <span className="mt-1.5 text-[11px] font-medium text-orange-800 dark:text-[#F97316]">
             {equipment}
           </span>
         )}
         {caption && (
-          <span className="mt-1 text-[10px] text-[#6E6E73] dark:text-[#8E8E93] leading-snug">
+          <span className="mt-1 text-[10px] text-slate-600 dark:text-[#8E8E93] leading-snug">
             {caption}
           </span>
         )}
@@ -124,18 +124,18 @@ export function ExerciseFallbackTile({
   }
 
   return (
-    <div className="w-full py-8 px-4 flex flex-col items-center justify-center bg-[#F5F5F7] dark:bg-[#18181B] select-none text-center">
-      <div className="h-14 w-14 rounded-xl border border-[#E5E5EA] dark:border-[#2C2C2E] bg-white dark:bg-[#111113] flex items-center justify-center">
-        <span className="text-[20px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]">
+    <div className="w-full py-8 px-4 flex flex-col items-center justify-center bg-[#F5F7FA] dark:bg-[#18181B] select-none text-center">
+      <div className="h-14 w-14 rounded-xl border border-slate-200/90 dark:border-[#2C2C2E] bg-white dark:bg-[#111113] flex items-center justify-center">
+        <span className="text-[20px] font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF]">
           {monogram}
         </span>
       </div>
       {equipment && (
-        <div className="mt-2.5 text-[12px] font-medium text-[#EA580C] dark:text-[#F97316]">
+        <div className="mt-2.5 text-[12px] font-medium text-orange-800 dark:text-[#F97316]">
           {equipment}
         </div>
       )}
-      <p className="mt-1 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] max-w-[240px] leading-snug">
+      <p className="mt-1 text-[11px] text-slate-600 dark:text-[#8E8E93] max-w-[240px] leading-snug">
         {caption ?? 'Foto di esecuzione non disponibile per questa variante o modalità offline.'}
       </p>
     </div>

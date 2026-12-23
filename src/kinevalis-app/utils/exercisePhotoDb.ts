@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { EquipmentType, MuscleGroup } from '../types/training';
+import type { EquipmentType, MuscleGroup, TrainingCategory } from '../types/training';
+import { supportsExerciseVisualsAndGuides } from './exerciseVisuals';
 
+export const PUBLIC_EXERCISE_IMAGES_BASE = '/exercises/';
 export const FREE_EXERCISE_DB_JSON_URL =
   'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json';
 export const FREE_EXERCISE_DB_IMG_BASE =
@@ -24,9 +26,13 @@ interface PersistedPhotoCache {
 }
 
 export interface ExercisePhotoPair {
+  /** Public string path under /exercises/... (no static binary imports) */
+  publicStartUrl?: string | null;
   startUrl: string | null;
   endUrl: string | null;
   matchedEnglishName: string | null;
+  technicalStartUrl?: string | null;
+  technicalEndUrl?: string | null;
 }
 
 function normalizeLookupText(raw: string): string {
@@ -38,6 +44,32 @@ function normalizeLookupText(raw: string): string {
     .replace(/[^a-z0-9'\-\s°]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Builds a deterministic public string path under /exercises/<slug>.jpg for Forza & Potenza
+ * exercises without any static binary imports that could fail Vite builds when assets are absent.
+ */
+export function buildPublicExerciseImageSlug(exerciseName: string): string {
+  return exerciseName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’'`]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function resolvePublicExerciseImagePath(
+  exerciseName: string,
+  category?: TrainingCategory
+): string | null {
+  if (category && !supportsExerciseVisualsAndGuides(category)) {
+    return null;
+  }
+  const slug = buildPublicExerciseImageSlug(exerciseName);
+  if (!slug) return null;
+  return `${PUBLIC_EXERCISE_IMAGES_BASE}${slug}.jpg`;
 }
 
 /**
@@ -1034,10 +1066,27 @@ export function resolveMatchedEnglishName(
 export function resolveExerciseRealPhotosSync(
   exerciseName: string,
   muscleGroup?: MuscleGroup,
-  equipment?: EquipmentType
+  equipment?: EquipmentType,
+  category?: TrainingCategory
 ): ExercisePhotoPair {
+  if (category && !supportsExerciseVisualsAndGuides(category)) {
+    return {
+      publicStartUrl: null,
+      startUrl: null,
+      endUrl: null,
+      matchedEnglishName: null,
+    };
+  }
+
+  const publicStartUrl = resolvePublicExerciseImagePath(exerciseName, category);
+
   if (!memoryIndex) {
-    return { startUrl: null, endUrl: null, matchedEnglishName: null };
+    return {
+      publicStartUrl,
+      startUrl: null,
+      endUrl: null,
+      matchedEnglishName: null,
+    };
   }
 
   const matchedName = resolveMatchedEnglishName(
@@ -1047,35 +1096,49 @@ export function resolveExerciseRealPhotosSync(
     memoryIndex
   );
   if (!matchedName) {
-    return { startUrl: null, endUrl: null, matchedEnglishName: null };
+    return {
+      publicStartUrl,
+      startUrl: null,
+      endUrl: null,
+      matchedEnglishName: null,
+    };
   }
 
   const lookupKey = normalizeLookupText(matchedName);
   const entry = memoryIndex[lookupKey];
   if (!entry) {
-    return { startUrl: null, endUrl: null, matchedEnglishName: null };
+    return {
+      publicStartUrl,
+      startUrl: null,
+      endUrl: null,
+      matchedEnglishName: null,
+    };
   }
 
   const urls = expandEntryToUrls(entry);
   return {
+    publicStartUrl,
     ...urls,
     matchedEnglishName: matchedName,
   };
 }
 
 /**
- * React hook returning the real free-exercise-db Start (0.jpg) and End (1.jpg) photo URLs
- * for any exercise name. Triggers a single shared background fetch if the compact cache
- * is not yet present in localStorage.
+ * React hook returning the public /exercises/... string path and real free-exercise-db Start (0.jpg)
+ * and End (1.jpg) photo URLs for Forza and Potenza exercises.
+ * Returns null paths immediately for Circuit Training and Corsa.
  */
 export function useExerciseRealPhotos(
   exerciseName: string,
   muscleGroup?: MuscleGroup,
-  equipment?: EquipmentType
+  equipment?: EquipmentType,
+  category?: TrainingCategory
 ): ExercisePhotoPair & { isLoading: boolean } {
+  const isSupported = !category || supportsExerciseVisualsAndGuides(category);
   const [, setVersion] = useState(0);
 
   useEffect(() => {
+    if (!isSupported) return;
     const onUpdate = () => setVersion((v) => v + 1);
     listeners.add(onUpdate);
     if (!memoryIndex && !fetchFailed) {
@@ -1084,9 +1147,24 @@ export function useExerciseRealPhotos(
     return () => {
       listeners.delete(onUpdate);
     };
-  }, []);
+  }, [isSupported]);
 
-  const resolved = resolveExerciseRealPhotosSync(exerciseName, muscleGroup, equipment);
+  if (!isSupported) {
+    return {
+      publicStartUrl: null,
+      startUrl: null,
+      endUrl: null,
+      matchedEnglishName: null,
+      isLoading: false,
+    };
+  }
+
+  const resolved = resolveExerciseRealPhotosSync(
+    exerciseName,
+    muscleGroup,
+    equipment,
+    category
+  );
   const isLoading = !memoryIndex && !fetchFailed;
 
   return {

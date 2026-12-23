@@ -31,6 +31,7 @@ export type NutritionSubTab = 'diary' | 'guide' | 'targets' | 'wellness';
 
 interface NutritionModuleProps {
   role: AppRole;
+  isPersonalProfile?: boolean;
   theme: ThemeMode;
   client: ClientProfile;
   requestedSubTab?: { tab: NutritionSubTab; nonce: number } | null;
@@ -45,17 +46,33 @@ const OPERATOR_SUB_TABS: Array<SegmentedTabItem<NutritionSubTab>> = [
   { id: 'wellness', label: 'Wellness & Analisi', shortLabel: 'Wellness' },
 ];
 
+const PERSONAL_OPERATOR_SUB_TABS: Array<SegmentedTabItem<NutritionSubTab>> = [
+  { id: 'diary', label: 'Diario', shortLabel: 'Diario' },
+  { id: 'guide', label: 'Scheda guida', shortLabel: 'Guida' },
+  { id: 'targets', label: 'Fabbisogno & Target', shortLabel: 'Target' },
+  { id: 'wellness', label: 'Wellness & Analisi', shortLabel: 'Wellness' },
+];
+
 export function NutritionModule({
   role,
+  isPersonalProfile = false,
   theme,
   client,
   requestedSubTab,
   onUpdateClientNutrition,
 }: NutritionModuleProps) {
   const isClient = role === 'client';
-  const [subTab, setSubTab] = useState<NutritionSubTab>(() =>
-    isClient ? 'diary' : 'targets'
-  );
+  const allowDiary = isClient || isPersonalProfile;
+
+  const [subTab, setSubTab] = useState<NutritionSubTab>(() => {
+    if (isClient) return 'diary';
+    if (requestedSubTab) {
+      return requestedSubTab.tab === 'diary' && !allowDiary
+        ? 'targets'
+        : requestedSubTab.tab;
+    }
+    return 'targets';
+  });
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayIsoDate());
 
   useEffect(() => {
@@ -64,25 +81,29 @@ export function NutritionModule({
       return;
     }
     if (requestedSubTab) {
-      setSubTab(requestedSubTab.tab === 'diary' ? 'targets' : requestedSubTab.tab);
+      setSubTab(
+        requestedSubTab.tab === 'diary' && !allowDiary ? 'targets' : requestedSubTab.tab
+      );
       scrollToTopInstant();
       return;
     }
-    setSubTab((prev) => (prev === 'diary' ? 'targets' : prev));
-  }, [requestedSubTab, isClient]);
+    if (!allowDiary) {
+      setSubTab((prev) => (prev === 'diary' ? 'targets' : prev));
+    }
+  }, [requestedSubTab, isClient, allowDiary]);
 
   const handleSelectSubTab = (next: NutritionSubTab) => {
     if (isClient) {
       setSubTab('diary');
       return;
     }
-    setSubTab(next === 'diary' ? 'targets' : next);
+    setSubTab(next === 'diary' && !allowDiary ? 'targets' : next);
     scrollToTopInstant();
   };
 
   const activeSubTab: NutritionSubTab = isClient
     ? 'diary'
-    : subTab === 'diary'
+    : subTab === 'diary' && !allowDiary
     ? 'targets'
     : subTab;
 
@@ -235,10 +256,10 @@ export function NutritionModule({
 
   const safetyBadgeClasses =
     safetyEval.level === 'red'
-      ? 'text-[#DC2626] dark:text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/30'
+      ? 'text-red-700 dark:text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/30'
       : safetyEval.level === 'yellow'
-      ? 'text-[#B45309] dark:text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30'
-      : 'text-[#059669] dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30';
+      ? 'text-amber-800 dark:text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30'
+      : 'text-emerald-800 dark:text-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 border-[#059669]/30 dark:border-[#10B981]/30';
 
   return (
     <div className="space-y-4">
@@ -246,11 +267,11 @@ export function NutritionModule({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 dark:text-white">
               {isClient ? 'Diario alimentare' : 'Nutrizione'}
             </h1>
             {!needsClientEnergyGate && (
-              <span className="text-[11px] sm:text-xs font-medium tabular-nums text-[#059669] dark:text-[#10B981]">
+              <span className="text-[11px] sm:text-xs font-medium tabular-nums text-emerald-800 dark:text-[#10B981]">
                 Target {tCfg.targetKcal.toLocaleString('it-IT')} kcal
               </span>
             )}
@@ -271,7 +292,7 @@ export function NutritionModule({
 
         {!isClient && (
           <SegmentedControl
-            items={OPERATOR_SUB_TABS}
+            items={isPersonalProfile ? PERSONAL_OPERATOR_SUB_TABS : OPERATOR_SUB_TABS}
             value={activeSubTab}
             onChange={handleSelectSubTab}
             accent="emerald"
@@ -281,7 +302,7 @@ export function NutritionModule({
       </div>
 
       {/* Active Sub-Tab View */}
-      {isClient &&
+      {allowDiary &&
         activeSubTab === 'diary' &&
         (needsClientEnergyGate ? (
           <ClientEnergyExpenditureSection
@@ -295,7 +316,7 @@ export function NutritionModule({
         ) : (
           <div className="space-y-4">
             <NutritionDiarySubTab
-              role={role}
+              role="client"
               client={client}
               selectedDate={selectedDate}
               onChangeDate={setSelectedDate}
@@ -307,7 +328,7 @@ export function NutritionModule({
               clientId={client.id}
               lafLevel={client.nutrition.targetConfig.lafLevel}
               activities={client.nutrition.targetConfig.factorialActivities}
-              isCompleted={true}
+              isCompleted={client.nutrition.energyExpenditureCompleted === true}
               onSave={handleSaveClientEnergyExpenditure}
             />
           </div>

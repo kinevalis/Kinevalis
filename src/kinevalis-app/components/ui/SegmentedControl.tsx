@@ -18,17 +18,17 @@ interface SegmentedControlProps<T extends string> {
 }
 
 const ACTIVE_TEXT_BY_ACCENT: Record<SectionAccent, string> = {
-  neutral: 'text-[#111113] dark:text-white',
-  blue: 'text-[#2563EB] dark:text-[#3B82F6]',
-  orange: 'text-[#EA580C] dark:text-[#F97316]',
-  emerald: 'text-[#059669] dark:text-[#10B981]',
+  neutral: 'text-slate-800 dark:text-white',
+  blue: 'text-blue-700 dark:text-[#3B82F6]',
+  orange: 'text-orange-700 dark:text-[#F97316]',
+  emerald: 'text-emerald-700 dark:text-[#10B981]',
 };
 
 const INDICATOR_BG_BY_ACCENT: Record<SectionAccent, string> = {
-  neutral: 'bg-[#111113] dark:bg-white',
-  blue: 'bg-[#2563EB] dark:bg-[#3B82F6]',
-  orange: 'bg-[#EA580C] dark:bg-[#F97316]',
-  emerald: 'bg-[#059669] dark:bg-[#10B981]',
+  neutral: 'bg-slate-800 dark:bg-white',
+  blue: 'bg-blue-600 dark:bg-[#3B82F6]',
+  orange: 'bg-orange-600 dark:bg-[#F97316]',
+  emerald: 'bg-emerald-600 dark:bg-[#10B981]',
 };
 
 const GRID_COLS_CLASS: Record<number, string> = {
@@ -56,7 +56,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`grid ${colsClass} gap-1 p-1 rounded-xl bg-[#E5E5EA]/70 dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225]`}
+      className={`grid ${colsClass} gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225]`}
     >
       {items.map((item) => {
         const active = value === item.id;
@@ -67,10 +67,10 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`min-h-[40px] px-2 rounded-[9px] text-xs sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap truncate cursor-pointer ${
+            className={`min-h-[40px] px-2 rounded-[9px] text-xs sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap truncate cursor-pointer ${
               active
-                ? `bg-white dark:bg-[#1C1C1E] ${activeTextClass} font-semibold`
-                : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                ? `bg-white dark:bg-[#1C1C1E] shadow-sm dark:shadow-none ${activeTextClass} font-semibold`
+                : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
             }`}
           >
             {item.shortLabel ? (

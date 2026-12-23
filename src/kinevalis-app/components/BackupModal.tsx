@@ -96,17 +96,17 @@ export function BackupModal({
       aria-modal="true"
       aria-labelledby="backup-modal-title"
     >
-      <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#111113] border-t sm:border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+      <div className="w-full sm:max-w-md rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#111113] border-t sm:border border-slate-200/90 dark:border-[#222225] overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] flex items-start justify-between gap-3">
-          <div>
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <h2
               id="backup-modal-title"
-              className="text-[16px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]"
+              className="text-lg font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF] leading-snug break-words"
             >
               Backup Dati (JSON)
             </h2>
-            <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-1">
               Esporta o ripristina profili, rilevazioni, schede e allenamenti.
             </p>
           </div>
@@ -114,24 +114,24 @@ export function BackupModal({
             type="button"
             onClick={onClose}
             aria-label="Chiudi pannello backup"
-            className="h-8 w-8 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer"
+            className="h-8 w-8 -mr-1 -mt-0.5 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
           {/* Feedback */}
           {(statusMessage || errorMessage) && (
-            <div className="px-5 py-3">
+            <div className="px-4 sm:px-5 py-3">
               {statusMessage && (
-                <div className="text-[12px] font-medium text-[#10B981] flex items-center gap-2">
+                <div className="text-xs font-medium text-emerald-700 dark:text-[#10B981] flex items-center gap-2 leading-relaxed">
                   <Check className="w-4 h-4 shrink-0" strokeWidth={2} />
                   <span>{statusMessage}</span>
                 </div>
               )}
               {errorMessage && (
-                <div className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]">
+                <div className="text-xs font-medium text-red-700 dark:text-[#EF4444] leading-relaxed">
                   {errorMessage}
                 </div>
               )}
@@ -139,10 +139,10 @@ export function BackupModal({
           )}
 
           {/* Export Section */}
-          <div className="p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <div className="p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-xs text-slate-600 dark:text-[#8E8E93]">
               <span>Archivio locale</span>
-              <span className="tabular-nums font-medium text-[#111113] dark:text-[#FFFFFF] text-right">
+              <span className="tabular-nums font-medium text-slate-800 dark:text-[#FFFFFF] sm:text-right">
                 {appState.clients.length}{' '}
                 {appState.clients.length === 1 ? 'cliente' : 'clienti'} · {totalMeasurements}{' '}
                 {totalMeasurements === 1 ? 'misura' : 'misure'} ·{' '}
@@ -152,7 +152,7 @@ export function BackupModal({
             <button
               type="button"
               onClick={handleExport}
-              className="w-full h-10 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] font-semibold text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full h-10 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] font-semibold text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" strokeWidth={1.75} />
               <span>Esporta Backup JSON</span>
@@ -161,7 +161,7 @@ export function BackupModal({
 
           {/* Import Section */}
           <div className="p-5 space-y-3">
-            <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Ripristina da un file esportato in precedenza
             </div>
 
@@ -176,17 +176,17 @@ export function BackupModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full h-10 rounded-[10px] bg-[#F2F2F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-[#111113] dark:text-[#FFFFFF] font-medium text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full h-10 rounded-[10px] bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-slate-800 dark:text-[#FFFFFF] font-medium text-[13px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Upload className="w-4 h-4" strokeWidth={1.75} />
               <span>Seleziona file JSON</span>
             </button>
 
             {pendingImport && (
-              <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5">
+                <div className="text-[12px] text-slate-600 dark:text-[#8E8E93]">
                   File pronto:{' '}
-                  <strong className="text-[#111113] dark:text-[#FFFFFF]">
+                  <strong className="text-slate-800 dark:text-[#FFFFFF]">
                     {pendingImport.filename}
                   </strong>{' '}
                   (
@@ -203,7 +203,7 @@ export function BackupModal({
                   <button
                     type="button"
                     onClick={applyMerge}
-                    className="h-9 rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-[#FFFFFF] hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] text-[12px] font-semibold transition-colors cursor-pointer"
+                    className="h-9 rounded-[8px] border border-slate-200/90 dark:border-[#222225] text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] text-[12px] font-semibold transition-colors cursor-pointer"
                   >
                     Unisci ai dati
                   </button>

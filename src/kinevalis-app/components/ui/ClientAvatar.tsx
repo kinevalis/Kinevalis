@@ -22,7 +22,12 @@ import {
   verifyClientPin,
 } from '../../utils/authCodes';
 import { compressAvatarImage } from '../../utils/avatarImage';
-import { getClientFullName, getClientInitials } from '../../utils/storage';
+import {
+  getClientFullName,
+  getClientInitials,
+  MIN_PRIVATE_PASSWORD_LENGTH,
+} from '../../utils/storage';
+import { PrivatePasswordField } from './PrivatePasswordField';
 
 export type ClientAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -59,12 +64,12 @@ export function ClientAvatar({
   const showPhoto = Boolean(client.avatarUrl) && !hasImageError;
 
   const fallbackPalette = selected
-    ? 'bg-[#111113] text-white border-[#111113] dark:bg-white dark:text-[#000000] dark:border-white'
-    : 'bg-[#F5F5F7] text-[#111113] border-[#E5E5EA] dark:bg-[#1C1C1E] dark:text-white dark:border-[#2C2C2E]';
+    ? 'bg-slate-800 text-white border-slate-800 dark:bg-white dark:text-[#000000] dark:border-white'
+    : 'bg-[#F5F7FA] text-slate-800 border-slate-200/90 dark:bg-[#1C1C1E] dark:text-white dark:border-[#2C2C2E]';
 
   const photoBorder = selected
-    ? 'border-[#111113] dark:border-white'
-    : 'border-[#E5E5EA] dark:border-[#2C2C2E]';
+    ? 'border-slate-800 dark:border-white'
+    : 'border-slate-200/90 dark:border-[#2C2C2E]';
 
   return (
     <span className={`relative inline-flex shrink-0 ${className}`}>
@@ -72,7 +77,7 @@ export function ClientAvatar({
         aria-hidden="true"
         className={`rounded-full overflow-hidden border inline-flex items-center justify-center font-bold tracking-tight leading-none select-none shrink-0 ${
           SIZE_CLASSES[size]
-        } ${showPhoto ? `bg-[#F5F5F7] dark:bg-[#1C1C1E] ${photoBorder}` : fallbackPalette}`}
+        } ${showPhoto ? `bg-[#F5F7FA] dark:bg-[#1C1C1E] ${photoBorder}` : fallbackPalette}`}
       >
         {showPhoto ? (
           <img
@@ -89,7 +94,7 @@ export function ClientAvatar({
       {showCameraBadge && (
         <span
           aria-hidden="true"
-          className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#2C2C2E] flex items-center justify-center text-[#111113] dark:text-white"
+          className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] flex items-center justify-center text-slate-800 dark:text-white"
         >
           <Camera strokeWidth={2.2} className="w-2 h-2" />
         </span>
@@ -108,6 +113,7 @@ interface ClientAvatarModalProps {
   onClose: () => void;
   onUpdateAvatar: (nextAvatarUrl: string | undefined) => void;
   onUpdateClientPin: (newPin: string | null) => Promise<void>;
+  onUpdateClientPassword: (newPassword: string) => Promise<void>;
   onLinkOperatorByCode?: (operatorCode: string) => Promise<LinkOperatorResult>;
 }
 
@@ -119,6 +125,7 @@ export function ClientAvatarModal({
   onClose,
   onUpdateAvatar,
   onUpdateClientPin,
+  onUpdateClientPassword,
   onLinkOperatorByCode,
 }: ClientAvatarModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -134,6 +141,14 @@ export function ClientAvatarModal({
   const [pinError, setPinError] = useState<string | null>(null);
   const [pinSuccess, setPinSuccess] = useState<string | null>(null);
   const [pinSaving, setPinSaving] = useState(false);
+
+  // Private password management state
+  const [privatePasswordInput, setPrivatePasswordInput] = useState(
+    client.privatePassword ?? ''
+  );
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
   // Optional Operator link via KVO-XXXXXX
   const [opCodeInput, setOpCodeInput] = useState('');
@@ -174,14 +189,25 @@ export function ClientAvatarModal({
       setIsProcessing(false);
       resetPinForm();
       setPinSuccess(null);
+      setPasswordError(null);
+      setPasswordSuccess(null);
+      setPasswordSaving(false);
       setOpCodeInput('');
       setOpLinkError(null);
       setOpLinkSuccess(null);
       return;
     }
 
+    setPrivatePasswordInput(client.privatePassword ?? '');
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isProcessing && !pinSaving && !opLinking) {
+      if (
+        e.key === 'Escape' &&
+        !isProcessing &&
+        !pinSaving &&
+        !passwordSaving &&
+        !opLinking
+      ) {
         onClose();
       }
     };
@@ -193,7 +219,15 @@ export function ClientAvatarModal({
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, isProcessing, pinSaving, opLinking, onClose]);
+  }, [
+    open,
+    isProcessing,
+    pinSaving,
+    passwordSaving,
+    opLinking,
+    client.privatePassword,
+    onClose,
+  ]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -326,6 +360,28 @@ export function ClientAvatarModal({
     }
   };
 
+  const handlePrivatePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordSaving) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    const clean = privatePasswordInput.trim();
+    if (clean.length < MIN_PRIVATE_PASSWORD_LENGTH) {
+      setPasswordError('Inserisci una password privata di almeno 4 caratteri.');
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      await onUpdateClientPassword(clean);
+      setPrivatePasswordInput(clean);
+      setPasswordSuccess('Password privata salvata correttamente.');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
@@ -333,16 +389,22 @@ export function ClientAvatarModal({
       aria-modal="true"
       aria-labelledby="client-avatar-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !isProcessing && !pinSaving && !opLinking) {
+        if (
+          e.target === e.currentTarget &&
+          !isProcessing &&
+          !pinSaving &&
+          !passwordSaving &&
+          !opLinking
+        ) {
           onClose();
         }
       }}
     >
-      <div className="w-full max-w-[380px] max-h-[88vh] flex flex-col rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2 shrink-0">
+      <div className="w-full max-w-[380px] max-h-[88vh] flex flex-col rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2 shrink-0">
           <h2
             id="client-avatar-modal-title"
-            className="text-[14px] font-semibold tracking-tight text-[#111113] dark:text-white"
+            className="text-[14px] font-semibold tracking-tight text-slate-800 dark:text-white"
           >
             Il mio profilo
           </h2>
@@ -351,7 +413,7 @@ export function ClientAvatarModal({
             disabled={isProcessing || pinSaving || opLinking}
             onClick={onClose}
             aria-label="Chiudi finestra profilo"
-            className="h-8 w-8 -mr-1.5 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+            className="h-8 w-8 -mr-1.5 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -362,15 +424,15 @@ export function ClientAvatarModal({
           <div className="flex flex-col items-center text-center gap-3">
             <ClientAvatar client={client} size="xl" />
             <div className="space-y-1.5">
-              <div className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white">
+              <div className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
                 {fullName}
               </div>
               {client.inviteCode && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E]">
-                  <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E]">
+                  <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                     Codice
                   </span>
-                  <span className="text-[13px] font-semibold tracking-wider tabular-nums text-[#2563EB] dark:text-[#3B82F6] select-all">
+                  <span className="text-[13px] font-semibold tracking-wider tabular-nums text-blue-700 dark:text-[#3B82F6] select-all">
                     {client.inviteCode}
                   </span>
                   <button
@@ -378,10 +440,10 @@ export function ClientAvatarModal({
                     onClick={() => void handleCopyCode()}
                     aria-label="Copia il tuo Codice Cliente"
                     title="Copia codice"
-                    className="text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer"
+                    className="text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     {copiedCode ? (
-                      <Check strokeWidth={2} className="w-3.5 h-3.5 text-[#10B981]" />
+                      <Check strokeWidth={2} className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981]" />
                     ) : (
                       <Copy strokeWidth={1.75} className="w-3.5 h-3.5" />
                     )}
@@ -393,7 +455,7 @@ export function ClientAvatarModal({
             {errorMessage && (
               <div
                 role="alert"
-                className="w-full rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3 py-2 text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444] text-left"
+                className="w-full rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3 py-2 text-[12px] font-medium text-red-700 dark:text-[#EF4444] text-left"
               >
                 {errorMessage}
               </div>
@@ -413,7 +475,7 @@ export function ClientAvatarModal({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex-1 h-9 px-3 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 h-9 px-3 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Upload strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>
@@ -432,7 +494,7 @@ export function ClientAvatarModal({
                   onClick={handleRemovePhoto}
                   aria-label="Rimuovi foto profilo"
                   title="Rimuovi foto"
-                  className="h-9 px-3 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444] inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-red-700 dark:text-[#EF4444] inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                   <span>Rimuovi</span>
@@ -441,23 +503,77 @@ export function ClientAvatarModal({
             </div>
           </div>
 
+          {/* Client Private Password (for Name + Password recovery) */}
+          <form
+            onSubmit={handlePrivatePasswordSubmit}
+            noValidate
+            className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5"
+          >
+            <PrivatePasswordField
+              id="avatar-private-password"
+              label="Password privata"
+              value={privatePasswordInput}
+              onChange={(val) => {
+                setPrivatePasswordInput(val);
+                setPasswordError(null);
+                setPasswordSuccess(null);
+              }}
+              placeholder="Almeno 4 caratteri"
+              statusBadge={client.privatePassword ? 'set' : 'unset'}
+              helperText="Serve insieme a Nome e cognome per recuperare il tuo codice KVC in caso di smarrimento."
+              accent="blue"
+              disabled={passwordSaving}
+              hasError={Boolean(passwordError)}
+            />
+
+            {passwordError && (
+              <p
+                role="alert"
+                className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
+              >
+                {passwordError}
+              </p>
+            )}
+
+            {passwordSuccess && (
+              <p
+                role="status"
+                className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
+              >
+                {passwordSuccess}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={passwordSaving}
+              className="w-full h-9 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {passwordSaving
+                ? 'Salvataggio...'
+                : client.privatePassword
+                ? 'Aggiorna password privata'
+                : 'Imposta password privata'}
+            </button>
+          </form>
+
           {/* Client Privacy PIN Controls (Enable / Change / Disable) */}
-          <div className="pt-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-3">
+          <div className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Lock
                   strokeWidth={1.75}
-                  className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93]"
+                  className="w-4 h-4 text-slate-600 dark:text-[#8E8E93]"
                 />
-                <span className="text-[13px] font-semibold text-[#111113] dark:text-white">
+                <span className="text-[13px] font-semibold text-slate-800 dark:text-white">
                   PIN privacy (4 cifre)
                 </span>
               </div>
               <span
                 className={`text-[11px] font-semibold ${
                   hasActivePin
-                    ? 'text-[#059669] dark:text-[#10B981]'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    ? 'text-emerald-800 dark:text-[#10B981]'
+                    : 'text-slate-600 dark:text-[#8E8E93]'
                 }`}
               >
                 {hasActivePin ? 'Attivo' : 'Disattivato'}
@@ -467,7 +583,7 @@ export function ClientAvatarModal({
             {pinSuccess && (
               <p
                 role="status"
-                className="text-[12px] font-medium text-[#059669] dark:text-[#10B981]"
+                className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
               >
                 {pinSuccess}
               </p>
@@ -483,7 +599,7 @@ export function ClientAvatarModal({
                       setPinError(null);
                       setPinMode('change');
                     }}
-                    className="h-9 px-3 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#111113] dark:text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <KeyRound strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>Cambia PIN</span>
@@ -496,7 +612,7 @@ export function ClientAvatarModal({
                       setPinError(null);
                       setPinMode('disable');
                     }}
-                    className="h-9 px-3 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-red-700 dark:text-[#EF4444] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <ShieldOff strokeWidth={1.75} className="w-3.5 h-3.5" />
                     <span>Disattiva PIN</span>
@@ -510,7 +626,7 @@ export function ClientAvatarModal({
                     setPinError(null);
                     setPinMode('enable');
                   }}
-                  className="w-full h-9 px-3 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-semibold text-[#2563EB] dark:text-[#3B82F6] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full h-9 px-3 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-semibold text-blue-700 dark:text-[#3B82F6] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Lock strokeWidth={1.75} className="w-3.5 h-3.5" />
                   <span>Attiva PIN a 4 cifre</span>
@@ -522,7 +638,7 @@ export function ClientAvatarModal({
                   <div>
                     <label
                       htmlFor="avatar-current-pin"
-                      className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                      className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                     >
                       PIN attuale (4 cifre)
                     </label>
@@ -539,7 +655,7 @@ export function ClientAvatarModal({
                         setPinError(null);
                       }}
                       placeholder="••••"
-                      className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-center text-base font-semibold tracking-[0.5em] tabular-nums text-[#111113] dark:text-white focus:outline-none transition-colors"
+                      className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-center text-base font-semibold tracking-[0.5em] tabular-nums text-slate-800 dark:text-white focus:outline-none transition-colors"
                     />
                   </div>
                 )}
@@ -549,7 +665,7 @@ export function ClientAvatarModal({
                     <div>
                       <label
                         htmlFor="avatar-new-pin"
-                        className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                        className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                       >
                         Nuovo PIN
                       </label>
@@ -566,13 +682,13 @@ export function ClientAvatarModal({
                           setPinError(null);
                         }}
                         placeholder="••••"
-                        className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-center text-base font-semibold tracking-[0.5em] tabular-nums text-[#111113] dark:text-white focus:outline-none transition-colors"
+                        className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-center text-base font-semibold tracking-[0.5em] tabular-nums text-slate-800 dark:text-white focus:outline-none transition-colors"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="avatar-confirm-pin"
-                        className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                        className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                       >
                         Conferma PIN
                       </label>
@@ -588,7 +704,7 @@ export function ClientAvatarModal({
                           setPinError(null);
                         }}
                         placeholder="••••"
-                        className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-center text-base font-semibold tracking-[0.5em] tabular-nums text-[#111113] dark:text-white focus:outline-none transition-colors"
+                        className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-center text-base font-semibold tracking-[0.5em] tabular-nums text-slate-800 dark:text-white focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -597,7 +713,7 @@ export function ClientAvatarModal({
                 {pinError && (
                   <p
                     role="alert"
-                    className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                    className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                   >
                     {pinError}
                   </p>
@@ -608,7 +724,7 @@ export function ClientAvatarModal({
                     type="button"
                     disabled={pinSaving}
                     onClick={resetPinForm}
-                    className="h-9 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#111113] dark:text-white cursor-pointer"
+                    className="h-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white cursor-pointer"
                   >
                     Annulla
                   </button>
@@ -637,15 +753,15 @@ export function ClientAvatarModal({
             <form
               onSubmit={handleLinkOperatorSubmit}
               noValidate
-              className="pt-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2"
+              className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2"
             >
               <label
                 htmlFor="avatar-link-operator"
-                className="block text-[12px] font-semibold text-[#111113] dark:text-white"
+                className="block text-[12px] font-semibold text-slate-800 dark:text-white"
               >
                 Collega a un Operatore
               </label>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 Inserisci il codice <span className="tabular-nums font-medium">KVO-XXXXXX</span> del tuo professionista per sincronizzare le schede.
               </p>
               <div className="flex items-center gap-2">
@@ -663,7 +779,7 @@ export function ClientAvatarModal({
                     setOpLinkSuccess(null);
                   }}
                   placeholder="KVO-8X49M2"
-                  className="flex-1 min-w-0 h-9 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-[13px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                  className="flex-1 min-w-0 h-9 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-[13px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                 />
                 <button
                   type="submit"
@@ -677,7 +793,7 @@ export function ClientAvatarModal({
               {opLinkError && (
                 <p
                   role="alert"
-                  className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                  className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
                 >
                   {opLinkError}
                 </p>
@@ -685,7 +801,7 @@ export function ClientAvatarModal({
               {opLinkSuccess && (
                 <p
                   role="status"
-                  className="text-[12px] font-medium text-[#059669] dark:text-[#10B981]"
+                  className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
                 >
                   {opLinkSuccess}
                 </p>

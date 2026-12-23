@@ -6,6 +6,7 @@ import {
   Dumbbell,
   Home,
   LogOut,
+  MessageCircle,
   Moon,
   Ruler,
   Sun,
@@ -24,12 +25,23 @@ import type {
   ExerciseCatalogItem,
   ExerciseImageMap,
   RestTimerAlertMode,
+  WorkoutRoutine,
 } from '../types/training';
-import type { ParsedBackupResult } from '../utils/storage';
-import { deduplicateExerciseCatalog } from '../utils/training';
+import {
+  getClientFullName,
+  getOperatorFullName,
+  isOperatorPersonalClient,
+  type ParsedBackupResult,
+} from '../utils/storage';
+import {
+  buildActiveSessionFromRoutine,
+  deduplicateExerciseCatalog,
+} from '../utils/training';
 import { scrollToTopInstant } from '../utils/scroll';
+import { chatService } from '../services/chatService';
 import { ClientSelectorBar } from './ClientSelectorBar';
 import { ClientProfilePanel } from './ClientProfilePanel';
+import { ChatScreen } from './ChatScreen';
 import { KinevalisWordmark } from './ui/KinevalisLogo';
 import { SyncStatusDot } from './ui/SyncStatusDot';
 import { OnboardingScreen, type OnboardingSubmission } from './OnboardingScreen';
@@ -65,11 +77,13 @@ interface OperatorShellProps {
   onToggleTheme: () => void;
   onChangeRestAlertMode: (mode: RestTimerAlertMode) => void;
   onLinkClientByCode: (clientCode: string) => Promise<LinkClientByCodeResult>;
+  onUpdateOperatorPassword: (newPassword: string) => Promise<void>;
   onSelectClient: (clientId: string) => void;
   onCompleteOnboarding: (payload: OnboardingSubmission) => Promise<void> | void;
   onSaveProfileInfo: (payload: {
     firstName: string;
     lastName: string;
+    privatePassword?: string;
     birthDate?: string;
     defaults: ProfileDefaults;
   }) => void;
@@ -100,25 +114,25 @@ const OPERATOR_NAV_ITEMS: Array<{
     key: 'home',
     label: 'Home',
     icon: Home,
-    activeClass: 'text-[#111113] dark:text-white',
+    activeClass: 'text-slate-800 dark:text-white',
   },
   {
     key: 'anthropometry',
     label: 'Valutazione',
     icon: Ruler,
-    activeClass: 'text-[#2563EB] dark:text-[#3B82F6]',
+    activeClass: 'text-blue-700 dark:text-[#3B82F6]',
   },
   {
     key: 'training',
     label: 'Allenamento',
     icon: Dumbbell,
-    activeClass: 'text-[#EA580C] dark:text-[#F97316]',
+    activeClass: 'text-orange-800 dark:text-[#F97316]',
   },
   {
     key: 'nutrition',
     label: 'Nutrizione',
     icon: Apple,
-    activeClass: 'text-[#059669] dark:text-[#10B981]',
+    activeClass: 'text-emerald-800 dark:text-[#10B981]',
   },
 ];
 
@@ -135,6 +149,7 @@ export function OperatorShell({
   onToggleTheme,
   onChangeRestAlertMode,
   onLinkClientByCode,
+  onUpdateOperatorPassword,
   onSelectClient,
   onCompleteOnboarding,
   onSaveProfileInfo,
@@ -170,8 +185,27 @@ export function OperatorShell({
   const [backupOpen, setBackupOpen] = useState(false);
   const [operatorProfileOpen, setOperatorProfileOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unreadByClientId, setUnreadByClientId] = useState<Record<string, number>>({});
 
   const showOnboarding = activeClient === null || isCreatingClient;
+  const isPersonalProfile = activeClient
+    ? isOperatorPersonalClient(activeClient, operator)
+    : false;
+  const activeClientUnreadCount =
+    activeClient && !isPersonalProfile ? unreadByClientId[activeClient.id] ?? 0 : 0;
+
+  // Real-time unread count map across all clients linked to this Operator
+  useEffect(() => {
+    return chatService.subscribeOperatorUnreadMap(operator.id, setUnreadByClientId);
+  }, [operator.id]);
+
+  // Close chat drawer if switching to Personal Profile or onboarding
+  useEffect(() => {
+    if (isPersonalProfile || showOnboarding) {
+      setChatOpen(false);
+    }
+  }, [isPersonalProfile, showOnboarding]);
 
   const activeClientForTraining = useMemo<ClientProfile | null>(() => {
     if (!activeClient) return null;
@@ -219,6 +253,16 @@ export function OperatorShell({
     scrollToTopInstant();
   };
 
+  const handleStartRoutineFromHome = (routine: WorkoutRoutine) => {
+    if (!isPersonalProfile) return;
+    const live = buildActiveSessionFromRoutine(routine);
+    onUpdateActiveClient((prev) => ({
+      ...prev,
+      activeWorkout: live,
+    }));
+    navigateToTrainingSubTab('live');
+  };
+
   const handleCompleteOnboardingLocal = async (payload: OnboardingSubmission) => {
     await onCompleteOnboarding(payload);
     setIsCreatingClient(false);
@@ -230,6 +274,9 @@ export function OperatorShell({
   const handleSelectClientLocal = (clientId: string) => {
     if (clientId === appState.activeClientId) return;
     setEditingRecord(null);
+    setIsProfileOpen(false);
+    setChatOpen(false);
+    setActiveTab('home');
     onSelectClient(clientId);
     scrollToTopInstant();
   };
@@ -238,6 +285,8 @@ export function OperatorShell({
     if (appState.activeClientId === clientId) {
       setEditingRecord(null);
       setIsProfileOpen(false);
+      setChatOpen(false);
+      setActiveTab('home');
     }
     onDeleteClient(clientId);
   };
@@ -263,6 +312,8 @@ export function OperatorShell({
     setEditingRecord(null);
     setIsCreatingClient(false);
     setIsProfileOpen(false);
+    setChatOpen(false);
+    setActiveTab('home');
     onImportReplace(parsed);
   };
 
@@ -274,11 +325,11 @@ export function OperatorShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
       {/* Compact Sticky Operator Header */}
-      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-[#E5E5EA] dark:border-[#222225] transition-colors">
-        <div className="w-full max-w-[1600px] mx-auto h-full px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2 sm:gap-3 overflow-hidden">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors">
+        <div className="w-full max-w-[1600px] mx-auto h-full px-2.5 sm:px-6 lg:px-10 flex items-center justify-between gap-1.5 sm:gap-3 overflow-hidden">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -289,15 +340,15 @@ export function OperatorShell({
                 }
               }}
               aria-label="Kinevalis — Torna alla Home"
-              className="inline-flex items-center py-1 rounded-md text-[#111113] dark:text-[#FFFFFF] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111113]/25 dark:focus-visible:ring-white/30"
+              className="inline-flex items-center py-1 rounded-md text-slate-800 dark:text-[#FFFFFF] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
             >
-              <KinevalisWordmark />
+              <KinevalisWordmark compactOnNarrow />
             </button>
 
             {!showOnboarding && activeClient && (
               <>
                 <span
-                  className="h-4 w-px bg-[#E5E5EA] dark:bg-[#222225] shrink-0"
+                  className="h-4 w-px bg-slate-200 dark:bg-[#222225] shrink-0"
                   aria-hidden="true"
                 />
                 <ClientSelectorBar
@@ -305,10 +356,12 @@ export function OperatorShell({
                   activeClient={activeClient}
                   operator={operator}
                   isProfileOpen={isProfileOpen}
+                  unreadByClientId={unreadByClientId}
                   onSelectClient={handleSelectClientLocal}
                   onOpenProfile={() => setIsProfileOpen((prev) => !prev)}
                   onStartNewClientOnboarding={() => {
                     setIsProfileOpen(false);
+                    setChatOpen(false);
                     setIsCreatingClient(true);
                     scrollToTopInstant();
                   }}
@@ -319,17 +372,44 @@ export function OperatorShell({
             )}
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 bg-transparent">
             <SyncStatusDot status={syncStatus} />
+
+            {!showOnboarding && activeClient && !isPersonalProfile && (
+              <button
+                type="button"
+                onClick={() => setChatOpen(true)}
+                aria-label={
+                  activeClientUnreadCount > 0
+                    ? `Apri chat con ${getClientFullName(activeClient)} (${activeClientUnreadCount} non letti)`
+                    : `Apri chat con ${getClientFullName(activeClient)}`
+                }
+                title={`Chat con ${getClientFullName(activeClient)}`}
+                className="relative p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <MessageCircle
+                  strokeWidth={1.75}
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
+                />
+                {activeClientUnreadCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -right-0.5 sm:top-0.5 sm:right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DC2626] dark:bg-[#EF4444] text-white text-[9px] font-bold leading-none tabular-nums flex items-center justify-center ring-[1.5px] ring-white dark:ring-[#000000]"
+                  >
+                    {activeClientUnreadCount > 99 ? '99+' : activeClientUnreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => setOperatorProfileOpen(true)}
               aria-label={`Profilo Operatore (${operator.operatorCode})`}
               title={`Profilo Operatore · ${operator.operatorCode}`}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <Briefcase strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              <Briefcase strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
 
             <button
@@ -337,9 +417,9 @@ export function OperatorShell({
               onClick={() => setBackupOpen(true)}
               aria-label="Apri Backup JSON"
               title="Backup JSON"
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <Database strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              <Database strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
 
             <button
@@ -349,12 +429,12 @@ export function OperatorShell({
                 theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'
               }
               title={theme === 'dark' ? 'Tema Chiaro' : 'Tema Scuro'}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               {theme === 'dark' ? (
-                <Sun strokeWidth={1.75} className="w-[18px] h-[18px]" />
+                <Sun strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               ) : (
-                <Moon strokeWidth={1.75} className="w-[18px] h-[18px]" />
+                <Moon strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               )}
             </button>
 
@@ -363,9 +443,9 @@ export function OperatorShell({
               onClick={() => setLogoutConfirmOpen(true)}
               aria-label="Esci e torna alla schermata di accesso"
               title="Esci"
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <LogOut strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              <LogOut strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
           </div>
         </div>
@@ -392,7 +472,8 @@ export function OperatorShell({
               {isProfileOpen ? (
                 <ClientProfilePanel
                   client={activeClient}
-                  canDeleteClient={appState.clients.length > 1}
+                  isPersonalProfile={isPersonalProfile}
+                  canDeleteClient={!isPersonalProfile && appState.clients.length > 1}
                   onClose={() => setIsProfileOpen(false)}
                   onSaveProfileInfo={onSaveProfileInfo}
                   onSaveFitCheckUpdate={onSaveFitCheckUpdate}
@@ -404,9 +485,10 @@ export function OperatorShell({
                   {activeTab === 'home' && (
                     <HomeDashboardTab
                       role="operator"
+                      isPersonalProfile={isPersonalProfile}
                       client={activeClient}
                       todayIso={todayIso}
-                      onStartRoutine={() => {}}
+                      onStartRoutine={handleStartRoutineFromHome}
                       onStartFreeWorkout={() => {}}
                       onResumeLiveWorkout={() => navigateToTrainingSubTab('live')}
                       onGoToRoutines={() => navigateToTrainingSubTab('routines')}
@@ -414,12 +496,17 @@ export function OperatorShell({
                         setEditingRecord(null);
                         navigateToAnthropometrySubTab('new');
                       }}
+                      onGoToWeeklyWeight={() => navigateToAnthropometrySubTab('weekly')}
                       onGoToAnthropometryHistory={() =>
                         navigateToAnthropometrySubTab('history')
                       }
                       onGoToTrainingHistory={() => navigateToTrainingSubTab('history')}
-                      onGoToNutrition={() => navigateToNutritionSubTab('targets')}
+                      onGoToNutrition={() =>
+                        navigateToNutritionSubTab(isPersonalProfile ? 'diary' : 'targets')
+                      }
+                      onGoToNutritionTargets={() => navigateToNutritionSubTab('targets')}
                       onOpenWellnessAnalysis={() => navigateToNutritionSubTab('wellness')}
+                      onOpenPersonalProfile={() => setIsProfileOpen(true)}
                       onUpdateClientNutrition={onUpdateActiveClient}
                     />
                   )}
@@ -427,6 +514,7 @@ export function OperatorShell({
                   {activeTab === 'anthropometry' && (
                     <AnthropometryModule
                       role="operator"
+                      isPersonalProfile={isPersonalProfile}
                       theme={theme}
                       client={activeClient}
                       todayIso={todayIso}
@@ -444,6 +532,7 @@ export function OperatorShell({
                   {activeTab === 'training' && activeClientForTraining && (
                     <TrainingModule
                       role="operator"
+                      isPersonalProfile={isPersonalProfile}
                       theme={theme}
                       client={activeClientForTraining}
                       exerciseImages={exerciseImages}
@@ -458,6 +547,7 @@ export function OperatorShell({
                   {activeTab === 'nutrition' && (
                     <NutritionModule
                       role="operator"
+                      isPersonalProfile={isPersonalProfile}
                       theme={theme}
                       client={activeClient}
                       requestedSubTab={requestedNutritionSubTab}
@@ -475,7 +565,7 @@ export function OperatorShell({
       {!showOnboarding && (
         <nav
           aria-label="Navigazione Operatore"
-          className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-[#E5E5EA] dark:border-[#222225] pb-safe transition-colors"
+          className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors"
         >
           <div className="w-full max-w-2xl lg:max-w-4xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
             {OPERATOR_NAV_ITEMS.map((item) => {
@@ -499,7 +589,7 @@ export function OperatorShell({
                   className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1.5 px-1 transition-colors cursor-pointer ${
                     isActive
                       ? item.activeClass
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Icon
@@ -531,6 +621,7 @@ export function OperatorShell({
         operator={operator}
         onClose={() => setOperatorProfileOpen(false)}
         onLinkClientByCode={onLinkClientByCode}
+        onUpdateOperatorPassword={onUpdateOperatorPassword}
       />
 
       <LogoutConfirmModal
@@ -542,6 +633,18 @@ export function OperatorShell({
           onConfirmLogout();
         }}
       />
+
+      {activeClient && !isPersonalProfile && (
+        <ChatScreen
+          open={chatOpen}
+          role="operator"
+          client={activeClient}
+          operatorId={operator.id}
+          senderName={getOperatorFullName(operator)}
+          peerName={getClientFullName(activeClient)}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
     </div>
   );
 }

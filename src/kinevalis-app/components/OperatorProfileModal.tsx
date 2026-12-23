@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Briefcase, Check, Copy, Link2, X } from 'lucide-react';
+import { Briefcase, Check, Copy, Link2, Lock, X } from 'lucide-react';
 import type { OperatorProfile } from '../types/anthropometry';
 import {
   formatAccessCodeInput,
   isValidClientCode,
   normalizeClientCode,
 } from '../utils/authCodes';
-import { getOperatorFullName } from '../utils/storage';
+import {
+  getOperatorFullName,
+  MIN_PRIVATE_PASSWORD_LENGTH,
+  sanitizePrivatePassword,
+} from '../utils/storage';
+import { PrivatePasswordField } from './ui/PrivatePasswordField';
 
 export type LinkClientByCodeResult =
   | { status: 'linked'; clientName: string }
@@ -18,6 +23,7 @@ interface OperatorProfileModalProps {
   operator: OperatorProfile;
   onClose: () => void;
   onLinkClientByCode: (clientCode: string) => Promise<LinkClientByCodeResult>;
+  onUpdateOperatorPassword: (newPassword: string) => Promise<void>;
 }
 
 async function copyCodeToClipboard(value: string): Promise<boolean> {
@@ -44,12 +50,18 @@ export function OperatorProfileModal({
   operator,
   onClose,
   onLinkClientByCode,
+  onUpdateOperatorPassword,
 }: OperatorProfileModalProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [clientCodeInput, setClientCodeInput] = useState('');
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkSuccess, setLinkSuccess] = useState<string | null>(null);
+
+  const [passwordInput, setPasswordInput] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -58,11 +70,17 @@ export function OperatorProfileModal({
       setLinking(false);
       setLinkError(null);
       setLinkSuccess(null);
+      setPasswordInput('');
+      setSavingPassword(false);
+      setPasswordError(null);
+      setPasswordSuccess(null);
       return;
     }
 
+    setPasswordInput(operator.privatePassword ?? '');
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !linking) {
+      if (e.key === 'Escape' && !linking && !savingPassword) {
         onClose();
       }
     };
@@ -74,11 +92,12 @@ export function OperatorProfileModal({
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, linking, onClose]);
+  }, [open, linking, savingPassword, operator.privatePassword, onClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
   const fullName = getOperatorFullName(operator);
+  const isBusy = linking || savingPassword;
 
   const handleCopyOperatorCode = async () => {
     const ok = await copyCodeToClipboard(operator.operatorCode);
@@ -90,7 +109,7 @@ export function OperatorProfileModal({
 
   const handleLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (linking) return;
+    if (isBusy) return;
     setLinkError(null);
     setLinkSuccess(null);
 
@@ -116,6 +135,32 @@ export function OperatorProfileModal({
     }
   };
 
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBusy) return;
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    const clean = sanitizePrivatePassword(passwordInput);
+    if (!clean || clean.length < MIN_PRIVATE_PASSWORD_LENGTH) {
+      setPasswordError(
+        `Inserisci una password privata di almeno ${MIN_PRIVATE_PASSWORD_LENGTH} caratteri.`
+      );
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      await onUpdateOperatorPassword(clean);
+      setPasswordInput(clean);
+      setPasswordSuccess('Password privata aggiornata e sincronizzata.');
+    } catch {
+      setPasswordError('Impossibile aggiornare la password. Riprova.');
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
@@ -123,56 +168,56 @@ export function OperatorProfileModal({
       aria-modal="true"
       aria-labelledby="operator-profile-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !linking) {
+        if (e.target === e.currentTarget && !isBusy) {
           onClose();
         }
       }}
     >
-      <div className="w-full max-w-[400px] rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
+      <div className="w-full max-w-[420px] max-h-[90vh] flex flex-col rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Briefcase
               strokeWidth={1.75}
-              className="w-4 h-4 text-[#111113] dark:text-white shrink-0"
+              className="w-4 h-4 text-slate-800 dark:text-white shrink-0"
             />
             <h2
               id="operator-profile-modal-title"
-              className="text-[14px] font-semibold tracking-tight text-[#111113] dark:text-white truncate"
+              className="text-[14px] font-semibold tracking-tight text-slate-800 dark:text-white truncate"
             >
               Profilo Operatore
             </h2>
           </div>
           <button
             type="button"
-            disabled={linking}
+            disabled={isBusy}
             onClick={onClose}
             aria-label="Chiudi profilo Operatore"
-            className="h-8 w-8 -mr-1.5 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+            className="h-8 w-8 -mr-1.5 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
           {/* Operator Identity & Personal KVO-XXXXXX Code */}
           <div className="space-y-2.5">
             <div>
-              <div className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white">
+              <div className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
                 {fullName}
               </div>
               {operator.qualification && (
-                <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                <div className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                   {operator.qualification}
                 </div>
               )}
             </div>
 
-            <div className="rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#2C2C2E] px-3 py-2.5 flex items-center justify-between gap-2.5">
+            <div className="rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] px-3 py-2.5 flex items-center justify-between gap-2.5">
               <div className="min-w-0">
-                <div className="text-[10px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[10px] font-medium text-slate-600 dark:text-[#8E8E93]">
                   Il tuo Codice Operatore
                 </div>
-                <div className="text-[15px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white select-all">
+                <div className="text-[15px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white select-all">
                   {operator.operatorCode}
                 </div>
               </div>
@@ -180,10 +225,10 @@ export function OperatorProfileModal({
               <button
                 type="button"
                 onClick={() => void handleCopyOperatorCode()}
-                className="h-8 px-2.5 rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[12px] font-medium text-[#111113] dark:text-white hover:bg-[#EBEBF0] dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="h-8 px-2.5 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 {copiedCode ? (
-                  <Check strokeWidth={2} className="w-3.5 h-3.5 text-[#10B981]" />
+                  <Check strokeWidth={2} className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981]" />
                 ) : (
                   <Copy strokeWidth={1.75} className="w-3.5 h-3.5" />
                 )}
@@ -191,25 +236,86 @@ export function OperatorProfileModal({
               </button>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
               Usa questo codice per accedere al tuo profilo da un altro PC oppure forniscilo ai clienti che si registrano in autonomia.
             </p>
           </div>
+
+          {/* Private Password for Name + Password Access Recovery */}
+          <form
+            onSubmit={handlePasswordSubmit}
+            noValidate
+            className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5"
+          >
+            <div>
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-800 dark:text-white">
+                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-600 dark:text-[#8E8E93]" />
+                <span>Password privata di recupero</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5 leading-relaxed">
+                Ti permette di rientrare con Nome, Cognome e Password se dimentichi il codice{' '}
+                <span className="tabular-nums font-medium">{operator.operatorCode}</span>.
+              </p>
+            </div>
+
+            <PrivatePasswordField
+              id="op-private-password"
+              label={
+                operator.privatePassword
+                  ? 'Password attuale / nuova password'
+                  : 'Imposta password privata'
+              }
+              value={passwordInput}
+              onChange={(next) => {
+                setPasswordInput(next);
+                setPasswordError(null);
+                setPasswordSuccess(null);
+              }}
+              placeholder={`Minimo ${MIN_PRIVATE_PASSWORD_LENGTH} caratteri`}
+              autoComplete="new-password"
+            />
+
+            <button
+              type="submit"
+              disabled={isBusy}
+              className="w-full h-9 rounded-[10px] bg-slate-800 dark:bg-white text-white dark:text-[#111113] hover:opacity-90 text-[12px] font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+            >
+              {savingPassword ? 'Salvataggio...' : 'Salva password privata'}
+            </button>
+
+            {passwordError && (
+              <p
+                role="alert"
+                className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
+              >
+                {passwordError}
+              </p>
+            )}
+
+            {passwordSuccess && (
+              <p
+                role="status"
+                className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
+              >
+                {passwordSuccess}
+              </p>
+            )}
+          </form>
 
           {/* Link Existing Self-Registered Client via KVC-XXXXXX */}
           <form
             onSubmit={handleLinkSubmit}
             noValidate
-            className="pt-4 border-t border-[#E5E5EA] dark:border-[#222225] space-y-2.5"
+            className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5"
           >
             <div>
               <label
                 htmlFor="op-link-client-code"
-                className="block text-[12px] font-semibold text-[#111113] dark:text-white"
+                className="block text-[12px] font-semibold text-slate-800 dark:text-white"
               >
                 Collega cliente esistente
               </label>
-              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
                 Inserisci il codice <span className="tabular-nums font-medium">KVC-XXXXXX</span> di un cliente già registrato su Smartphone.
               </p>
             </div>
@@ -229,11 +335,11 @@ export function OperatorProfileModal({
                   setLinkSuccess(null);
                 }}
                 placeholder="KVC-3P91R7"
-                className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] text-[14px] font-semibold tracking-wider tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 text-[14px] font-semibold tracking-wider tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
               />
               <button
                 type="submit"
-                disabled={linking}
+                disabled={isBusy}
                 className="h-10 px-3.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Link2 strokeWidth={1.75} className="w-3.5 h-3.5" />
@@ -244,7 +350,7 @@ export function OperatorProfileModal({
             {linkError && (
               <p
                 role="alert"
-                className="text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+                className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
               >
                 {linkError}
               </p>
@@ -253,7 +359,7 @@ export function OperatorProfileModal({
             {linkSuccess && (
               <p
                 role="status"
-                className="text-[12px] font-medium text-[#059669] dark:text-[#10B981]"
+                className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
               >
                 {linkSuccess}
               </p>

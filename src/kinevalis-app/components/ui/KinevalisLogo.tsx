@@ -33,6 +33,7 @@ interface KinevalisWordmarkProps {
   className?: string;
   markClassName?: string;
   textClassName?: string;
+  compactOnNarrow?: boolean;
 }
 
 /**
@@ -42,15 +43,18 @@ interface KinevalisWordmarkProps {
 export function KinevalisWordmark({
   className = '',
   markClassName = 'w-[19px] h-[19px] sm:w-[22px] sm:h-[22px]',
-  textClassName = 'text-[12.5px] sm:text-[14px] tracking-[0.12em] sm:tracking-[0.14em]',
+  textClassName = 'text-[11.5px] sm:text-[14px] tracking-[0.1em] sm:tracking-[0.14em]',
+  compactOnNarrow = false,
 }: KinevalisWordmarkProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 sm:gap-2 text-[#111113] dark:text-[#FFFFFF] select-none whitespace-nowrap shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1.5 sm:gap-2 text-slate-800 dark:text-[#FFFFFF] select-none whitespace-nowrap shrink-0 ${className}`}
     >
       <KinevalisMark className={`${markClassName} shrink-0`} />
       <span
-        className={`font-display font-semibold uppercase leading-none ${textClassName}`}
+        className={`${
+          compactOnNarrow ? 'hidden min-[400px]:inline ' : ''
+        }font-display font-semibold uppercase leading-none ${textClassName}`}
       >
         KINEVALIS
       </span>

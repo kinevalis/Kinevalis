@@ -29,15 +29,15 @@ function YesNoButtons({
     <div
       role="group"
       aria-labelledby={questionId}
-      className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] shrink-0 w-full sm:w-36"
+      className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] shrink-0 w-full sm:w-36"
     >
       <button
         type="button"
         onClick={() => onSelect(true)}
         className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
           value === true
-            ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-            : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF]'
+            ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+            : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF]'
         }`}
       >
         SI
@@ -47,8 +47,8 @@ function YesNoButtons({
         onClick={() => onSelect(false)}
         className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
           value === false
-            ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-[#FFFFFF] font-semibold'
-            : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF]'
+            ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-[#FFFFFF] font-semibold'
+            : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF]'
         }`}
       >
         NO
@@ -71,17 +71,17 @@ export function FitCheckQuestions({
   };
 
   return (
-    <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+    <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
       {/* Q1: Lavoro fisicamente pesante */}
       <div className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3
             id={`${idPrefix}-job`}
-            className="text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF]"
+            className="text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF]"
           >
             Lavoro fisicamente pesante?
           </h3>
-          <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+          <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
             Movimentazione carichi o stazione eretta prolungata.
           </p>
         </div>
@@ -97,11 +97,11 @@ export function FitCheckQuestions({
         <div>
           <h3
             id={`${idPrefix}-leisure`}
-            className="text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF]"
+            className="text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF]"
           >
             Hobby / tempo libero attivo?
           </h3>
-          <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+          <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
             Camminate frequenti, bici, sport ricreativi o spostamenti attivi.
           </p>
         </div>
@@ -118,11 +118,11 @@ export function FitCheckQuestions({
           <div>
             <h3
               id={`${idPrefix}-training`}
-              className="text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF]"
+              className="text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF]"
             >
               Allenamento strutturato?
             </h3>
-            <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+            <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
               Programma di allenamento regolare pianificato durante la settimana.
             </p>
           </div>
@@ -140,12 +140,12 @@ export function FitCheckQuestions({
         </div>
 
         {data.structuredTraining === true && (
-          <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225] grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225] grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <span className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+              <span className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
                 Tipologia di allenamento
               </span>
-              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 {TRAINING_TYPES.map((type) => (
                   <button
                     key={type}
@@ -153,8 +153,8 @@ export function FitCheckQuestions({
                     onClick={() => update({ trainingType: type })}
                     className={`h-8 rounded-[8px] text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       data.trainingType === type
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {type}
@@ -164,10 +164,10 @@ export function FitCheckQuestions({
             </div>
 
             <div>
-              <span className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+              <span className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
                 Intensità percepita
               </span>
-              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 {TRAINING_INTENSITIES.map((intensity) => (
                   <button
                     key={intensity}
@@ -175,8 +175,8 @@ export function FitCheckQuestions({
                     onClick={() => update({ trainingIntensity: intensity })}
                     className={`h-8 rounded-[8px] text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       data.trainingIntensity === intensity
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     {intensity}
@@ -193,11 +193,11 @@ export function FitCheckQuestions({
         <div>
           <h3
             id={`${idPrefix}-meds`}
-            className="text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF]"
+            className="text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF]"
           >
             Patologie o farmaci che influiscono sul peso?
           </h3>
-          <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+          <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
             Condizioni metaboliche, endocrine o terapie con impatto ponderale.
           </p>
         </div>
@@ -214,11 +214,11 @@ export function FitCheckQuestions({
           <div>
             <h3
               id={`${idPrefix}-weight`}
-              className="text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF]"
+              className="text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF]"
             >
               Peso costante entro 2-3 kg nell’ultimo anno?
             </h3>
-            <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+            <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
               Stabilità del peso corporeo negli ultimi 12 mesi.
             </p>
           </div>
@@ -235,11 +235,11 @@ export function FitCheckQuestions({
         </div>
 
         {data.stableWeightLastYear === false && (
-          <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225]">
-            <span className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5">
+          <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225]">
+            <span className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5">
               Direzione della variazione nell’ultimo anno
             </span>
-            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] max-w-xs">
+            <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] max-w-xs">
               {WEIGHT_TRENDS.map((trend) => (
                 <button
                   key={trend}
@@ -247,8 +247,8 @@ export function FitCheckQuestions({
                   onClick={() => update({ weightChangeDirection: trend })}
                   className={`h-8 rounded-[8px] text-[12px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     data.weightChangeDirection === trend
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   {trend}

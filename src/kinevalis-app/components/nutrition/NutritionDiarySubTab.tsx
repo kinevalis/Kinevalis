@@ -43,6 +43,7 @@ import {
   type ParsedJournableDraft,
 } from '../../utils/nutrition';
 import { AccordionCard } from '../ui/AccordionCard';
+import { CustomSelect, type CustomSelectOption } from '../ui/CustomSelect';
 import { CustomDatePicker } from '../CustomDatePicker';
 import { CustomFoodModal } from './CustomFoodModal';
 
@@ -551,7 +552,7 @@ export function NutritionDiarySubTab({
             type="button"
             onClick={() => onChangeDate(shiftIsoDate(selectedDate, -1))}
             aria-label="Giorno precedente"
-            className="h-10 w-10 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-white hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] transition-colors shrink-0 cursor-pointer"
+            className="h-10 w-10 rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex items-center justify-center text-slate-800 dark:text-white hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] transition-colors shrink-0 cursor-pointer"
           >
             <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -574,7 +575,7 @@ export function NutritionDiarySubTab({
               onChangeDate(nextDate);
             }}
             aria-label="Giorno successivo"
-            className="h-10 w-10 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-white hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
+            className="h-10 w-10 rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex items-center justify-center text-slate-800 dark:text-white hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
           >
             <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -584,7 +585,7 @@ export function NutritionDiarySubTab({
           <button
             type="button"
             onClick={() => onChangeDate(todayIso)}
-            className="h-10 px-3 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-xs font-semibold text-[#059669] dark:text-[#10B981] hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] transition-colors whitespace-nowrap cursor-pointer"
+            className="h-10 px-3 rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-xs font-semibold text-emerald-800 dark:text-[#10B981] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] transition-colors whitespace-nowrap cursor-pointer"
           >
             Oggi
           </button>
@@ -592,22 +593,22 @@ export function NutritionDiarySubTab({
       </div>
 
       {/* 2. Daily Caloric & Macro Summary Panel */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
         <div className="p-4 space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl sm:text-[28px] font-semibold tabular-nums tracking-tight text-[#111113] dark:text-white">
+              <span className="text-2xl sm:text-[28px] font-semibold tabular-nums tracking-tight text-slate-800 dark:text-white">
                 {totals.kcal.toLocaleString('it-IT')}
               </span>
-              <span className="text-xs sm:text-sm tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-xs sm:text-sm tabular-nums text-slate-600 dark:text-[#8E8E93]">
                 / {targets.targetKcal.toLocaleString('it-IT')} kcal
               </span>
             </div>
             <span
               className={`text-xs font-medium tabular-nums ${
                 kcalRemaining >= 0
-                  ? 'text-[#6E6E73] dark:text-[#8E8E93]'
-                  : 'text-[#DC2626] dark:text-[#F87171]'
+                  ? 'text-slate-600 dark:text-[#8E8E93]'
+                  : 'text-red-700 dark:text-[#F87171]'
               }`}
             >
               {kcalRemaining >= 0
@@ -616,7 +617,7 @@ export function NutritionDiarySubTab({
             </span>
           </div>
 
-          <div className="h-[3px] w-full bg-[#E5E5EA] dark:bg-[#222225] overflow-hidden rounded-full">
+          <div className="h-[3px] w-full bg-slate-200 dark:bg-[#222225] overflow-hidden rounded-full">
             <div
               className={`h-full transition-all duration-200 ${
                 kcalRemaining < 0
@@ -629,28 +630,28 @@ export function NutritionDiarySubTab({
         </div>
 
         {/* 3-Column Macro Strip */}
-        <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] dark:divide-[#222225] border-t border-[#E5E5EA] dark:border-[#222225]">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#222225] border-t border-slate-200/90 dark:border-[#222225]">
           {macroBars.map((m) => {
             const pct =
               m.target > 0 ? Math.min(100, Math.round((m.consumed / m.target) * 100)) : 0;
             return (
               <div key={m.label} className="p-3 sm:p-3.5 space-y-1.5">
-                <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                   {m.label}
                 </div>
-                <div className="text-xs sm:text-sm font-semibold tabular-nums text-[#111113] dark:text-white">
+                <div className="text-xs sm:text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
                   {m.consumed.toFixed(0)}
-                  <span className="font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="font-normal text-slate-600 dark:text-[#8E8E93]">
                     /{m.target}g
                   </span>
                 </div>
-                <div className="h-[2px] w-full bg-[#E5E5EA] dark:bg-[#222225] overflow-hidden">
+                <div className="h-[2px] w-full bg-slate-200 dark:bg-[#222225] overflow-hidden">
                   <div
                     className="h-full bg-[#059669] dark:bg-[#10B981] transition-all duration-200"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <div className="text-[10px] sm:text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="text-[10px] sm:text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                   {m.gPerKg !== null ? `${m.gPerKg.toFixed(2)} g/kg` : `${pct}%`}
                 </div>
               </div>
@@ -659,10 +660,10 @@ export function NutritionDiarySubTab({
         </div>
 
         {/* Fibre & Grassi Saturi Row */}
-        <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
           <div>
             Fibre:{' '}
-            <span className="font-semibold text-[#111113] dark:text-white">
+            <span className="font-semibold text-slate-800 dark:text-white">
               {totals.fiber.toFixed(1)} g
             </span>{' '}
             / {targets.targetFiberG} g
@@ -672,8 +673,8 @@ export function NutritionDiarySubTab({
             <span
               className={`font-semibold ${
                 totals.saturatedFat > targets.targetSaturatedFatMaxG
-                  ? 'text-[#DC2626] dark:text-[#F87171]'
-                  : 'text-[#111113] dark:text-white'
+                  ? 'text-red-700 dark:text-[#F87171]'
+                  : 'text-slate-800 dark:text-white'
               }`}
             >
               {totals.saturatedFat.toFixed(1)} g
@@ -685,27 +686,27 @@ export function NutritionDiarySubTab({
 
       {/* 2b. Client View Hydration Quick Card */}
       {isClient && (
-        <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] p-3.5 sm:p-4 space-y-3">
+        <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none p-3.5 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Droplets
                 strokeWidth={1.75}
-                className="w-4 h-4 text-[#059669] dark:text-[#10B981] shrink-0"
+                className="w-4 h-4 text-emerald-800 dark:text-[#10B981] shrink-0"
               />
-              <span className="text-[13px] font-semibold text-[#111113] dark:text-white">
+              <span className="text-[13px] font-semibold text-slate-800 dark:text-white">
                 Idratazione
               </span>
             </div>
-            <div className="text-[13px] font-semibold tabular-nums text-[#111113] dark:text-white">
+            <div className="text-[13px] font-semibold tabular-nums text-slate-800 dark:text-white">
               {totals.waterMl.toLocaleString('it-IT')}
-              <span className="font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="font-normal text-slate-600 dark:text-[#8E8E93]">
                 {' '}
                 / {waterTargetMl.toLocaleString('it-IT')} ml
               </span>
             </div>
           </div>
 
-          <div className="h-[3px] w-full bg-[#E5E5EA] dark:bg-[#222225] overflow-hidden rounded-full">
+          <div className="h-[3px] w-full bg-slate-200 dark:bg-[#222225] overflow-hidden rounded-full">
             <div
               className="h-full bg-[#059669] dark:bg-[#10B981] transition-all duration-200"
               style={{ width: `${waterPct}%` }}
@@ -716,14 +717,14 @@ export function NutritionDiarySubTab({
             <button
               type="button"
               onClick={() => handleAddWater(250)}
-              className="h-9 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] hover:bg-[#E5E5EA] dark:hover:bg-[#2C2C2E] text-[12px] font-semibold tabular-nums text-[#111113] dark:text-white transition-colors cursor-pointer"
+              className="h-9 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E] text-[12px] font-semibold tabular-nums text-slate-800 dark:text-white transition-colors cursor-pointer"
             >
               +250 ml
             </button>
             <button
               type="button"
               onClick={() => handleAddWater(500)}
-              className="h-9 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] hover:bg-[#E5E5EA] dark:hover:bg-[#2C2C2E] text-[12px] font-semibold tabular-nums text-[#111113] dark:text-white transition-colors cursor-pointer"
+              className="h-9 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E] text-[12px] font-semibold tabular-nums text-slate-800 dark:text-white transition-colors cursor-pointer"
             >
               +500 ml
             </button>
@@ -749,7 +750,7 @@ export function NutritionDiarySubTab({
                 }
                 placeholder="Altro (ml)"
                 aria-label="Quantità acqua personalizzata in ml"
-                className="w-full h-9 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[12px] tabular-nums text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-9 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-[12px] tabular-nums text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
               <button
                 type="submit"
@@ -767,7 +768,7 @@ export function NutritionDiarySubTab({
                 onClick={handleUndoLastWater}
                 aria-label="Annulla ultima aggiunta acqua"
                 title="Annulla ultima aggiunta"
-                className="h-9 px-2.5 rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer ml-auto"
+                className="h-9 px-2.5 rounded-[10px] border border-slate-200/90 dark:border-[#222225] text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer ml-auto"
               >
                 <RotateCcw strokeWidth={1.75} className="w-3.5 h-3.5" />
                 <span>Annulla</span>
@@ -805,7 +806,7 @@ export function NutritionDiarySubTab({
           noPadding
         >
           {!guideHasContent || !mealPlanGuide ? (
-            <div className="p-4 text-xs leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+            <div className="p-4 text-xs leading-relaxed text-slate-600 dark:text-[#8E8E93]">
               Nessuna scheda guida ancora impostata dal professionista. Puoi registrare
               liberamente gli alimenti nel tuo diario giornaliero.
             </div>
@@ -816,7 +817,7 @@ export function NutritionDiarySubTab({
                 <div
                   role="tablist"
                   aria-label="Seleziona scheda guida da consultare"
-                  className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-wrap items-center gap-1.5"
+                  className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center gap-1.5"
                 >
                   {populatedGuides.map((g) => {
                     const active = g.id === mealPlanGuide.id;
@@ -832,8 +833,8 @@ export function NutritionDiarySubTab({
                         }}
                         className={`h-8 px-3 rounded-[8px] border text-xs transition-colors whitespace-nowrap cursor-pointer ${
                           active
-                            ? 'border-[#059669] dark:border-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 text-[#111113] dark:text-white font-semibold'
-                            : 'border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/60 text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white font-medium'
+                            ? 'border-[#059669] dark:border-[#10B981] bg-[#059669]/10 dark:bg-[#10B981]/15 text-slate-800 dark:text-white font-semibold'
+                            : 'border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/60 text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
                         }`}
                       >
                         {g.title}
@@ -844,17 +845,17 @@ export function NutritionDiarySubTab({
               )}
 
               {/* Guide Totals Summary + Full-Day Apply Action */}
-              <div className="px-4 py-3 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 border-b border-[#E5E5EA] dark:border-[#222225] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="min-w-0">
+              <div className="px-4 py-3.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="text-[13px] font-semibold text-[#111113] dark:text-white truncate">
+                    <span className="text-sm font-semibold text-slate-800 dark:text-white leading-snug break-words">
                       {mealPlanGuide.title}
                     </span>
-                    <span className="text-[13px] font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                    <span className="text-sm font-semibold tabular-nums text-emerald-800 dark:text-[#10B981] shrink-0">
                       {guideTotals.kcal.toLocaleString('it-IT')} kcal
                     </span>
                   </div>
-                  <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                  <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5 leading-relaxed">
                     C {guideTotals.carbs.toFixed(0)}g · P {guideTotals.protein.toFixed(0)}g · G{' '}
                     {guideTotals.fat.toFixed(0)}g
                   </div>
@@ -864,9 +865,9 @@ export function NutritionDiarySubTab({
                   <button
                     type="button"
                     onClick={() => handleRequestApplyGuide({ scope: 'all' })}
-                    className="h-9 px-3.5 rounded-[10px] bg-[#059669] hover:bg-[#047857] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#000000] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto min-h-9 py-2 px-3.5 rounded-[10px] bg-[#059669] hover:bg-[#047857] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#000000] text-xs font-semibold inline-flex items-center justify-center gap-1.5 leading-snug text-center transition-colors shrink-0 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                    <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                     <span>
                       {selectedDate === todayIso
                         ? populatedGuides.length > 1
@@ -883,7 +884,7 @@ export function NutritionDiarySubTab({
               {/* Inline Conflict Choice when Diary/Meal Already Has Entries */}
               {pendingGuideApply && (
                 <div className="px-4 py-3 border-b border-[#059669]/35 dark:border-[#10B981]/35 bg-[#059669]/5 dark:bg-[#10B981]/10 space-y-2.5">
-                  <p className="text-xs font-medium text-[#111113] dark:text-white leading-snug">
+                  <p className="text-xs font-medium text-slate-800 dark:text-white leading-snug">
                     {pendingGuideApply.scope === 'all'
                       ? 'Ci sono già alimenti registrati nel diario di questa giornata. Come vuoi procedere?'
                       : `Ci sono già alimenti registrati in ${
@@ -902,14 +903,14 @@ export function NutritionDiarySubTab({
                     <button
                       type="button"
                       onClick={() => executeApplyGuide(pendingGuideApply, 'replace')}
-                      className="h-8 px-3 rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-white hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] text-xs font-semibold transition-colors cursor-pointer"
+                      className="h-8 px-3 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-slate-800 dark:text-white hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] text-xs font-semibold transition-colors cursor-pointer"
                     >
                       Sostituisci
                     </button>
                     <button
                       type="button"
                       onClick={() => setPendingGuideApply(null)}
-                      className="h-8 px-2.5 rounded-[8px] text-xs font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white cursor-pointer"
+                      className="h-8 px-2.5 rounded-[8px] text-xs font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
                       Annulla
                     </button>
@@ -918,7 +919,7 @@ export function NutritionDiarySubTab({
               )}
 
               {/* Guide Meal List */}
-              <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+              <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
                 {MEAL_SECTIONS.map((sec) => {
                   const meal = mealPlanGuide.meals[sec.id];
                   if (!meal || (meal.items.length === 0 && !meal.notes.trim())) {
@@ -930,21 +931,21 @@ export function NutritionDiarySubTab({
                   const mealF = meal.items.reduce((acc, i) => acc + i.fat, 0);
 
                   return (
-                    <div key={sec.id} className="px-4 py-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-[13px] font-semibold text-[#111113] dark:text-white">
+                    <div key={sec.id} className="px-4 py-3.5 space-y-2.5">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span className="text-sm font-semibold text-slate-800 dark:text-white leading-snug">
                               {sec.label}
                             </span>
                             {meal.items.length > 0 && (
-                              <span className="text-xs font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                              <span className="text-xs font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                                 {mealKcal} kcal
                               </span>
                             )}
                           </div>
                           {meal.items.length > 0 && (
-                            <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                            <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                               C {mealC.toFixed(1)}g · P {mealP.toFixed(1)}g · G {mealF.toFixed(1)}g
                             </div>
                           )}
@@ -956,7 +957,7 @@ export function NutritionDiarySubTab({
                             onClick={() =>
                               handleRequestApplyGuide({ scope: 'meal', meal: sec.id })
                             }
-                            className="h-8 px-2.5 rounded-[8px] border border-[#059669]/35 dark:border-[#10B981]/35 text-[11px] font-semibold text-[#059669] dark:text-[#10B981] hover:bg-[#059669]/10 dark:hover:bg-[#10B981]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            className="self-start sm:self-center h-8 px-3 rounded-[8px] border border-[#059669]/35 dark:border-[#10B981]/35 text-xs font-semibold text-emerald-800 dark:text-[#10B981] hover:bg-[#059669]/10 dark:hover:bg-[#10B981]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             Applica pasto
                           </button>
@@ -964,19 +965,19 @@ export function NutritionDiarySubTab({
                       </div>
 
                       {meal.items.length > 0 && (
-                        <ul className="space-y-1">
+                        <ul className="space-y-1.5">
                           {meal.items.map((item) => (
                             <li
                               key={item.id}
-                              className="flex items-baseline justify-between gap-2 text-xs text-[#111113] dark:text-[#E5E5EA]"
+                              className="flex items-baseline justify-between gap-2.5 text-xs text-slate-800 dark:text-[#E5E5EA]"
                             >
-                              <span className="truncate">
+                              <span className="min-w-0 flex-1 leading-snug break-words">
                                 {item.foodName}{' '}
-                                <span className="text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+                                <span className="text-slate-600 dark:text-[#8E8E93] tabular-nums">
                                   ({item.quantity} {item.unit})
                                 </span>
                               </span>
-                              <span className="text-[11px] font-medium tabular-nums text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+                              <span className="text-xs font-medium tabular-nums text-slate-600 dark:text-[#8E8E93] shrink-0">
                                 {item.kcal} kcal
                               </span>
                             </li>
@@ -985,7 +986,7 @@ export function NutritionDiarySubTab({
                       )}
 
                       {meal.notes.trim() && (
-                        <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93] pt-1 border-t border-[#E5E5EA]/70 dark:border-[#222225]">
+                        <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] pt-1 border-t border-slate-200/70 dark:border-[#222225]">
                           Nota: {meal.notes}
                         </p>
                       )}
@@ -994,7 +995,7 @@ export function NutritionDiarySubTab({
                 })}
               </div>
 
-              <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] text-[11px] text-slate-600 dark:text-[#8E8E93]">
                 Dopo l’applicazione puoi modificare liberamente grammature o alimenti nel diario di
                 oggi senza alterare la scheda guida.
               </div>
@@ -1004,10 +1005,10 @@ export function NutritionDiarySubTab({
       )}
 
       {/* 3. Barra Rapida stile Journable + Azioni Rapide */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
         <div className="p-3.5 sm:p-4 space-y-3">
           {/* 5-Meal Selector */}
-          <div className="grid grid-cols-5 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+          <div className="grid grid-cols-5 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
             {MEAL_SECTIONS.map((meal) => {
               const isSelected = activeMeal === meal.id;
               return (
@@ -1017,8 +1018,8 @@ export function NutritionDiarySubTab({
                   onClick={() => setActiveMeal(meal.id)}
                   className={`h-8 sm:h-9 px-1 rounded-[8px] text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
                     isSelected
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <span className="sm:hidden">{meal.shortLabel}</span>
@@ -1037,7 +1038,7 @@ export function NutritionDiarySubTab({
               onChange={(e) => setQuickText(e.target.value)}
               placeholder="Es. 80g avena, 200ml latte, 30g whey"
               aria-label="Inserimento rapido alimenti"
-              className="flex-1 min-w-0 h-11 px-3.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+              className="flex-1 min-w-0 h-11 px-3.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
             />
             <button
               type="submit"
@@ -1055,8 +1056,8 @@ export function NutritionDiarySubTab({
               onClick={() => setManualSearchOpen((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 font-medium transition-colors cursor-pointer ${
                 manualSearchOpen
-                  ? 'text-[#059669] dark:text-[#10B981]'
-                  : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                  ? 'text-emerald-800 dark:text-[#10B981]'
+                  : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Search strokeWidth={1.75} className="w-3.5 h-3.5" />
@@ -1066,7 +1067,7 @@ export function NutritionDiarySubTab({
             <button
               type="button"
               onClick={() => setCustomModalOpen(true)}
-              className="inline-flex items-center gap-1.5 font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             >
               <Plus strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>Nuovo alimento</span>
@@ -1075,7 +1076,7 @@ export function NutritionDiarySubTab({
             <button
               type="button"
               onClick={handleCopyMealFromYesterday}
-              className="inline-flex items-center gap-1.5 font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             >
               <Copy strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>
@@ -1086,7 +1087,7 @@ export function NutritionDiarySubTab({
           </div>
 
           {feedbackMsg && (
-            <div className="text-xs font-medium text-[#059669] dark:text-[#10B981] flex items-center gap-1.5">
+            <div className="text-xs font-medium text-emerald-800 dark:text-[#10B981] flex items-center gap-1.5">
               <Check strokeWidth={2} className="w-3.5 h-3.5 shrink-0" />
               <span>{feedbackMsg}</span>
             </div>
@@ -1095,21 +1096,21 @@ export function NutritionDiarySubTab({
 
         {/* Editable Quick Preview for Journable Parsed Items */}
         {drafts.length > 0 && (
-          <div className="border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50">
-            <div className="px-4 py-2.5 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#111113] dark:text-white">
+          <div className="border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/50">
+            <div className="px-4 py-2.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-800 dark:text-white">
                 Anteprima rapida · {activeMealLabel}
               </span>
               <button
                 type="button"
                 onClick={() => setDrafts([])}
-                className="text-xs text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white cursor-pointer"
+                className="text-xs text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 Annulla
               </button>
             </div>
 
-            <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+            <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
               {drafts.map((draft) => {
                 const factor = draft.quantity / 100;
                 const estKcal = draft.matchedFood
@@ -1131,42 +1132,30 @@ export function NutritionDiarySubTab({
                     className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <select
+                      <CustomSelect
                         value={draft.matchedFood?.id ?? ''}
-                        onChange={(e) =>
-                          handleUpdateDraftFood(draft.draftId, e.target.value)
+                        onChange={(foodId) =>
+                          handleUpdateDraftFood(draft.draftId, foodId)
                         }
-                        aria-label={`Alimento per ${draft.rawText}`}
-                        className={`w-full h-9 px-2.5 rounded-[8px] bg-white dark:bg-[#111113] border text-xs sm:text-[13px] font-medium focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981] ${
-                          draft.matchedFood
-                            ? 'border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-white'
-                            : 'border-[#DC2626] dark:border-[#F87171] text-[#DC2626] dark:text-[#F87171]'
-                        }`}
-                      >
-                        {!draft.matchedFood && (
-                          <option value="">
-                            Non riconosciuto (“{draft.queryText}”) — seleziona alimento
-                          </option>
-                        )}
-                        {draft.candidates.length > 0 && (
-                          <optgroup label="Abbinamenti suggeriti">
-                            {draft.candidates.map((c) => (
-                              <option key={`cand_${c.id}`} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        <optgroup label="Tutti gli alimenti">
-                          {fullCatalog.map((f) => (
-                            <option key={`all_${f.id}`} value={f.id}>
-                              {f.name} ({f.kcal} kcal/100{f.defaultUnit})
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
+                        ariaLabel={`Alimento per ${draft.rawText}`}
+                        size="sm"
+                        tone={draft.matchedFood ? 'default' : 'error'}
+                        placeholder={`Non riconosciuto (“${draft.queryText}”) — seleziona alimento`}
+                        options={[
+                          ...draft.candidates.map<CustomSelectOption>((c) => ({
+                            value: c.id,
+                            label: c.name,
+                            group: 'Abbinamenti suggeriti',
+                          })),
+                          ...fullCatalog.map<CustomSelectOption>((f) => ({
+                            value: f.id,
+                            label: `${f.name} (${f.kcal} kcal/100${f.defaultUnit})`,
+                            group: 'Tutti gli alimenti',
+                          })),
+                        ]}
+                      />
 
-                      <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                      <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                         {draft.matchedFood
                           ? `${estKcal} kcal · P ${estP}g · C ${estC}g · G ${estF}g`
                           : `Testo: "${draft.rawText}"`}
@@ -1184,9 +1173,9 @@ export function NutritionDiarySubTab({
                             handleUpdateDraftQty(draft.draftId, e.target.value)
                           }
                           aria-label="Quantità"
-                          className="w-20 h-9 px-2.5 text-right rounded-[8px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                          className="w-20 h-9 px-2.5 text-right rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                         />
-                        <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93] w-5">
+                        <span className="text-xs text-slate-600 dark:text-[#8E8E93] w-5">
                           {draft.unit}
                         </span>
                       </div>
@@ -1194,7 +1183,7 @@ export function NutritionDiarySubTab({
                         type="button"
                         onClick={() => handleRemoveDraft(draft.draftId)}
                         aria-label="Rimuovi voce dall'anteprima"
-                        className="h-9 w-9 rounded-[8px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#F87171] cursor-pointer"
+                        className="h-9 w-9 rounded-[8px] flex items-center justify-center text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#F87171] cursor-pointer"
                       >
                         <X strokeWidth={1.75} className="w-4 h-4" />
                       </button>
@@ -1204,7 +1193,7 @@ export function NutritionDiarySubTab({
               })}
             </div>
 
-            <div className="p-3.5 border-t border-[#E5E5EA] dark:border-[#222225] flex items-center justify-end gap-2">
+            <div className="p-3.5 border-t border-slate-200/90 dark:border-[#222225] flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={handleConfirmDrafts}
@@ -1220,27 +1209,27 @@ export function NutritionDiarySubTab({
 
         {/* Inline Manual Database Search */}
         {manualSearchOpen && (
-          <div className="border-t border-[#E5E5EA] dark:border-[#222225]">
-            <div className="p-3.5 border-b border-[#E5E5EA] dark:border-[#222225] space-y-2.5">
+          <div className="border-t border-slate-200/90 dark:border-[#222225]">
+            <div className="p-3.5 border-b border-slate-200/90 dark:border-[#222225] space-y-2.5">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <Search
                     strokeWidth={1.75}
-                    className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-slate-600 dark:text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={`Cerca tra ${fullCatalog.length} alimenti italiani...`}
-                    className="w-full h-10 pl-9 pr-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                    className="w-full h-10 pl-9 pr-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setManualSearchOpen(false)}
                   aria-label="Chiudi ricerca database"
-                  className="h-10 w-10 rounded-[10px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white cursor-pointer"
+                  className="h-10 w-10 rounded-[10px] flex items-center justify-center text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer"
                 >
                   <X strokeWidth={1.75} className="w-4 h-4" />
                 </button>
@@ -1250,7 +1239,7 @@ export function NutritionDiarySubTab({
               <div
                 role="tablist"
                 aria-label="Filtra alimenti per macronutriente prevalente"
-                className="grid grid-cols-4 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]"
+                className="grid grid-cols-4 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]"
               >
                 {(['Tutti', 'Carboidrati', 'Proteine', 'Grassi'] as const).map((cat) => {
                   const isActive = macroFilter === cat;
@@ -1263,8 +1252,8 @@ export function NutritionDiarySubTab({
                       onClick={() => setMacroFilter(cat)}
                       className={`h-8 rounded-[8px] text-[11px] sm:text-xs transition-colors whitespace-nowrap cursor-pointer ${
                         isActive
-                          ? 'bg-white dark:bg-[#2C2C2E] text-[#059669] dark:text-[#10B981] font-semibold'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#2C2C2E] text-emerald-800 dark:text-[#10B981] font-semibold'
+                          : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {cat}
@@ -1274,9 +1263,9 @@ export function NutritionDiarySubTab({
               </div>
             </div>
 
-            <div className="max-h-72 overflow-y-auto divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-200/80 dark:divide-[#222225]">
               {searchResults.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="p-4 text-center text-xs text-slate-600 dark:text-[#8E8E93]">
                   Nessun alimento trovato. Puoi aggiungerlo da “Nuovo alimento”.
                 </div>
               ) : (
@@ -1287,24 +1276,24 @@ export function NutritionDiarySubTab({
                   return (
                     <div
                       key={food.id}
-                      className="px-4 py-2.5 flex items-center justify-between gap-2"
+                      className="px-4 py-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                        <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                           {food.name}
                           {food.isCustom && (
-                            <span className="ml-1.5 text-[10px] text-[#059669] dark:text-[#10B981]">
+                            <span className="ml-1.5 text-[10px] text-emerald-800 dark:text-[#10B981]">
                               · Personale
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                        <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                           {food.kcal} kcal · P {food.protein} · C {food.carbs} · G {food.fat}{' '}
                           (100{food.defaultUnit}) · {food.macroCategory}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                         <input
                           type="text"
                           inputMode="decimal"
@@ -1317,9 +1306,9 @@ export function NutritionDiarySubTab({
                             }))
                           }
                           aria-label={`Quantità per ${food.name}`}
-                          className="w-16 h-9 px-2 text-right rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                          className="w-16 h-9 px-2 text-right rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                         />
-                        <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] w-4">
+                        <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] w-4">
                           {food.defaultUnit}
                         </span>
                         <button
@@ -1341,7 +1330,7 @@ export function NutritionDiarySubTab({
       </section>
 
       {/* 4. 5 Meal Sections — Client View: compact Accordions (closed by default, no duplicate Add); Operator View: full list */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden divide-y divide-slate-200/80 dark:divide-[#222225]">
         {MEAL_SECTIONS.map((meal) => {
           const items = (currentLog?.entries ?? []).filter((e) => e.meal === meal.id);
           const mealKcal = items.reduce((acc, e) => acc + e.kcal, 0);
@@ -1350,7 +1339,7 @@ export function NutritionDiarySubTab({
           const mealF = items.reduce((acc, e) => acc + e.fat, 0);
 
           const renderMealItemsList = () => (
-            <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+            <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
               {items.map((entry) => {
                 const qtyText =
                   entryQtyDrafts[entry.id] !== undefined
@@ -1362,10 +1351,10 @@ export function NutritionDiarySubTab({
                     className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-medium text-[#111113] dark:text-white truncate">
+                      <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
                         {entry.foodName}
                       </div>
-                      <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                      <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
                         P {entry.protein.toFixed(1)}g · C {entry.carbs.toFixed(1)}g · G{' '}
                         {entry.fat.toFixed(1)}g
                       </div>
@@ -1381,22 +1370,22 @@ export function NutritionDiarySubTab({
                           onChange={(e) => handleEditEntryQty(entry.id, e.target.value)}
                           onBlur={() => handleBlurEntryQty(entry.id)}
                           aria-label={`Modifica quantità per ${entry.foodName}`}
-                          className="w-16 h-8 px-2 text-right rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                          className="w-16 h-8 px-2 text-right rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-xs font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
                         />
-                        <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] w-4">
+                        <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] w-4">
                           {entry.unit}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs sm:text-[13px] font-semibold tabular-nums text-[#111113] dark:text-white min-w-[54px] text-right">
+                        <span className="text-xs sm:text-[13px] font-semibold tabular-nums text-slate-800 dark:text-white min-w-[54px] text-right">
                           {entry.kcal} kcal
                         </span>
                         <button
                           type="button"
                           onClick={() => handleDeleteEntry(entry.id)}
                           aria-label={`Elimina ${entry.foodName}`}
-                          className="h-8 w-8 rounded-[8px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#F87171] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+                          className="h-8 w-8 rounded-[8px] flex items-center justify-center text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#F87171] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
                         >
                           <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
                         </button>
@@ -1416,10 +1405,10 @@ export function NutritionDiarySubTab({
                   key={meal.id}
                   className="px-4 py-3 flex items-center justify-between gap-2"
                 >
-                  <h3 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+                  <h3 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
                     {meal.label}
                   </h3>
-                  <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                  <span className="text-xs text-slate-600 dark:text-[#8E8E93]">
                     Nessun alimento
                   </span>
                 </div>
@@ -1436,32 +1425,32 @@ export function NutritionDiarySubTab({
                   aria-expanded={isMealOpen}
                   className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                     isMealOpen
-                      ? 'bg-[#F5F5F7]/70 dark:bg-[#1C1C1E]/60'
-                      : 'hover:bg-[#F5F5F7]/50 dark:hover:bg-[#1C1C1E]/40'
+                      ? 'bg-slate-100/75 dark:bg-[#1C1C1E]/60'
+                      : 'hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/40'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h3 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+                      <h3 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
                         {meal.label}
                       </h3>
-                      <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                      <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                         {items.length} {items.length === 1 ? 'alimento' : 'alimenti'}
                       </span>
                     </div>
-                    <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                    <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                       P {mealP.toFixed(1)}g · C {mealC.toFixed(1)}g · G {mealF.toFixed(1)}g
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                    <span className="text-xs sm:text-[13px] font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                       {mealKcal.toLocaleString('it-IT')} kcal
                     </span>
                     <ChevronDown
                       strokeWidth={1.75}
                       aria-hidden="true"
-                      className={`w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] transition-transform duration-150 ${
+                      className={`w-4 h-4 text-slate-600 dark:text-[#8E8E93] transition-transform duration-150 ${
                         isMealOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -1469,7 +1458,7 @@ export function NutritionDiarySubTab({
                 </button>
 
                 {isMealOpen && (
-                  <div className="border-t border-[#E5E5EA] dark:border-[#222225]">
+                  <div className="border-t border-slate-200/90 dark:border-[#222225]">
                     {renderMealItemsList()}
                   </div>
                 )}
@@ -1480,18 +1469,18 @@ export function NutritionDiarySubTab({
           // Operator View: unchanged full meal sections
           return (
             <div key={meal.id}>
-              <div className="px-4 py-3 bg-[#F5F5F7]/50 dark:bg-[#1C1C1E]/40 flex items-center justify-between gap-2">
+              <div className="px-4 py-3 bg-slate-100/75 dark:bg-[#1C1C1E]/40 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
-                    <h3 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+                    <h3 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
                       {meal.label}
                     </h3>
-                    <span className="text-xs font-semibold tabular-nums text-[#111113] dark:text-white">
+                    <span className="text-xs font-semibold tabular-nums text-slate-800 dark:text-white">
                       {mealKcal} kcal
                     </span>
                   </div>
                   {items.length > 0 && (
-                    <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+                    <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] mt-0.5">
                       P {mealP.toFixed(1)}g · C {mealC.toFixed(1)}g · G {mealF.toFixed(1)}g
                     </div>
                   )}
@@ -1504,7 +1493,7 @@ export function NutritionDiarySubTab({
                     quickInputRef.current?.focus();
                   }}
                   aria-label={`Aggiungi a ${meal.label}`}
-                  className="h-9 px-2.5 rounded-[8px] text-xs font-medium text-[#059669] dark:text-[#10B981] hover:bg-[#059669]/10 dark:hover:bg-[#10B981]/10 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  className="h-9 px-2.5 rounded-[8px] text-xs font-medium text-emerald-800 dark:text-[#10B981] hover:bg-[#059669]/10 dark:hover:bg-[#10B981]/10 inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Plus strokeWidth={2} className="w-3.5 h-3.5" />
                   <span>Aggiungi</span>
@@ -1512,7 +1501,7 @@ export function NutritionDiarySubTab({
               </div>
 
               {items.length === 0 ? (
-                <div className="px-4 py-3 text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                <div className="px-4 py-3 text-xs text-slate-600 dark:text-[#8E8E93]">
                   Nessun alimento registrato.
                 </div>
               ) : (

@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import type { FitCheckData, Sex } from '../types/anthropometry';
-import { INITIAL_FIT_CHECK } from '../utils/storage';
+import {
+  INITIAL_FIT_CHECK,
+  MIN_PRIVATE_PASSWORD_LENGTH,
+  sanitizePrivatePassword,
+} from '../utils/storage';
 import { calculateAgeFromBirthDate, isValidBirthDateIso } from '../utils/birthDate';
 import { parseNumericInput } from '../utils/calculations';
 import { FitCheckQuestions } from './FitCheckQuestions';
 import { BirthDateSelector } from './ui/BirthDateSelector';
+import { PrivatePasswordField } from './ui/PrivatePasswordField';
 import {
   blockInvalidNumericKeyDown,
-  sanitizeDecimalInput,
+  exceedsNumericLimit,
+  HEIGHT_MAX_ERROR,
+  MAX_HEIGHT_CM,
+  sanitizeClampedHeightChange,
 } from '../utils/numericInput';
 import {
   applyProperNameInputChange,
@@ -18,6 +26,7 @@ import {
 export interface OnboardingSubmission {
   firstName: string;
   lastName: string;
+  privatePassword?: string;
   birthDate: string;
   sex: Sex;
   age: string;
@@ -38,9 +47,11 @@ export function OnboardingScreen({
 }: OnboardingScreenProps) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [privatePassword, setPrivatePassword] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [sex, setSex] = useState<Sex>('M');
   const [heightCm, setHeightCm] = useState('');
+  const [heightClampedNotice, setHeightClampedNotice] = useState(false);
   const [fitCheck, setFitCheck] = useState<FitCheckData>({ ...INITIAL_FIT_CHECK });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -56,6 +67,7 @@ export function OnboardingScreen({
     e.preventDefault();
     const cleanedFirst = finalizeProperName(firstName);
     const cleanedLast = finalizeProperName(lastName);
+    const cleanedPassword = sanitizePrivatePassword(privatePassword);
     setFirstName(cleanedFirst);
     setLastName(cleanedLast);
 
@@ -78,11 +90,25 @@ export function OnboardingScreen({
       setErrorMsg('Inserisci l’altezza (cm) per i calcoli antropometrici e metabolici.');
       return;
     }
+    if (exceedsNumericLimit(heightCm, MAX_HEIGHT_CM)) {
+      setErrorMsg(HEIGHT_MAX_ERROR);
+      return;
+    }
+    if (
+      privatePassword.trim().length > 0 &&
+      (!cleanedPassword || cleanedPassword.length < MIN_PRIVATE_PASSWORD_LENGTH)
+    ) {
+      setErrorMsg(
+        `La password privata del cliente deve avere almeno ${MIN_PRIVATE_PASSWORD_LENGTH} caratteri (oppure lasciala vuota).`
+      );
+      return;
+    }
 
     setErrorMsg(null);
     onComplete({
       firstName: cleanedFirst,
       lastName: cleanedLast,
+      ...(cleanedPassword ? { privatePassword: cleanedPassword } : {}),
       birthDate,
       sex,
       age: String(computedAge),
@@ -99,10 +125,10 @@ export function OnboardingScreen({
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-[20px] sm:text-[24px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]">
+          <h1 className="text-[20px] sm:text-[24px] font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF]">
             Configurazione iniziale & Fit Check
           </h1>
-          <p className="text-[12px] sm:text-[13px] text-[#6E6E73] dark:text-[#8E8E93] mt-1 leading-relaxed">
+          <p className="text-[12px] sm:text-[13px] text-slate-600 dark:text-[#8E8E93] mt-1 leading-relaxed">
             {isFirstRun
               ? 'Imposta il primo profilo con anagrafica e anamnesi iniziale. Età e altezza si sincronizzano automaticamente in Valutazione e Nutrizione.'
               : 'Crea un nuovo profilo cliente completo di data di nascita, altezza e anamnesi motoria.'}
@@ -114,7 +140,7 @@ export function OnboardingScreen({
             type="button"
             onClick={onCancel}
             aria-label="Annulla creazione cliente"
-            className="h-9 px-3 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[12px] font-medium text-[#111113] dark:text-[#FFFFFF] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="h-9 px-3 rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[12px] font-medium text-slate-800 dark:text-[#FFFFFF] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
             <span>Annulla</span>
@@ -126,19 +152,19 @@ export function OnboardingScreen({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-4 py-3 text-[13px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+          className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-4 py-3 text-[13px] font-medium text-red-700 dark:text-[#EF4444]"
         >
           {errorMsg}
         </div>
       )}
 
       {/* Section 1: Dati del Profilo */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225]">
-          <h2 className="text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225]">
+          <h2 className="text-[13px] font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF]">
             Dati del profilo
           </h2>
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
             Anagrafica e parametri base per i calcoli antropometrici
           </p>
         </div>
@@ -148,7 +174,7 @@ export function OnboardingScreen({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="onb-first-name"
-                className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
               >
                 Nome *
               </label>
@@ -167,14 +193,14 @@ export function OnboardingScreen({
                 }
                 onBlur={() => setFirstName((prev) => finalizeProperName(prev))}
                 placeholder="Es. Marco"
-                className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-[#FFFFFF] placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
               />
             </div>
 
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="onb-last-name"
-                className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
               >
                 Cognome
               </label>
@@ -191,7 +217,7 @@ export function OnboardingScreen({
                 }
                 onBlur={() => setLastName((prev) => finalizeProperName(prev))}
                 placeholder="Es. Rossi"
-                className="h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 text-[14px] text-[#111113] dark:text-[#FFFFFF] placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                className="h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 text-[14px] text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -207,19 +233,19 @@ export function OnboardingScreen({
             }}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             <div>
-              <span className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <span className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Sesso *
               </span>
-              <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 <button
                   type="button"
                   onClick={() => setSex('M')}
                   className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
                     sex === 'M'
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   Uomo (M)
@@ -229,8 +255,8 @@ export function OnboardingScreen({
                   onClick={() => setSex('F')}
                   className={`h-9 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer ${
                     sex === 'F'
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   Donna (F)
@@ -241,7 +267,7 @@ export function OnboardingScreen({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="onb-height"
-                className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
               >
                 Altezza *
               </label>
@@ -255,22 +281,44 @@ export function OnboardingScreen({
                   onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                   onChange={(e) => {
                     setErrorMsg(null);
-                    setHeightCm(sanitizeDecimalInput(e.target.value));
+                    const nextVal = sanitizeClampedHeightChange(e);
+                    setHeightCm(nextVal);
+                    setHeightClampedNotice(
+                      exceedsNumericLimit(e.target.value, MAX_HEIGHT_CM)
+                    );
                   }}
                   placeholder="178"
-                  className="w-full h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#111113] px-3 pr-10 text-[14px] tabular-nums text-[#111113] dark:text-[#FFFFFF] placeholder:text-[#6E6E73]/55 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 px-3 pr-10 text-[14px] tabular-nums text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none transition-colors"
                 />
-                <span className="pointer-events-none absolute right-2.5 text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="pointer-events-none absolute right-2.5 text-[11px] text-slate-600 dark:text-[#8E8E93]">
                   cm
                 </span>
               </div>
+              {heightClampedNotice && (
+                <p className="text-[11px] text-[#D97706] dark:text-[#F59E0B]">
+                  Limite massimo automatico: {MAX_HEIGHT_CM} cm.
+                </p>
+              )}
             </div>
           </div>
 
-          <div className="pt-2.5 border-t border-[#E5E5EA] dark:border-[#222225]">
-            <p className="text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+          <PrivatePasswordField
+            id="onb-private-password"
+            label="Password privata cliente (opzionale)"
+            value={privatePassword}
+            onChange={(next) => {
+              setErrorMsg(null);
+              setPrivatePassword(next);
+            }}
+            placeholder={`Es. password di recupero (min. ${MIN_PRIVATE_PASSWORD_LENGTH} caratteri)`}
+            helperText="Permette al cliente di recuperare l'accesso con Nome e Password se dimentica il codice KVC."
+            autoComplete="new-password"
+          />
+
+          <div className="pt-2.5 border-t border-slate-200/90 dark:border-[#222225]">
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
               Al salvataggio verrà generato automaticamente un Codice Cliente univoco{' '}
-              <span className="font-semibold text-[#111113] dark:text-white">
+              <span className="font-semibold text-slate-800 dark:text-white">
                 KVC-XXXXXX
               </span>{' '}
               per l&apos;accesso da Smartphone (visibile nel Profilo Cliente).
@@ -280,17 +328,17 @@ export function OnboardingScreen({
       </section>
 
       {/* Section 2: Fit Check (Anamnesi) */}
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FFFFFF]">
+            <h2 className="text-[13px] font-semibold tracking-tight text-slate-800 dark:text-[#FFFFFF]">
               Fit Check (Anamnesi)
             </h2>
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
               Aggiornabile in qualsiasi momento dal profilo cliente
             </p>
           </div>
-          <span className="text-[12px] tabular-nums font-medium text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
+          <span className="text-[12px] tabular-nums font-medium text-slate-600 dark:text-[#8E8E93] shrink-0">
             {answeredCount}/5
           </span>
         </div>

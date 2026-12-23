@@ -118,14 +118,14 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
         role="dialog"
         aria-modal="true"
         aria-label="Nuovo alimento personalizzato"
-        className="relative z-10 w-full max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225]"
+        className="relative z-10 w-full max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none"
       >
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+        <div className="px-4 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-800 dark:text-white leading-snug break-words">
               Nuovo alimento personalizzato
             </h2>
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-1">
               Valori nutrizionali riferiti a 100 {unit}
             </p>
           </div>
@@ -133,7 +133,7 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
             type="button"
             onClick={onClose}
             aria-label="Chiudi"
-            className="h-9 w-9 rounded-[8px] flex items-center justify-center text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+            className="h-9 w-9 -mr-1.5 -mt-0.5 rounded-[8px] flex items-center justify-center shrink-0 text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>
@@ -141,7 +141,7 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
 
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           <div>
-            <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+            <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
               Nome alimento
             </label>
             <input
@@ -152,16 +152,16 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                 if (error) setError('');
               }}
               placeholder="Es. Pane proteico artigianale"
-              className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm text-[#111113] dark:text-white placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+              className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Unità base
               </label>
-              <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] h-10">
+              <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] h-10">
                 {(['g', 'ml'] as const).map((u) => (
                   <button
                     key={u}
@@ -169,8 +169,8 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                     onClick={() => setUnit(u)}
                     className={`rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
                       unit === u
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#111113] dark:text-white'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white'
+                        : 'text-slate-600 dark:text-[#8E8E93]'
                     }`}
                   >
                     100 {u}
@@ -180,7 +180,7 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Kcal (opz. auto)
               </label>
               <input
@@ -192,16 +192,16 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   setKcal(sanitizeIntegerInput(e.target.value, 950, kcal))
                 }
                 placeholder="Auto da macro"
-                className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white placeholder:font-normal placeholder:text-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-3 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+            <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
               Macronutriente prevalente
             </label>
-            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] h-10">
+            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] h-10">
               {FOOD_MACRO_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
@@ -212,8 +212,8 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   }}
                   className={`rounded-[8px] text-xs transition-colors cursor-pointer ${
                     macroCategory === cat
-                      ? 'bg-white dark:bg-[#2C2C2E] text-[#059669] dark:text-[#10B981] font-semibold'
-                      : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium'
+                      ? 'bg-white dark:bg-[#2C2C2E] text-emerald-800 dark:text-[#10B981] font-semibold'
+                      : 'text-slate-600 dark:text-[#8E8E93] font-medium'
                   }`}
                 >
                   {cat}
@@ -224,7 +224,7 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Proteine (g)
               </label>
               <input
@@ -238,12 +238,12 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   syncInferredMacroCategory(next, carbs, fat);
                 }}
                 placeholder="0"
-                className="w-full h-10 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Carboidrati (g)
               </label>
               <input
@@ -257,12 +257,12 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   syncInferredMacroCategory(protein, next, fat);
                 }}
                 placeholder="0"
-                className="w-full h-10 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Grassi (g)
               </label>
               <input
@@ -276,14 +276,14 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   syncInferredMacroCategory(protein, carbs, next);
                 }}
                 placeholder="0"
-                className="w-full h-10 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Di cui saturi (g)
               </label>
               <input
@@ -297,12 +297,12 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   )
                 }
                 placeholder="0"
-                className="w-full h-10 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                 Fibre (g)
               </label>
               <input
@@ -314,20 +314,20 @@ export function CustomFoodModal({ open, onClose, onSave }: CustomFoodModalProps)
                   setFiber(sanitizeDecimalInput(e.target.value, 100, fiber))
                 }
                 placeholder="0"
-                className="w-full h-10 px-2.5 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
+                className="w-full h-10 px-2.5 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669] dark:focus:ring-[#10B981]"
               />
             </div>
           </div>
 
           {error && (
-            <p className="text-xs text-[#DC2626] dark:text-[#F87171]">{error}</p>
+            <p className="text-xs text-red-700 dark:text-[#F87171]">{error}</p>
           )}
 
           <div className="pt-1 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-4 rounded-[10px] bg-[#F2F2F7] hover:bg-[#E5E5EA] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-xs font-semibold text-[#111113] dark:text-white transition-colors cursor-pointer"
+              className="h-10 px-4 rounded-[10px] bg-slate-100/90 hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] text-xs font-semibold text-slate-800 dark:text-white transition-colors cursor-pointer"
             >
               Annulla
             </button>

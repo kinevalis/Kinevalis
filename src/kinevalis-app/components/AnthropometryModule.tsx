@@ -17,7 +17,7 @@ import { HistoryChartsTab } from './HistoryChartsTab';
 import { ClientWeeklyWeightCard } from './ClientWeeklyWeightCard';
 import { PreTestModal, type PreTestConfirmationPayload } from './PreTestModal';
 
-export type AnthropometrySubTab = 'new' | 'history';
+export type AnthropometrySubTab = 'new' | 'weekly' | 'history';
 
 interface ConfirmedPreTestSession {
   nonce: number;
@@ -27,6 +27,7 @@ interface ConfirmedPreTestSession {
 
 interface AnthropometryModuleProps {
   role: AppRole;
+  isPersonalProfile?: boolean;
   theme: ThemeMode;
   client: ClientProfile;
   todayIso: string;
@@ -45,6 +46,12 @@ const OPERATOR_SUB_TABS: Array<SegmentedTabItem<AnthropometrySubTab>> = [
   { id: 'history', label: 'Storico & Grafici', shortLabel: 'Storico' },
 ];
 
+const PERSONAL_OPERATOR_SUB_TABS: Array<SegmentedTabItem<AnthropometrySubTab>> = [
+  { id: 'new', label: 'Nuova Valutazione', shortLabel: 'Nuova' },
+  { id: 'weekly', label: 'Peso settimanale', shortLabel: 'Peso' },
+  { id: 'history', label: 'Storico & Grafici', shortLabel: 'Storico' },
+];
+
 const CLIENT_SUB_TABS: Array<SegmentedTabItem<AnthropometrySubTab>> = [
   { id: 'new', label: 'Antropometria', shortLabel: 'Antropometria' },
   { id: 'history', label: 'Dati & Storico', shortLabel: 'Storico' },
@@ -52,6 +59,7 @@ const CLIENT_SUB_TABS: Array<SegmentedTabItem<AnthropometrySubTab>> = [
 
 export function AnthropometryModule({
   role,
+  isPersonalProfile = false,
   theme,
   client,
   todayIso,
@@ -69,9 +77,10 @@ export function AnthropometryModule({
 
   const [subTab, setSubTab] = useState<AnthropometrySubTab>(() => {
     if (role === 'client') {
-      return requestedSubTab ? requestedSubTab.tab : 'new';
+      return requestedSubTab?.tab === 'history' ? 'history' : 'new';
     }
     if (editingRecord) return 'new';
+    if (isPersonalProfile && requestedSubTab?.tab === 'weekly') return 'weekly';
     return 'history';
   });
 
@@ -83,35 +92,48 @@ export function AnthropometryModule({
   const lastHandledNonceRef = useRef<number | null>(
     requestedSubTab ? requestedSubTab.nonce : null
   );
-  const prevContextRef = useRef<{ clientId: string; role: AppRole }>({
+  const prevContextRef = useRef<{ clientId: string; role: AppRole; isPersonal: boolean }>({
     clientId: client.id,
     role,
+    isPersonal: isPersonalProfile,
   });
 
   // Reset modal/session state cleanly when switching active client or role
   useEffect(() => {
     if (
       prevContextRef.current.clientId === client.id &&
-      prevContextRef.current.role === role
+      prevContextRef.current.role === role &&
+      prevContextRef.current.isPersonal === isPersonalProfile
     ) {
       return;
     }
-    prevContextRef.current = { clientId: client.id, role };
+    prevContextRef.current = { clientId: client.id, role, isPersonal: isPersonalProfile };
     setPreTestModalOpen(false);
     setPreTestPreferredDate(undefined);
     setConfirmedSession(null);
     setHasUnlockedSession(false);
     setSubTab(role === 'client' ? 'new' : editingRecord ? 'new' : 'history');
-  }, [client.id, role, editingRecord]);
+  }, [client.id, role, isPersonalProfile, editingRecord]);
 
-  // Handle explicit cross-tab navigation requests (e.g. Home "Nuova valutazione")
+  // Handle explicit cross-tab navigation requests (e.g. Home "Nuova valutazione" / "Peso settimanale")
   useEffect(() => {
     if (!requestedSubTab) return;
     if (lastHandledNonceRef.current === requestedSubTab.nonce) return;
     lastHandledNonceRef.current = requestedSubTab.nonce;
 
     if (role === 'client') {
-      setSubTab(requestedSubTab.tab);
+      setSubTab(requestedSubTab.tab === 'history' ? 'history' : 'new');
+      scrollToTopInstant();
+      return;
+    }
+
+    if (requestedSubTab.tab === 'weekly' && isPersonalProfile) {
+      setPreTestModalOpen(false);
+      setPreTestPreferredDate(undefined);
+      setConfirmedSession(null);
+      setHasUnlockedSession(false);
+      onCancelEdit();
+      setSubTab('weekly');
       scrollToTopInstant();
       return;
     }
@@ -135,7 +157,7 @@ export function AnthropometryModule({
       setSubTab('history');
       scrollToTopInstant();
     }
-  }, [requestedSubTab, role, editingRecord]);
+  }, [requestedSubTab, role, isPersonalProfile, editingRecord, onCancelEdit]);
 
   // Inspecting a saved evaluation from Storico opens "Nuova" in read-only locked mode (no Pre-Test modal)
   useEffect(() => {
@@ -157,7 +179,7 @@ export function AnthropometryModule({
 
   const handleSelectSubTab = (next: AnthropometrySubTab) => {
     if (role === 'client') {
-      setSubTab(next);
+      setSubTab(next === 'history' ? 'history' : 'new');
       scrollToTopInstant();
       return;
     }
@@ -167,6 +189,17 @@ export function AnthropometryModule({
         return;
       }
       openPreTestModal();
+      return;
+    }
+
+    if (next === 'weekly' && isPersonalProfile) {
+      setPreTestModalOpen(false);
+      setPreTestPreferredDate(undefined);
+      setConfirmedSession(null);
+      setHasUnlockedSession(false);
+      onCancelEdit();
+      setSubTab('weekly');
+      scrollToTopInstant();
       return;
     }
 
@@ -222,7 +255,15 @@ export function AnthropometryModule({
     [client.measurements]
   );
 
-  const subTabs = role === 'client' ? CLIENT_SUB_TABS : OPERATOR_SUB_TABS;
+  const subTabs =
+    role === 'client'
+      ? CLIENT_SUB_TABS
+      : isPersonalProfile
+      ? PERSONAL_OPERATOR_SUB_TABS
+      : OPERATOR_SUB_TABS;
+
+  const activeSubTab: AnthropometrySubTab =
+    role === 'operator' && !isPersonalProfile && subTab === 'weekly' ? 'history' : subTab;
 
   return (
     <div className="space-y-4">
@@ -230,16 +271,16 @@ export function AnthropometryModule({
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 dark:text-white">
               {role === 'client' ? 'I miei progressi' : 'Valutazione'}
             </h1>
-            <span className="text-[11px] sm:text-xs font-medium tabular-nums text-[#2563EB] dark:text-[#3B82F6]">
+            <span className="text-[11px] sm:text-xs font-medium tabular-nums text-blue-700 dark:text-[#3B82F6]">
               {client.measurements.length}{' '}
               {client.measurements.length === 1 ? 'misura' : 'misure'}
             </span>
           </div>
           {latestMeasurement && (
-            <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+            <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
               Ultima: {formatItalianDate(latestMeasurement.date)}
             </span>
           )}
@@ -247,7 +288,7 @@ export function AnthropometryModule({
 
         <SegmentedControl
           items={subTabs}
-          value={subTab}
+          value={activeSubTab}
           onChange={handleSelectSubTab}
           accent="blue"
           ariaLabel={
@@ -257,7 +298,7 @@ export function AnthropometryModule({
       </div>
 
       {/* Active Sub-Tab View */}
-      {subTab === 'new' &&
+      {activeSubTab === 'new' &&
         (role === 'client' ? (
           <ClientWeeklyWeightCard
             theme={theme}
@@ -284,7 +325,19 @@ export function AnthropometryModule({
           />
         ))}
 
-      {subTab === 'history' && (
+      {role === 'operator' && isPersonalProfile && activeSubTab === 'weekly' && (
+        <ClientWeeklyWeightCard
+          theme={theme}
+          client={client}
+          todayIso={todayIso}
+          isPersonalProfile
+          onSaveMeasurement={onSaveMeasurement}
+          onGoToHistory={() => handleSelectSubTab('history')}
+          onGoToFullEvaluation={() => openPreTestModal()}
+        />
+      )}
+
+      {activeSubTab === 'history' && (
         <HistoryChartsTab
           role={role}
           theme={theme}

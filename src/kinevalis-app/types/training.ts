@@ -19,6 +19,13 @@ export type EquipmentType =
   | 'Corpo Libero'
   | 'Kettlebell';
 
+export type TrainingCategory =
+  | 'forza'
+  | 'potenza'
+  | 'circuit'
+  | 'corsa'
+  | 'mobilita';
+
 export type SetType = 'warmup' | 'working' | 'failure';
 
 export type EffortMetric = 'rpe' | 'rir';
@@ -27,11 +34,59 @@ export type RestTimerAlertMode = 'sound' | 'vibrate' | 'both' | 'visual';
 
 export type ExerciseImageMap = Record<string, string>;
 
+export interface CircuitConfig {
+  rounds: number;
+  workSeconds: number;
+  restSeconds: number;
+  roundRestSeconds: number;
+  stations: string[];
+}
+
+export interface RunningConfig {
+  prescription: string;
+  mode?: string;
+  distanceValue?: string;
+  distanceUnit?: 'km' | 'm';
+  durationMinutes?: string;
+  pace?: string;
+  hrZoneOrRpe?: string;
+  intervalsCount?: number;
+  intervalWork?: string;
+  intervalRest?: string;
+}
+
+export interface RunningLog {
+  distanceValue?: string;
+  distanceUnit?: 'km' | 'm';
+  durationMinutes?: string;
+  pace?: string;
+  hrZoneOrRpe?: string;
+}
+
+export interface MobilityConfig {
+  mode?: 'duration' | 'reps';
+  holdSeconds?: string;
+  reps?: string;
+}
+
+export interface ScheduledWorkout {
+  id: string;
+  workoutId: string;
+  workoutTitle: string;
+  category: TrainingCategory;
+  date: string; // YYYY-MM-DD
+  completed: boolean;
+  completedAt?: string;
+  sessionId?: string;
+  durationSeconds?: number;
+}
+
 export interface ExerciseCatalogItem {
   id: string;
   name: string;
   muscleGroup: MuscleGroup;
   equipment?: EquipmentType;
+  category?: TrainingCategory;
   isCustom?: boolean;
   customImageUrl?: string;
 }
@@ -39,16 +94,31 @@ export interface ExerciseCatalogItem {
 export interface RoutineSetTemplate {
   id: string;
   type: SetType;
+  targetLoad?: string;
+  targetReps?: string;
+  targetEffortMetric?: EffortMetric;
+  targetRpe?: string;
+  targetRir?: string;
 }
 
 export interface RoutineExercise {
   id: string;
   name: string;
   muscleGroup: MuscleGroup;
+  category?: TrainingCategory;
   tut: string;
   restSeconds: number;
   notes: string;
   sets: RoutineSetTemplate[];
+  targetReps?: string;
+  targetLoad?: string;
+  targetEffortMetric?: EffortMetric;
+  targetRpe?: string;
+  targetRir?: string;
+  isBodyweight?: boolean;
+  circuitConfig?: CircuitConfig;
+  runningConfig?: RunningConfig;
+  mobilityConfig?: MobilityConfig;
 }
 
 export interface WorkoutRoutine {
@@ -67,22 +137,40 @@ export interface WorkoutSetLog {
   rpe: string;
   rir: string;
   completed: boolean;
+  targetLoad?: string;
+  targetReps?: string;
+  targetEffortMetric?: EffortMetric;
+  targetRpe?: string;
+  targetRir?: string;
 }
 
 export interface WorkoutExerciseLog {
   id: string;
   name: string;
   muscleGroup: MuscleGroup;
+  category?: TrainingCategory;
   tut: string;
   restSeconds: number;
   notes: string;
   sets: WorkoutSetLog[];
+  targetReps?: string;
+  targetLoad?: string;
+  targetEffortMetric?: EffortMetric;
+  targetRpe?: string;
+  targetRir?: string;
+  isBodyweight?: boolean;
+  circuitConfig?: CircuitConfig;
+  runningConfig?: RunningConfig;
+  mobilityConfig?: MobilityConfig;
+  runningLog?: RunningLog;
 }
 
 export interface ActiveWorkoutSession {
   id: string;
   name: string;
   sourceRoutineId: string | null;
+  scheduledWorkoutId?: string;
+  scheduledDate?: string;
   startedAt: string;
   effortMetric: EffortMetric;
   exercises: WorkoutExerciseLog[];

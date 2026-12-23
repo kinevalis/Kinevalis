@@ -245,4 +245,27 @@ export const EXERCISES_DATABASE: ExerciseCatalogItem[] = [
   { id: 'ex_kb_turkish_getup', name: 'Turkish Get-Up con Kettlebell', muscleGroup: 'Core', equipment: 'Kettlebell' },
   { id: 'ex_cable_woodchopper', name: 'Woodchopper ai Cavi (Taglialegna)', muscleGroup: 'Core', equipment: 'Cavi' },
 
+  // =========================================================================
+  // POTENZA / PLIOMETRIA (20)
+  // =========================================================================
+  { id: 'ex_plyo_box_jump', name: 'Box Jump (Salto su Box)', muscleGroup: 'Quadricipiti', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_broad_jump', name: 'Broad Jump (Salto in Lungo da Fermo)', muscleGroup: 'Glutei', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_depth_jump', name: 'Depth Jump (Salto Reattivo da Box)', muscleGroup: 'Quadricipiti', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_jump_squat', name: 'Jump Squat (Squat Saltato)', muscleGroup: 'Quadricipiti', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_db_jump_squat', name: 'Jump Squat con Manubri', muscleGroup: 'Quadricipiti', equipment: 'Manubri', category: 'potenza' },
+  { id: 'ex_plyo_tuck_jump', name: 'Tuck Jump (Salti Ginocchia al Petto)', muscleGroup: 'Quadricipiti', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_split_jump', name: 'Split Jump (Affondi Saltati Alternati)', muscleGroup: 'Glutei', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_skater_jump', name: 'Skater Jump (Balzi Laterali)', muscleGroup: 'Glutei', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_single_leg_hop', name: 'Single-Leg Hop (Balzi Monopodalici)', muscleGroup: 'Polpacci', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_pogo_jump', name: 'Pogo Jump (Rimbalzi Elastici Caviglia)', muscleGroup: 'Polpacci', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_clap_pushup', name: 'Push-up Pliometrici Esplosivi', muscleGroup: 'Petto', equipment: 'Corpo Libero', category: 'potenza' },
+  { id: 'ex_plyo_hang_power_clean', name: 'Hang Power Clean Bilanciere', muscleGroup: 'Femorali', equipment: 'Bilanciere', category: 'potenza' },
+  { id: 'ex_plyo_power_clean', name: 'Power Clean Bilanciere', muscleGroup: 'Femorali', equipment: 'Bilanciere', category: 'potenza' },
+  { id: 'ex_plyo_hang_snatch', name: 'Hang Power Snatch Bilanciere', muscleGroup: 'Spalle', equipment: 'Bilanciere', category: 'potenza' },
+  { id: 'ex_plyo_push_jerk', name: 'Push Jerk Bilanciere', muscleGroup: 'Spalle', equipment: 'Bilanciere', category: 'potenza' },
+  { id: 'ex_plyo_barbell_thruster', name: 'Thruster Esplosivo Bilanciere', muscleGroup: 'Quadricipiti', equipment: 'Bilanciere', category: 'potenza' },
+  { id: 'ex_plyo_kb_clean_press', name: 'Kettlebell Clean & Push Press', muscleGroup: 'Spalle', equipment: 'Kettlebell', category: 'potenza' },
+  { id: 'ex_plyo_kb_snatch', name: 'Kettlebell Snatch Monolaterale', muscleGroup: 'Spalle', equipment: 'Kettlebell', category: 'potenza' },
+  { id: 'ex_plyo_kb_swing_power', name: 'Kettlebell Swing Esplosivo (Hardstyle)', muscleGroup: 'Glutei', equipment: 'Kettlebell', category: 'potenza' },
+  { id: 'ex_plyo_db_snatch', name: 'Dumbbell Snatch Alternato', muscleGroup: 'Spalle', equipment: 'Manubri', category: 'potenza' },
 ];

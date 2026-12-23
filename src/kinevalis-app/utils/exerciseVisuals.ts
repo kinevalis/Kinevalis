@@ -2,8 +2,25 @@ import type {
   EquipmentType,
   ExerciseCatalogItem,
   MuscleGroup,
+  TrainingCategory,
 } from '../types/training';
-import { BASE_EXERCISES, normalizeExerciseCatalogName } from './training';
+import {
+  BASE_EXERCISES,
+  normalizeExerciseCatalogName,
+  normalizeTrainingCategory,
+} from './training';
+
+/**
+ * Only Forza / Ipertrofia and Potenza / Pliometria support exercise thumbnails,
+ * initials fallback tiles, and technical execution guidelines.
+ * Circuit Training and Corsa intentionally omit images, initials, and guides.
+ */
+export function supportsExerciseVisualsAndGuides(
+  category?: TrainingCategory
+): boolean {
+  const normalized = normalizeTrainingCategory(category);
+  return normalized === 'forza' || normalized === 'potenza';
+}
 
 export type MovementPattern =
   | 'chest_press'
@@ -22,7 +39,7 @@ export type MovementPattern =
   | 'biceps_forearm'
   | 'triceps'
   | 'core'
-  | 'cardio_mobility';
+  | 'plyo_power';
 
 export interface ExerciseExecutionCues {
   setup: string;
@@ -40,8 +57,8 @@ export interface ResolvedExerciseGuide {
   cues: ExerciseExecutionCues;
 }
 
-const CARDIO_MOBILITY_REGEX =
-  /\b(corsa|run|running|tapis|treadmill|cyclette|bike|bici|spin|vogatore|row\s*erg|ellittica|corda|jump\s*rope|cardio|hiit|camminata|walk|stretching|stretch|mobilit|mobility|foam\s*roll|riscaldamento|warm\s*up|defaticamento|cool\s*down|yoga|pilates)\b/i;
+const PLYO_POWER_REGEX =
+  /\b(box\s*jump|depth\s*jump|drop\s*jump|broad\s*jump|jump\s*squat|squat\s*jump|tuck\s*jump|skater\s*jump|pogo|hurdle\s*hop|hop\s*monopodalico|slancio|clean|snatch|jerk|medball|medicine\s*ball|palla\s*medica|slam|throw|plyo|pliometric|esplosiv|clapping\s*push|push\s*press)\b/i;
 
 function formatMuscleLabel(muscle: MuscleGroup): string {
   return muscle === 'Core' ? 'Core / Addome' : muscle;
@@ -53,12 +70,8 @@ function classifyMovementPattern(
 ): MovementPattern {
   const n = name.toLowerCase();
 
-  // Explicit cardio/mobility check for custom Operator exercises (exclude farmer's walk / walking lunges)
-  if (
-    CARDIO_MOBILITY_REGEX.test(n) &&
-    !/farmer|affond|lunge|carry|suitcase/.test(n)
-  ) {
-    return 'cardio_mobility';
+  if (PLYO_POWER_REGEX.test(n)) {
+    return 'plyo_power';
   }
 
   switch (muscleGroup) {
@@ -299,14 +312,14 @@ const PATTERN_DEFAULTS: Record<
       avoid: 'Non inarcare la bassa schiena e non tirare il collo in avanti.',
     },
   },
-  cardio_mobility: {
-    patternLabel: 'Cardio & Mobilità',
-    defaultPrimary: 'Cardio / Mobilità',
-    secondaryMuscles: ['Sistema cardiorespiratorio', 'Articolazioni'],
+  plyo_power: {
+    patternLabel: 'Potenza & Pliometria',
+    defaultPrimary: 'Catena Estensoria / Potenza',
+    secondaryMuscles: ['Quadricipiti', 'Glutei', 'Polpacci', 'Core'],
     cues: {
-      setup: 'Inizia con postura eretta, spalle rilassate e respirazione regolare.',
-      execution: 'Mantieni un ritmo fluido e controllato rispettando la durata o l’intensità indicata.',
-      avoid: 'Evita strappi bruschi a freddo o posture chiuse che limitano il respiro.',
+      setup: 'Carica rapidamente anche e caviglie mantenendo tronco compatto, sguardo avanti e braccia pronte allo slancio.',
+      execution: 'Esprimi la massima velocità di spinta riducendo al minimo il tempo di contatto al suolo.',
+      avoid: 'Atterra morbido assorbendo l’impatto su avampiede-tallone con ginocchia allineate alle punte, senza valgismo.',
     },
   },
 };
@@ -405,14 +418,6 @@ function refineCuesForExercise(
     };
   }
 
-  if (pattern === 'cardio_mobility' && /stretch|mobilit|foam/.test(n)) {
-    return {
-      setup: 'Posizionati in modo confortevole e stabile senza forzare l’articolazione.',
-      execution: 'Raggiungi una tensione dolce e controllata accompagnando il rilascio con espirazioni lente.',
-      avoid: 'Non eseguire molleggi bruschi e fermati sempre prima della soglia del dolore acuto.',
-    };
-  }
-
   return base;
 }
 
@@ -420,8 +425,13 @@ export function resolveExerciseGuide(input: {
   name: string;
   muscleGroup?: MuscleGroup;
   equipment?: EquipmentType;
+  category?: TrainingCategory;
   customExercises?: ExerciseCatalogItem[];
-}): ResolvedExerciseGuide {
+}): ResolvedExerciseGuide | null {
+  if (input.category && !supportsExerciseVisualsAndGuides(input.category)) {
+    return null;
+  }
+
   const key = normalizeExerciseCatalogName(input.name);
   const lowerName = key;
 
@@ -429,6 +439,10 @@ export function resolveExerciseGuide(input: {
   const catalogMatch =
     input.customExercises?.find((ex) => normalizeExerciseCatalogName(ex.name) === key) ??
     BASE_EXERCISES.find((ex) => normalizeExerciseCatalogName(ex.name) === key);
+
+  if (catalogMatch?.category && !supportsExerciseVisualsAndGuides(catalogMatch.category)) {
+    return null;
+  }
 
   const resolvedMuscleGroup = input.muscleGroup ?? catalogMatch?.muscleGroup;
   const resolvedEquipment = input.equipment ?? catalogMatch?.equipment ?? null;
@@ -442,8 +456,6 @@ export function resolveExerciseGuide(input: {
 
   const primaryMuscle = isAdductor
     ? 'Adduttori'
-    : pattern === 'cardio_mobility'
-    ? spec.defaultPrimary
     : resolvedMuscleGroup
     ? formatMuscleLabel(resolvedMuscleGroup)
     : spec.defaultPrimary;

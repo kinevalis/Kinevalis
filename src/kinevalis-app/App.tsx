@@ -7,6 +7,7 @@ import type {
   OperatorProfile,
   PerfTrackAppState,
   ProfileDefaults,
+  SavedDeviceAccess,
   SyncStatus,
   ThemeMode,
 } from './types/anthropometry';
@@ -27,6 +28,13 @@ import {
 } from './utils/authCodes';
 import { getTodayIsoDate } from './utils/calculations';
 import {
+  exceedsNumericLimit,
+  HEIGHT_MAX_ERROR,
+  MAX_BODY_WEIGHT_KG,
+  MAX_HEIGHT_CM,
+  WEIGHT_MAX_ERROR,
+} from './utils/numericInput';
+import {
   loadExerciseImageMap,
   normalizeExerciseImageKey,
   saveExerciseImageMap,
@@ -34,21 +42,30 @@ import {
 import {
   ACTIVE_SESSION_STORAGE_KEY,
   clearActiveSession,
+  clearSavedDeviceAccess,
   createClientProfile,
   createFitCheckHistoryEntry,
   createOperatorProfile,
   getClientFullName,
   getOperatorFullName,
+  getOperatorPersonalClientId,
   INITIAL_FIT_CHECK,
+  isOperatorPersonalClient,
   loadActiveSession,
   loadAppState,
   loadOperators,
+  loadPendingSessionCodeForRehydration,
+  loadSavedDeviceAccess,
   loadSharedCustomExercises,
   loadTheme,
+  normalizeFullNameForMatch,
   purgeClientScopedLocalStorageKeys,
+  SAVED_ACCESS_STORAGE_KEY,
+  sanitizePrivatePassword,
   saveActiveSession,
   saveAppState,
   saveOperators,
+  saveSavedDeviceAccess,
   saveSharedCustomExercises,
   saveTheme,
   type ParsedBackupResult,
@@ -71,6 +88,7 @@ import {
   type ClientCodeAuthResult,
   type ClientRegistrationResult,
   type ClientSelfRegistrationPayload,
+  type NamePasswordAuthResult,
   type OperatorAuthResult,
   type OperatorRegistrationPayload,
 } from './components/AccessScreen';
@@ -107,7 +125,7 @@ function clearInviteCodeFromUrl(): void {
   }
 }
 
-interface KinevalisAppProps {
+export interface KinevalisAppProps {
   onReturnToSite?: () => void;
 }
 
@@ -128,6 +146,9 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const [authSession, setAuthSession] = useState<ActiveAuthSession | null>(() =>
     loadActiveSession(appState.clients, operators)
   );
+  const [savedDeviceAccess, setSavedDeviceAccess] = useState<SavedDeviceAccess | null>(
+    () => loadSavedDeviceAccess()
+  );
   const [unlockedClientId, setUnlockedClientId] = useState<string | null>(() => {
     if (
       authSession?.role === 'client' &&
@@ -146,6 +167,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const [todayIso, setTodayIso] = useState<string>(() => getTodayIsoDate());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const pendingRehydrationAttemptedRef = useRef(false);
 
   const clientsRef = useRef<ClientProfile[]>(appState.clients);
   clientsRef.current = appState.clients;
@@ -163,6 +185,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const clientMigratedRef = useRef(false);
   const catalogMigratedRef = useRef(false);
   const bootstrapOperatorsSyncedRef = useRef(false);
+  const ensuredPersonalForOpRef = useRef<Set<string>>(new Set());
 
   // Subscribe to centralized cloudSyncService status ('synced' | 'syncing' | 'offline')
   useEffect(() => {
@@ -256,11 +279,13 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     };
   }, []);
 
-  // Keep session consistent if explicitly logged out or changed in another browser tab
+  // Keep session & saved device access consistent if changed in another browser tab
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === ACTIVE_SESSION_STORAGE_KEY) {
         setAuthSession(loadActiveSession(clientsRef.current, operatorsRef.current));
+      } else if (e.key === SAVED_ACCESS_STORAGE_KEY) {
+        setSavedDeviceAccess(loadSavedDeviceAccess());
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -275,7 +300,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     };
   }, []);
 
-  const showToast = (message: string) => {
+  const showToast = (message: string, durationMs = 2200) => {
     setToastMessage(message);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -283,7 +308,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimerRef.current = null;
-    }, 2200);
+    }, durationMs);
+  };
+
+  const persistDeviceAccess = (access: SavedDeviceAccess) => {
+    saveSavedDeviceAccess(access);
+    setSavedDeviceAccess(loadSavedDeviceAccess() ?? access);
+  };
+
+  const handleForgetSavedAccess = () => {
+    clearSavedDeviceAccess();
+    setSavedDeviceAccess(null);
   };
 
   // Sync theme with <html class="dark">, meta theme-color, and localStorage
@@ -296,7 +331,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#F5F5F7');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#F5F7FA');
     }
     saveTheme(theme);
   }, [theme]);
@@ -324,6 +359,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   }, [authSession, operators]);
 
   // Multi-operator isolation: Operator View strictly displays ONLY clients belonging to activeOperator
+  // with the Operator's Personal Profile always pinned at the very top of the list.
   const operatorScopedState = useMemo<PerfTrackAppState>(() => {
     if (!activeOperator) {
       return { activeClientId: '', clients: [] };
@@ -331,12 +367,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     const ownClients = appState.clients.filter(
       (c) => c.operatorId === activeOperator.id
     );
-    const activeValid = ownClients.some((c) => c.id === appState.activeClientId);
+    const pinnedOwnClients = [...ownClients].sort((a, b) => {
+      const aPersonal = isOperatorPersonalClient(a, activeOperator) ? 0 : 1;
+      const bPersonal = isOperatorPersonalClient(b, activeOperator) ? 0 : 1;
+      return aPersonal - bPersonal;
+    });
+    const activeValid = pinnedOwnClients.some((c) => c.id === appState.activeClientId);
     return {
       activeClientId: activeValid
         ? appState.activeClientId
-        : ownClients[0]?.id ?? '',
-      clients: ownClients,
+        : pinnedOwnClients[0]?.id ?? '',
+      clients: pinnedOwnClients,
     };
   }, [activeOperator, appState]);
 
@@ -661,6 +702,103 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     );
   }, [authSession, appState.clients, operatorScopedState]);
 
+  // 5. CLIENT VIEW ONLY: Subscribe to linked Operator profile so Chat header shows their live name
+  useEffect(() => {
+    if (authSession?.role !== 'client') return undefined;
+    const linkedOperatorId = activeClient?.operatorId;
+    if (!linkedOperatorId) return undefined;
+
+    const unsubscribe = cloudSyncService.subscribeSingleOperator(
+      linkedOperatorId,
+      (remoteOp) => {
+        setOperators((prev) => {
+          const exists = prev.some((op) => op.id === remoteOp.id);
+          const next = exists
+            ? prev.map((op) => (op.id === remoteOp.id ? remoteOp : op))
+            : [...prev, remoteOp];
+          operatorsRef.current = next;
+          saveOperators(next);
+          return next;
+        });
+      }
+    );
+
+    return () => unsubscribe();
+  }, [authSession?.role, activeClient?.operatorId]);
+
+  const linkedOperatorForClient = useMemo<OperatorProfile | null>(() => {
+    if (authSession?.role !== 'client' || !activeClient?.operatorId) return null;
+    return operators.find((op) => op.id === activeClient.operatorId) ?? null;
+  }, [authSession?.role, activeClient?.operatorId, operators]);
+
+  // Backfill saved device access automatically for any already-authenticated session
+  useEffect(() => {
+    if (authSession?.role === 'operator' && activeOperator) {
+      const expectedName = getOperatorFullName(activeOperator);
+      if (
+        !savedDeviceAccess ||
+        savedDeviceAccess.role !== 'operator' ||
+        savedDeviceAccess.code !== activeOperator.operatorCode ||
+        savedDeviceAccess.fullName !== expectedName
+      ) {
+        persistDeviceAccess({
+          code: activeOperator.operatorCode,
+          role: 'operator',
+          fullName: expectedName,
+        });
+      }
+    } else if (authSession?.role === 'client' && activeClient) {
+      const expectedName = getClientFullName(activeClient);
+      if (
+        !savedDeviceAccess ||
+        savedDeviceAccess.role !== 'client' ||
+        savedDeviceAccess.code !== activeClient.inviteCode ||
+        savedDeviceAccess.fullName !== expectedName
+      ) {
+        persistDeviceAccess({
+          code: activeClient.inviteCode,
+          role: 'client',
+          fullName: expectedName,
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    authSession?.role,
+    activeOperator?.id,
+    activeOperator?.operatorCode,
+    activeOperator?.firstName,
+    activeOperator?.lastName,
+    activeClient?.id,
+    activeClient?.inviteCode,
+    activeClient?.firstName,
+    activeClient?.lastName,
+  ]);
+
+  // Auto-rehydrate from Firestore if local active session still holds a KVO/KVC code
+  // while the browser's local profile cache was cleared
+  useEffect(() => {
+    if (authSession || pendingRehydrationAttemptedRef.current) return;
+    const pending = loadPendingSessionCodeForRehydration();
+    if (!pending) return;
+    pendingRehydrationAttemptedRef.current = true;
+
+    void (async () => {
+      if (pending.role === 'operator') {
+        const res = await handleOperatorLoginByCode(pending.code);
+        if (res.status === 'error') {
+          clearActiveSession();
+        }
+      } else {
+        const res = await handleClientLoginByCode(pending.code);
+        if (res.status === 'error') {
+          clearActiveSession();
+        }
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authSession]);
+
   // Safety fallback if a logged-in Operator or Client profile is missing from cache
   useEffect(() => {
     if (authSession?.role === 'client' && !activeClient) {
@@ -698,6 +836,143 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     saveOperators(next);
   };
 
+  /**
+   * Ensures an Operator always has an active Personal Profile inside `clients`
+   * (`isOperatorPersonalProfile: true`, `operatorId: operator.id`) linked via `operator.personalClientId`,
+   * without altering any existing external clients.
+   */
+  const ensureOperatorPersonalProfile = async (
+    operator: OperatorProfile,
+    options?: { selectIfEmpty?: boolean; forceSelect?: boolean }
+  ): Promise<{ operator: OperatorProfile; personalClient: ClientProfile }> => {
+    const expectedPersonalId =
+      operator.personalClientId || getOperatorPersonalClientId(operator.id);
+
+    const existingLocal =
+      clientsRef.current.find(
+        (c) =>
+          c.id === expectedPersonalId ||
+          (c.operatorId === operator.id && c.isOperatorPersonalProfile === true)
+      ) ?? null;
+
+    let resolvedPersonal = existingLocal;
+    let shouldSyncPersonalToCloud = false;
+
+    if (resolvedPersonal) {
+      if (
+        resolvedPersonal.operatorId !== operator.id ||
+        resolvedPersonal.isOperatorPersonalProfile !== true
+      ) {
+        const { client: stamped } = stampClientDiff(resolvedPersonal, {
+          ...resolvedPersonal,
+          operatorId: operator.id,
+          isOperatorPersonalProfile: true,
+          onboardingCompleted: true,
+        });
+        resolvedPersonal = stamped;
+        shouldSyncPersonalToCloud = true;
+      }
+    } else {
+      // Check Firestore first so logging in on a new device recovers the existing Personal Profile
+      const cloudFetch = await cloudSyncService.getClientByIdFromCloud(expectedPersonalId);
+      if (cloudFetch.client) {
+        resolvedPersonal = cloudFetch.client;
+        if (
+          resolvedPersonal.operatorId !== operator.id ||
+          resolvedPersonal.isOperatorPersonalProfile !== true
+        ) {
+          const { client: stamped } = stampClientDiff(resolvedPersonal, {
+            ...resolvedPersonal,
+            operatorId: operator.id,
+            isOperatorPersonalProfile: true,
+            onboardingCompleted: true,
+          });
+          resolvedPersonal = stamped;
+          shouldSyncPersonalToCloud = true;
+        }
+      } else {
+        const inviteCode = await cloudSyncService.generateUniqueCloudInviteCode(
+          clientsRef.current.map((c) => c.inviteCode)
+        );
+        resolvedPersonal = createClientProfile(operator.firstName, operator.lastName, {
+          id: expectedPersonalId,
+          operatorId: operator.id,
+          isOperatorPersonalProfile: true,
+          inviteCode,
+          pinPromptCompleted: true,
+          onboardingCompleted: true,
+          defaults: { sex: 'M', age: '', heightCm: '' },
+          fitCheck: { ...INITIAL_FIT_CHECK },
+          fitCheckHistory: [],
+          measurements: [],
+        });
+        shouldSyncPersonalToCloud = true;
+      }
+    }
+
+    const personalClient = resolvedPersonal;
+    const existsInState = clientsRef.current.some((c) => c.id === personalClient.id);
+    const nextClients = existsInState
+      ? clientsRef.current.map((c) => (c.id === personalClient.id ? personalClient : c))
+      : [personalClient, ...clientsRef.current];
+    clientsRef.current = nextClients;
+
+    setAppState((prev) => {
+      const ownExistingValid = nextClients.some(
+        (c) => c.operatorId === operator.id && c.id === prev.activeClientId
+      );
+      const nextActiveId = options?.forceSelect
+        ? personalClient.id
+        : ownExistingValid
+        ? prev.activeClientId
+        : options?.selectIfEmpty !== false
+        ? personalClient.id
+        : prev.activeClientId;
+      const nextState: PerfTrackAppState = {
+        activeClientId: nextActiveId,
+        clients: nextClients,
+      };
+      saveAppState(nextState);
+      return nextState;
+    });
+
+    let updatedOperator = operator;
+    if (operator.personalClientId !== personalClient.id) {
+      updatedOperator = {
+        ...operator,
+        personalClientId: personalClient.id,
+        updatedAt: new Date().toISOString(),
+      };
+      upsertOperatorLocal(updatedOperator);
+      void cloudSyncService.saveOperatorImmediate(updatedOperator);
+    }
+
+    if (shouldSyncPersonalToCloud) {
+      void cloudSyncService.syncClientImmediate(personalClient, ['identity']);
+    }
+
+    return { operator: updatedOperator, personalClient };
+  };
+
+  // Automatic backfill for existing logged-in Operators who don't yet have a Personal Profile
+  useEffect(() => {
+    if (authSession?.role !== 'operator' || !activeOperator) return;
+    const hasPersonalInCache = clientsRef.current.some(
+      (c) =>
+        c.operatorId === activeOperator.id &&
+        isOperatorPersonalClient(c, activeOperator)
+    );
+    if (activeOperator.personalClientId && hasPersonalInCache) {
+      ensuredPersonalForOpRef.current.add(activeOperator.id);
+      return;
+    }
+    if (ensuredPersonalForOpRef.current.has(activeOperator.id)) return;
+    ensuredPersonalForOpRef.current.add(activeOperator.id);
+
+    void ensureOperatorPersonalProfile(activeOperator, { selectIfEmpty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authSession?.role, activeOperator?.id, activeOperator?.personalClientId]);
+
   // ============================================================================
   // Operator Authentication & Registration (KVO-XXXXXX)
   // ============================================================================
@@ -732,15 +1007,27 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     }
 
     upsertOperatorLocal(matchedOperator);
+    const { operator: syncedOperator } = await ensureOperatorPersonalProfile(
+      matchedOperator,
+      { selectIfEmpty: true }
+    );
+    ensuredPersonalForOpRef.current.add(syncedOperator.id);
+
     const session: ActiveAuthSession = {
       role: 'operator',
-      operatorId: matchedOperator.id,
+      operatorId: syncedOperator.id,
+      code: syncedOperator.operatorCode,
     };
     saveActiveSession(session);
+    persistDeviceAccess({
+      code: syncedOperator.operatorCode,
+      role: 'operator',
+      fullName: getOperatorFullName(syncedOperator),
+    });
     setAuthSession(session);
     scrollToTopInstant();
-    showToast(`Bentornato, ${matchedOperator.firstName}`);
-    return { status: 'ok', operator: matchedOperator };
+    showToast(`Bentornato, ${syncedOperator.firstName}`);
+    return { status: 'ok', operator: syncedOperator };
   };
 
   const handleOperatorRegister = async (
@@ -750,42 +1037,75 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       operatorsRef.current.map((op) => op.operatorCode)
     );
 
-    const newOperator = createOperatorProfile(payload.firstName, payload.lastName, {
+    const baseOperator = createOperatorProfile(payload.firstName, payload.lastName, {
       operatorCode,
+      privatePassword: payload.privatePassword,
       qualification: payload.qualification,
     });
+    const personalClientId = getOperatorPersonalClientId(baseOperator.id);
+    const newOperator: OperatorProfile = {
+      ...baseOperator,
+      personalClientId,
+    };
+
+    const personalInviteCode = await cloudSyncService.generateUniqueCloudInviteCode(
+      clientsRef.current.map((c) => c.inviteCode)
+    );
+    const personalClient = createClientProfile(
+      newOperator.firstName,
+      newOperator.lastName,
+      {
+        id: personalClientId,
+        operatorId: newOperator.id,
+        isOperatorPersonalProfile: true,
+        inviteCode: personalInviteCode,
+        pinPromptCompleted: true,
+        onboardingCompleted: true,
+        defaults: { sex: 'M', age: '', heightCm: '' },
+        fitCheck: { ...INITIAL_FIT_CHECK },
+        fitCheckHistory: [],
+        measurements: [],
+      }
+    );
 
     upsertOperatorLocal(newOperator);
     void cloudSyncService.saveOperatorImmediate(newOperator);
+    persistDeviceAccess({
+      code: newOperator.operatorCode,
+      role: 'operator',
+      fullName: getOperatorFullName(newOperator),
+    });
 
     // Backward-compatible migration: attach any pre-existing local clients lacking operatorId
     // to the first Operator profile created on this device so zero existing data is ever lost.
     let migratedClientsCount = 0;
-    const unassignedClients = clientsRef.current.filter((c) => !c.operatorId);
-    if (unassignedClients.length > 0) {
-      const upgradedClients: ClientProfile[] = [];
-      const nextClients = clientsRef.current.map((c) => {
-        if (c.operatorId) return c;
-        const { client: stamped } = stampClientDiff(c, {
-          ...c,
-          operatorId: newOperator.id,
-        });
-        upgradedClients.push(stamped);
-        return stamped;
+    const upgradedClients: ClientProfile[] = [];
+    const existingAfterMigration = clientsRef.current.map((c) => {
+      if (c.operatorId) return c;
+      const { client: stamped } = stampClientDiff(c, {
+        ...c,
+        operatorId: newOperator.id,
       });
-      migratedClientsCount = upgradedClients.length;
-      clientsRef.current = nextClients;
-      setAppState((prev) => {
-        const nextState: PerfTrackAppState = {
-          activeClientId: prev.activeClientId || upgradedClients[0]?.id || '',
-          clients: nextClients,
-        };
-        saveAppState(nextState);
-        return nextState;
-      });
-      for (const client of upgradedClients) {
-        void cloudSyncService.syncClientImmediate(client, ['identity']);
-      }
+      upgradedClients.push(stamped);
+      return stamped;
+    });
+    migratedClientsCount = upgradedClients.length;
+
+    const nextClients = [personalClient, ...existingAfterMigration];
+    clientsRef.current = nextClients;
+    setAppState(() => {
+      const nextState: PerfTrackAppState = {
+        activeClientId: personalClient.id,
+        clients: nextClients,
+      };
+      saveAppState(nextState);
+      return nextState;
+    });
+
+    ensuredPersonalForOpRef.current.add(newOperator.id);
+    void cloudSyncService.syncClientImmediate(personalClient, ['identity']);
+    for (const client of upgradedClients) {
+      void cloudSyncService.syncClientImmediate(client, ['identity']);
     }
 
     return {
@@ -797,14 +1117,45 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
 
   const handleEnterOperatorHome = (operator: OperatorProfile) => {
     upsertOperatorLocal(operator);
+    if (operator.personalClientId) {
+      setAppState((prev) => {
+        if (!prev.clients.some((c) => c.id === operator.personalClientId)) return prev;
+        const nextState: PerfTrackAppState = {
+          ...prev,
+          activeClientId: operator.personalClientId!,
+        };
+        saveAppState(nextState);
+        return nextState;
+      });
+    }
     const session: ActiveAuthSession = {
       role: 'operator',
       operatorId: operator.id,
+      code: operator.operatorCode,
     };
     saveActiveSession(session);
+    persistDeviceAccess({
+      code: operator.operatorCode,
+      role: 'operator',
+      fullName: getOperatorFullName(operator),
+    });
     setAuthSession(session);
     scrollToTopInstant();
-    showToast('Vista Operatore attiva');
+    showToast('Profilo Personale Operatore pronto');
+  };
+
+  const handleUpdateOperatorPassword = async (newPassword: string): Promise<void> => {
+    if (!activeOperator) return;
+    const clean = sanitizePrivatePassword(newPassword);
+    if (!clean) return;
+    const updatedOperator: OperatorProfile = {
+      ...activeOperator,
+      privatePassword: clean,
+      updatedAt: new Date().toISOString(),
+    };
+    upsertOperatorLocal(updatedOperator);
+    await cloudSyncService.saveOperatorImmediate(updatedOperator);
+    showToast('Password privata Operatore aggiornata');
   };
 
   // Operator links an existing self-registered client via KVC-XXXXXX
@@ -946,8 +1297,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     setInitialClientCode(undefined);
     markClientPinUnlockedForSession(mergedClient.id);
     setUnlockedClientId(mergedClient.id);
-    const session: ActiveAuthSession = { role: 'client', clientId: mergedClient.id };
+    const session: ActiveAuthSession = {
+      role: 'client',
+      clientId: mergedClient.id,
+      code: mergedClient.inviteCode,
+    };
     saveActiveSession(session);
+    persistDeviceAccess({
+      code: mergedClient.inviteCode,
+      role: 'client',
+      fullName: getClientFullName(mergedClient),
+    });
     setAuthSession(session);
     scrollToTopInstant();
     showToast(`Bentornato, ${mergedClient.firstName}`);
@@ -957,6 +1317,10 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const handleClientSelfRegister = async (
     payload: ClientSelfRegistrationPayload
   ): Promise<ClientRegistrationResult> => {
+    if (exceedsNumericLimit(payload.heightCm, MAX_HEIGHT_CM)) {
+      return { status: 'error', message: HEIGHT_MAX_ERROR };
+    }
+
     let resolvedOperatorId: string | undefined;
     let linkedOperatorName: string | undefined;
 
@@ -980,6 +1344,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       }
       resolvedOperatorId = matchedOp.id;
       linkedOperatorName = getOperatorFullName(matchedOp);
+      upsertOperatorLocal(matchedOp);
     }
 
     const inviteCode = await cloudSyncService.generateUniqueCloudInviteCode(
@@ -989,6 +1354,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     const newClient = createClientProfile(payload.firstName, payload.lastName, {
       ...(resolvedOperatorId ? { operatorId: resolvedOperatorId } : {}),
       inviteCode,
+      privatePassword: payload.privatePassword,
       pinPromptCompleted: false,
       avatarUrl: payload.avatarUrl,
       birthDate: payload.birthDate,
@@ -1012,6 +1378,12 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       };
       saveAppState(nextState);
       return nextState;
+    });
+
+    persistDeviceAccess({
+      code: newClient.inviteCode,
+      role: 'client',
+      fullName: getClientFullName(newClient),
     });
 
     void cloudSyncService.syncClientImmediate(newClient, ['identity', 'avatar']);
@@ -1071,11 +1443,152 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     markClientPinUnlockedForSession(updated.id);
     setUnlockedClientId(updated.id);
 
-    const session: ActiveAuthSession = { role: 'client', clientId: updated.id };
+    const session: ActiveAuthSession = {
+      role: 'client',
+      clientId: updated.id,
+      code: updated.inviteCode,
+    };
     saveActiveSession(session);
+    persistDeviceAccess({
+      code: updated.inviteCode,
+      role: 'client',
+      fullName: getClientFullName(updated),
+    });
     setAuthSession(session);
     scrollToTopInstant();
     showToast(pin ? 'PIN privacy attivato' : 'Accesso diretto attivo');
+  };
+
+  // Alternative recovery login: Name + Private Password across `operators` & `clients`
+  const handleLoginByNameAndPassword = async (
+    rawFullName: string,
+    rawPassword: string
+  ): Promise<NamePasswordAuthResult> => {
+    const targetName = normalizeFullNameForMatch(rawFullName);
+    const cleanPassword = rawPassword.trim();
+
+    let lookup = await cloudSyncService.findProfileByNameAndPassword(
+      rawFullName,
+      cleanPassword
+    );
+
+    // Offline fallback against locally cached operators and clients
+    if (lookup.kind === 'none' && lookup.offline) {
+      const localOp =
+        operatorsRef.current.find(
+          (op) =>
+            op.privatePassword === cleanPassword &&
+            normalizeFullNameForMatch(getOperatorFullName(op)) === targetName
+        ) ?? null;
+      if (localOp) {
+        lookup = { kind: 'operator', operator: localOp, offline: false };
+      } else {
+        const localClient =
+          clientsRef.current.find(
+            (c) =>
+              !c.isOperatorPersonalProfile &&
+              c.privatePassword === cleanPassword &&
+              normalizeFullNameForMatch(getClientFullName(c)) === targetName
+          ) ??
+          clientsRef.current.find(
+            (c) =>
+              c.privatePassword === cleanPassword &&
+              normalizeFullNameForMatch(getClientFullName(c)) === targetName
+          ) ??
+          null;
+        if (localClient) {
+          lookup = { kind: 'client', client: localClient, offline: false };
+        }
+      }
+    }
+
+    if (lookup.kind === 'none') {
+      return {
+        status: 'error',
+        message: lookup.offline
+          ? 'Connessione internet assente. Torna online per accedere con Nome e Password.'
+          : 'Nome e cognome o password privata non corretti',
+      };
+    }
+
+    if (lookup.kind === 'operator') {
+      upsertOperatorLocal(lookup.operator);
+      const { operator: syncedOperator } = await ensureOperatorPersonalProfile(
+        lookup.operator,
+        { selectIfEmpty: true }
+      );
+      ensuredPersonalForOpRef.current.add(syncedOperator.id);
+
+      const session: ActiveAuthSession = {
+        role: 'operator',
+        operatorId: syncedOperator.id,
+        code: syncedOperator.operatorCode,
+      };
+      saveActiveSession(session);
+      persistDeviceAccess({
+        code: syncedOperator.operatorCode,
+        role: 'operator',
+        fullName: getOperatorFullName(syncedOperator),
+      });
+      setAuthSession(session);
+      scrollToTopInstant();
+      showToast(
+        `Accesso riuscito · Codice recuperato: ${syncedOperator.operatorCode}`,
+        4500
+      );
+      return {
+        status: 'ok',
+        code: syncedOperator.operatorCode,
+        role: 'operator',
+      };
+    }
+
+    const matchedClient = lookup.client;
+    const existing = clientsRef.current.find((c) => c.id === matchedClient.id);
+    const mergedClient = existing
+      ? mergeClientProfiles(existing, matchedClient)
+      : matchedClient;
+    const nextClients = existing
+      ? clientsRef.current.map((c) => (c.id === mergedClient.id ? mergedClient : c))
+      : [...clientsRef.current, mergedClient];
+    clientsRef.current = nextClients;
+
+    setAppState((prev) => {
+      const nextState: PerfTrackAppState = {
+        activeClientId: prev.activeClientId || mergedClient.id,
+        clients: nextClients,
+      };
+      saveAppState(nextState);
+      return nextState;
+    });
+
+    clearInviteCodeFromUrl();
+    setInitialClientCode(undefined);
+    markClientPinUnlockedForSession(mergedClient.id);
+    setUnlockedClientId(mergedClient.id);
+
+    const session: ActiveAuthSession = {
+      role: 'client',
+      clientId: mergedClient.id,
+      code: mergedClient.inviteCode,
+    };
+    saveActiveSession(session);
+    persistDeviceAccess({
+      code: mergedClient.inviteCode,
+      role: 'client',
+      fullName: getClientFullName(mergedClient),
+    });
+    setAuthSession(session);
+    scrollToTopInstant();
+    showToast(
+      `Accesso riuscito · Codice recuperato: ${mergedClient.inviteCode}`,
+      4500
+    );
+    return {
+      status: 'ok',
+      code: mergedClient.inviteCode,
+      role: 'client',
+    };
   };
 
   // Used from ClientAvatarModal (enable/change/disable) and ClientPinLockScreen (recovery)
@@ -1123,6 +1636,33 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     showToast(newPin ? 'PIN a 4 cifre salvato' : 'PIN a 4 cifre disattivato');
   };
 
+  const handleUpdateActiveClientPassword = async (newPassword: string): Promise<void> => {
+    if (!activeClient) return;
+    const clean = sanitizePrivatePassword(newPassword);
+    if (!clean) return;
+    const current =
+      clientsRef.current.find((c) => c.id === activeClient.id) ?? activeClient;
+
+    const { client: stamped, changedSections } = stampClientDiff(current, {
+      ...current,
+      privatePassword: clean,
+    });
+    const nextClients = clientsRef.current.map((c) =>
+      c.id === stamped.id ? stamped : c
+    );
+    clientsRef.current = nextClients;
+
+    setAppState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) => (c.id === stamped.id ? stamped : c)),
+    }));
+
+    if (changedSections.length > 0) {
+      await cloudSyncService.syncClientImmediate(stamped, changedSections);
+    }
+    showToast('Password privata salvata');
+  };
+
   // Used from ClientAvatarModal so self-registered Clients can link an Operator later
   const handleClientLinkOperatorByCode = async (
     rawOperatorCode: string
@@ -1151,6 +1691,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       };
     }
 
+    upsertOperatorLocal(matchedOp);
     updateActiveClient((client) => ({
       ...client,
       operatorId: matchedOp!.id,
@@ -1292,12 +1833,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   // Operator Onboarding completion (attaches activeOperator.id + generates unique KVC-XXXXXX)
   const handleCompleteOnboarding = async (payload: OnboardingSubmission) => {
     if (!activeOperator) return;
+    if (exceedsNumericLimit(payload.heightCm, MAX_HEIGHT_CM)) {
+      showToast(HEIGHT_MAX_ERROR);
+      return;
+    }
     const inviteCode = await cloudSyncService.generateUniqueCloudInviteCode(
       clientsRef.current.map((c) => c.inviteCode)
     );
     const newClient = createClientProfile(payload.firstName, payload.lastName, {
       operatorId: activeOperator.id,
       inviteCode,
+      ...(payload.privatePassword ? { privatePassword: payload.privatePassword } : {}),
       pinPromptCompleted: false,
       birthDate: payload.birthDate,
       onboardingCompleted: true,
@@ -1332,9 +1878,15 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const handleSaveProfileInfo = (payload: {
     firstName: string;
     lastName: string;
+    privatePassword?: string;
     birthDate?: string;
     defaults: ProfileDefaults;
   }) => {
+    if (exceedsNumericLimit(payload.defaults.heightCm, MAX_HEIGHT_CM)) {
+      showToast(HEIGHT_MAX_ERROR);
+      return;
+    }
+    const cleanPassword = sanitizePrivatePassword(payload.privatePassword);
     updateActiveClient((client) => {
       const next: ClientProfile = {
         ...client,
@@ -1342,6 +1894,9 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
         lastName: payload.lastName,
         defaults: payload.defaults,
       };
+      if (cleanPassword) {
+        next.privatePassword = cleanPassword;
+      }
       if (payload.birthDate) {
         next.birthDate = payload.birthDate;
       } else {
@@ -1349,6 +1904,22 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       }
       return next;
     });
+
+    // If editing the Operator's own Personal Profile and a password was provided, keep Operator doc in sync
+    if (
+      activeOperator &&
+      activeClient &&
+      isOperatorPersonalClient(activeClient, activeOperator) &&
+      cleanPassword
+    ) {
+      const updatedOp: OperatorProfile = {
+        ...activeOperator,
+        privatePassword: cleanPassword,
+        updatedAt: new Date().toISOString(),
+      };
+      upsertOperatorLocal(updatedOp);
+      void cloudSyncService.saveOperatorImmediate(updatedOp);
+    }
   };
 
   const handleSaveFitCheckUpdate = (nextFitCheck: FitCheckData) => {
@@ -1376,8 +1947,10 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   const handleDeleteClient = (clientId: string) => {
     if (authSession?.role !== 'operator' || !activeOperator) return;
     if (operatorScopedState.clients.length <= 1) return;
-    const targetExists = operatorScopedState.clients.some((c) => c.id === clientId);
-    if (!targetExists) return;
+    const targetClient = operatorScopedState.clients.find((c) => c.id === clientId);
+    if (!targetClient) return;
+    // Operator's Personal Profile is strictly protected from accidental deletion
+    if (isOperatorPersonalClient(targetClient, activeOperator)) return;
 
     const wasActive = appState.activeClientId === clientId;
 
@@ -1386,11 +1959,16 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
         (c) => c.operatorId === activeOperator.id && c.id !== clientId
       );
       if (remainingOwn.length === 0) return prev;
+      const personalFallback = remainingOwn.find((c) =>
+        isOperatorPersonalClient(c, activeOperator)
+      );
       const remainingAll = prev.clients.filter((c) => c.id !== clientId);
       const nextState: PerfTrackAppState = {
         clients: remainingAll,
         activeClientId:
-          prev.activeClientId === clientId ? remainingOwn[0].id : prev.activeClientId,
+          prev.activeClientId === clientId
+            ? personalFallback?.id ?? remainingOwn[0].id
+            : prev.activeClientId,
       };
       clientsRef.current = remainingAll;
       saveAppState(nextState);
@@ -1407,6 +1985,14 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
 
   // Measurement CRUD handlers scoped to active client
   const handleSaveMeasurement = (record: MeasurementRecord) => {
+    if (record.heightCm > MAX_HEIGHT_CM) {
+      showToast(HEIGHT_MAX_ERROR);
+      return;
+    }
+    if (record.weightKg !== null && record.weightKg > MAX_BODY_WEIGHT_KG) {
+      showToast(WEIGHT_MAX_ERROR);
+      return;
+    }
     updateActiveClient((client) => ({
       ...client,
       measurements: [record, ...client.measurements],
@@ -1415,6 +2001,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
 
   const handleUpdateMeasurement = (updatedRecord: MeasurementRecord) => {
     if (authSession?.role !== 'operator') return;
+    if (updatedRecord.heightCm > MAX_HEIGHT_CM) {
+      showToast(HEIGHT_MAX_ERROR);
+      return;
+    }
+    if (
+      updatedRecord.weightKg !== null &&
+      updatedRecord.weightKg > MAX_BODY_WEIGHT_KG
+    ) {
+      showToast(WEIGHT_MAX_ERROR);
+      return;
+    }
     updateActiveClient((client) => ({
       ...client,
       measurements: client.measurements.map((m) =>
@@ -1436,6 +2033,10 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   };
 
   const handleUpdateDefaults = (defaults: ProfileDefaults) => {
+    if (exceedsNumericLimit(defaults.heightCm, MAX_HEIGHT_CM)) {
+      showToast(HEIGHT_MAX_ERROR);
+      return;
+    }
     updateActiveClient((client) => ({
       ...client,
       defaults,
@@ -1450,13 +2051,26 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
         ...c,
         operatorId: activeOperator.id,
       }));
+      // Preserve the Operator's Personal Profile if the imported backup doesn't include it
+      const existingPersonal = clientsRef.current.find(
+        (c) =>
+          c.operatorId === activeOperator.id &&
+          isOperatorPersonalClient(c, activeOperator)
+      );
+      const backupIncludesPersonal = scopedImported.some((c) =>
+        isOperatorPersonalClient(c, activeOperator)
+      );
+      const ownCombined =
+        existingPersonal && !backupIncludesPersonal
+          ? [existingPersonal, ...scopedImported]
+          : scopedImported;
       const otherOperatorClients = clientsRef.current.filter(
         (c) => c.operatorId && c.operatorId !== activeOperator.id
       );
-      const nextAll = [...scopedImported, ...otherOperatorClients];
+      const nextAll = [...ownCombined, ...otherOperatorClients];
       clientsRef.current = nextAll;
       setAppState({
-        activeClientId: parsed.activeClientId,
+        activeClientId: parsed.activeClientId || ownCombined[0]?.id || '',
         clients: nextAll,
       });
       for (const client of scopedImported) {
@@ -1574,22 +2188,36 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   // Root-Level Routing: AccessScreen | ClientPinLockScreen | OperatorShell | ClientShell
   // ============================================================================
 
+  const toastBanner = toastMessage ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-[70px] sm:bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] px-3.5 py-2 rounded-lg bg-slate-800 dark:bg-white text-white dark:text-[#111113] border border-[#222225] dark:border-[#E5E5EA] text-[12px] font-medium text-center leading-snug pointer-events-none shadow-lg"
+    >
+      {toastMessage}
+    </div>
+  ) : null;
+
   if (!authSession) {
     return (
       <>
-        <PwaInstallBanner />
         <AccessScreen
           theme={theme}
           initialClientCode={initialClientCode}
+          savedDeviceAccess={savedDeviceAccess}
+          onReturnToSite={onReturnToSite}
           onToggleTheme={handleToggleTheme}
+          onForgetSavedAccess={handleForgetSavedAccess}
           onOperatorLoginByCode={handleOperatorLoginByCode}
           onOperatorRegister={handleOperatorRegister}
           onEnterOperatorHome={handleEnterOperatorHome}
           onClientLoginByCode={handleClientLoginByCode}
           onClientSelfRegister={handleClientSelfRegister}
           onClientCompletePinChoice={handleClientCompletePinChoice}
-          onReturnToSite={onReturnToSite}
+          onLoginByNameAndPassword={handleLoginByNameAndPassword}
         />
+        <PwaInstallBanner />
+        {toastBanner}
       </>
     );
   }
@@ -1607,7 +2235,6 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   if (clientNeedsPinUnlock && activeClient) {
     return (
       <>
-        <PwaInstallBanner />
         <ClientPinLockScreen
           theme={theme}
           client={activeClient}
@@ -1619,13 +2246,13 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onResetPinWithCode={handleUpdateActiveClientPin}
           onLogout={handleConfirmLogout}
         />
+        {toastBanner}
       </>
     );
   }
 
   return (
     <>
-      <PwaInstallBanner />
       {authSession.role === 'operator' && activeOperator ? (
         <OperatorShell
           theme={theme}
@@ -1640,6 +2267,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onToggleTheme={handleToggleTheme}
           onChangeRestAlertMode={setRestAlertMode}
           onLinkClientByCode={handleLinkClientByCode}
+          onUpdateOperatorPassword={handleUpdateOperatorPassword}
           onSelectClient={handleSelectClient}
           onCompleteOnboarding={handleCompleteOnboarding}
           onSaveProfileInfo={handleSaveProfileInfo}
@@ -1662,6 +2290,11 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           syncStatus={syncStatus}
           todayIso={todayIso}
           client={activeClient}
+          linkedOperatorName={
+            linkedOperatorForClient
+              ? getOperatorFullName(linkedOperatorForClient)
+              : undefined
+          }
           exerciseImages={exerciseImages}
           sharedCustomExercises={sharedCustomExercises}
           restAlertMode={restAlertMode}
@@ -1671,6 +2304,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onUpdateClientNutrition={updateActiveClientNutrition}
           onUpdateClientAvatar={handleUpdateActiveClientAvatar}
           onUpdateClientPin={handleUpdateActiveClientPin}
+          onUpdateClientPassword={handleUpdateActiveClientPassword}
           onLinkOperatorByCode={handleClientLinkOperatorByCode}
           onSaveMeasurement={handleSaveMeasurement}
           onDeleteMeasurement={handleDeleteMeasurement}
@@ -1682,27 +2316,24 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
         <AccessScreen
           theme={theme}
           initialClientCode={initialClientCode}
+          savedDeviceAccess={savedDeviceAccess}
+          onReturnToSite={onReturnToSite}
           onToggleTheme={handleToggleTheme}
+          onForgetSavedAccess={handleForgetSavedAccess}
           onOperatorLoginByCode={handleOperatorLoginByCode}
           onOperatorRegister={handleOperatorRegister}
           onEnterOperatorHome={handleEnterOperatorHome}
           onClientLoginByCode={handleClientLoginByCode}
           onClientSelfRegister={handleClientSelfRegister}
           onClientCompletePinChoice={handleClientCompletePinChoice}
-          onReturnToSite={onReturnToSite}
+          onLoginByNameAndPassword={handleLoginByNameAndPassword}
         />
       )}
 
+      <PwaInstallBanner />
+
       {/* Minimalist Confirmation Toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-[70px] sm:bottom-20 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-lg bg-[#111113] dark:bg-white text-white dark:text-[#111113] border border-[#222225] dark:border-[#E5E5EA] text-[12px] font-medium whitespace-nowrap pointer-events-none"
-        >
-          {toastMessage}
-        </div>
-      )}
+      {toastBanner}
     </>
   );
 }

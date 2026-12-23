@@ -12,6 +12,7 @@ import type {
   PerfTrackBackupV2,
   ProfileDefaults,
   RoleSessionState,
+  SavedDeviceAccess,
   SyncSectionKey,
   ThemeMode,
 } from '../types/anthropometry';
@@ -19,6 +20,7 @@ import type {
   ActiveWorkoutSession,
   ExerciseCatalogItem,
   ExerciseImageMap,
+  ScheduledWorkout,
   WorkoutRoutine,
   WorkoutSessionRecord,
 } from '../types/training';
@@ -45,17 +47,132 @@ import {
   calculateSessionSummary,
   isElasticBandExercise,
   normalizeEquipmentType,
+  normalizeTrainingCategory,
 } from './training';
 
 export const ACTIVE_SESSION_STORAGE_KEY = 'kinevalis_active_session';
+export const SAVED_ACCESS_STORAGE_KEY = 'kinevalis_saved_device_access_v1';
 export const SHARED_CUSTOM_EXERCISES_STORAGE_KEY = 'kinevalis_shared_custom_exercises_v1';
 export const OPERATORS_STORAGE_KEY = 'kinevalis_operators_v1';
+export const MIN_PRIVATE_PASSWORD_LENGTH = 4;
+
+export function sanitizePrivatePassword(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (trimmed.length < MIN_PRIVATE_PASSWORD_LENGTH) return undefined;
+  return trimmed;
+}
+
+export function normalizeFullNameForMatch(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[’‘`´]/g, "'")
+    .toLocaleLowerCase('it-IT');
+}
+
+export function getOperatorPersonalClientId(operatorId: string): string {
+  return `personal_${operatorId}`;
+}
+
+export function isOperatorPersonalClient(
+  client: Pick<ClientProfile, 'id' | 'isOperatorPersonalProfile'> | null | undefined,
+  operator: Pick<OperatorProfile, 'id' | 'personalClientId'> | null | undefined
+): boolean {
+  if (!client || !operator) return false;
+  if (client.isOperatorPersonalProfile === true) return true;
+  if (operator.personalClientId && client.id === operator.personalClientId) return true;
+  return client.id === getOperatorPersonalClientId(operator.id);
+}
+
+export function loadSavedDeviceAccess(): SavedDeviceAccess | null {
+  try {
+    const raw = localStorage.getItem(SAVED_ACCESS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedDeviceAccess> | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.role !== 'operator' && parsed.role !== 'client') return null;
+    if (typeof parsed.code !== 'string') return null;
+    const normalizedCode =
+      parsed.role === 'operator'
+        ? normalizeOperatorCode(parsed.code)
+        : normalizeClientCode(parsed.code);
+    const valid =
+      parsed.role === 'operator'
+        ? isValidOperatorCode(normalizedCode)
+        : isValidClientCode(normalizedCode);
+    if (!valid) return null;
+    return {
+      code: normalizedCode,
+      role: parsed.role,
+      fullName:
+        typeof parsed.fullName === 'string' && parsed.fullName.trim()
+          ? parsed.fullName.trim()
+          : parsed.role === 'operator'
+          ? 'Operatore'
+          : 'Cliente',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSavedDeviceAccess(access: SavedDeviceAccess): void {
+  try {
+    const normalizedCode =
+      access.role === 'operator'
+        ? normalizeOperatorCode(access.code)
+        : normalizeClientCode(access.code);
+    localStorage.setItem(
+      SAVED_ACCESS_STORAGE_KEY,
+      JSON.stringify({
+        code: normalizedCode,
+        role: access.role,
+        fullName: access.fullName.trim(),
+      })
+    );
+  } catch {
+    // Ignore storage write error
+  }
+}
+
+export function clearSavedDeviceAccess(): void {
+  try {
+    localStorage.removeItem(SAVED_ACCESS_STORAGE_KEY);
+  } catch {
+    // Ignore storage remove error
+  }
+}
+
+export function loadPendingSessionCodeForRehydration(): {
+  role: 'operator' | 'client';
+  code: string;
+} | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ActiveAuthSession> | null;
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.code !== 'string') {
+      return null;
+    }
+    if (parsed.role === 'operator' && isValidOperatorCode(parsed.code)) {
+      return { role: 'operator', code: normalizeOperatorCode(parsed.code) };
+    }
+    if (parsed.role === 'client' && isValidClientCode(parsed.code)) {
+      return { role: 'client', code: normalizeClientCode(parsed.code) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const STORAGE_KEYS = {
   APP_STATE_V2: 'perftrack_anthropometry_state_v2',
   THEME: 'perftrack_anthropometry_theme_v1',
   ROLE_STATE: 'kinevalis_role_state_v1',
   ACTIVE_SESSION: ACTIVE_SESSION_STORAGE_KEY,
+  SAVED_ACCESS: SAVED_ACCESS_STORAGE_KEY,
   OPERATORS: OPERATORS_STORAGE_KEY,
   SHARED_CUSTOM_EXERCISES: SHARED_CUSTOM_EXERCISES_STORAGE_KEY,
   LEGACY_MEASUREMENTS: 'perftrack_anthropometry_measurements_v1',
@@ -158,7 +275,12 @@ export function getOperatorFullName(
 export function createOperatorProfile(
   firstName: string,
   lastName: string,
-  overrides?: Partial<Pick<OperatorProfile, 'id' | 'operatorCode' | 'qualification'>>
+  overrides?: Partial<
+    Pick<
+      OperatorProfile,
+      'id' | 'operatorCode' | 'qualification' | 'privatePassword' | 'personalClientId'
+    >
+  >
 ): OperatorProfile {
   const now = new Date().toISOString();
   const normalizedCode =
@@ -168,6 +290,11 @@ export function createOperatorProfile(
   const qualification =
     typeof overrides?.qualification === 'string' && overrides.qualification.trim()
       ? overrides.qualification.trim()
+      : undefined;
+  const privatePassword = sanitizePrivatePassword(overrides?.privatePassword);
+  const personalClientId =
+    typeof overrides?.personalClientId === 'string' && overrides.personalClientId.trim()
+      ? overrides.personalClientId.trim()
       : undefined;
 
   return {
@@ -179,6 +306,8 @@ export function createOperatorProfile(
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     ...(qualification ? { qualification } : {}),
+    ...(privatePassword ? { privatePassword } : {}),
+    ...(personalClientId ? { personalClientId } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -197,6 +326,11 @@ export function sanitizeOperator(raw: unknown): OperatorProfile | null {
     typeof o.qualification === 'string' && o.qualification.trim()
       ? o.qualification.trim()
       : undefined;
+  const privatePassword = sanitizePrivatePassword(o.privatePassword);
+  const personalClientId =
+    typeof o.personalClientId === 'string' && o.personalClientId.trim()
+      ? o.personalClientId.trim()
+      : undefined;
 
   return {
     id: o.id.trim(),
@@ -204,6 +338,8 @@ export function sanitizeOperator(raw: unknown): OperatorProfile | null {
     firstName: firstName || 'Operatore',
     lastName,
     ...(qualification ? { qualification } : {}),
+    ...(privatePassword ? { privatePassword } : {}),
+    ...(personalClientId ? { personalClientId } : {}),
     createdAt: typeof o.createdAt === 'string' ? o.createdAt : new Date().toISOString(),
     ...(typeof o.updatedAt === 'string' ? { updatedAt: o.updatedAt } : {}),
   };
@@ -237,8 +373,11 @@ export function createClientProfile(
   overrides?: Partial<
     Pick<
       ClientProfile,
+      | 'id'
       | 'operatorId'
+      | 'isOperatorPersonalProfile'
       | 'inviteCode'
+      | 'privatePassword'
       | 'pinHash'
       | 'pinSalt'
       | 'pinPromptCompleted'
@@ -250,6 +389,7 @@ export function createClientProfile(
       | 'fitCheckHistory'
       | 'measurements'
       | 'routines'
+      | 'scheduledWorkouts'
       | 'workoutSessions'
       | 'customExercises'
       | 'activeWorkout'
@@ -272,6 +412,7 @@ export function createClientProfile(
     typeof overrides?.operatorId === 'string' && overrides.operatorId.trim()
       ? overrides.operatorId.trim()
       : undefined;
+  const privatePassword = sanitizePrivatePassword(overrides?.privatePassword);
   const hasValidPinHash =
     typeof overrides?.pinHash === 'string' &&
     /^[a-f0-9]{64}$/i.test(overrides.pinHash) &&
@@ -281,13 +422,21 @@ export function createClientProfile(
     typeof overrides?.inviteCode === 'string' && isValidClientCode(overrides.inviteCode)
       ? normalizeClientCode(overrides.inviteCode)
       : generateClientCode();
+  const clientId =
+    typeof overrides?.id === 'string' && overrides.id.trim()
+      ? overrides.id.trim()
+      : `c_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
   return {
-    id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: clientId,
     ...(validOperatorId ? { operatorId: validOperatorId } : {}),
+    ...(overrides?.isOperatorPersonalProfile === true
+      ? { isOperatorPersonalProfile: true }
+      : {}),
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     inviteCode: normalizedInvite,
+    ...(privatePassword ? { privatePassword } : {}),
     ...(hasValidPinHash
       ? {
           pinHash: overrides!.pinHash!.toLowerCase(),
@@ -306,6 +455,7 @@ export function createClientProfile(
     fitCheckHistory: history,
     measurements: overrides?.measurements ?? [],
     routines: overrides?.routines ?? [],
+    scheduledWorkouts: overrides?.scheduledWorkouts ?? [],
     workoutSessions: overrides?.workoutSessions ?? [],
     customExercises: overrides?.customExercises ?? [],
     activeWorkout: overrides?.activeWorkout ?? null,
@@ -360,9 +510,17 @@ export function loadActiveSession(
       typeof parsed.operatorId === 'string' &&
       parsed.operatorId.trim() !== ''
     ) {
-      const exists = operators.some((op) => op.id === parsed.operatorId);
-      if (exists) {
-        return { role: 'operator', operatorId: parsed.operatorId };
+      const matchedOp = operators.find((op) => op.id === parsed.operatorId);
+      if (matchedOp) {
+        return {
+          role: 'operator',
+          operatorId: parsed.operatorId,
+          code: matchedOp.operatorCode,
+        };
+      }
+      // Keep raw session if it carries a valid KVO code so cloud rehydration can recover it
+      if (typeof parsed.code === 'string' && isValidOperatorCode(parsed.code)) {
+        return null;
       }
       clearActiveSession();
       return null;
@@ -372,11 +530,17 @@ export function loadActiveSession(
       typeof parsed.clientId === 'string' &&
       parsed.clientId.trim() !== ''
     ) {
-      const exists = clients.some((c) => c.id === parsed.clientId);
-      if (exists) {
-        return { role: 'client', clientId: parsed.clientId };
+      const matchedClient = clients.find((c) => c.id === parsed.clientId);
+      if (matchedClient) {
+        return {
+          role: 'client',
+          clientId: parsed.clientId,
+          code: matchedClient.inviteCode,
+        };
       }
-      // Stored client no longer exists -> clear stale session so AccessScreen appears cleanly
+      if (typeof parsed.code === 'string' && isValidClientCode(parsed.code)) {
+        return null;
+      }
       clearActiveSession();
       return null;
     }
@@ -615,6 +779,7 @@ const VALID_SYNC_SECTIONS = new Set<SyncSectionKey>([
   'fitCheck',
   'measurements',
   'routines',
+  'scheduledWorkouts',
   'workoutSessions',
   'activeWorkout',
   'customExercises',
@@ -623,6 +788,39 @@ const VALID_SYNC_SECTIONS = new Set<SyncSectionKey>([
   'wellnessHistory',
   'sweatChecks',
 ]);
+
+function sanitizeScheduledWorkouts(raw: unknown): ScheduledWorkout[] {
+  if (!Array.isArray(raw)) return [];
+  const list: ScheduledWorkout[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const sw = item as Partial<ScheduledWorkout>;
+    if (typeof sw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(sw.date)) continue;
+    if (typeof sw.workoutId !== 'string' || !sw.workoutId.trim()) continue;
+    list.push({
+      id:
+        typeof sw.id === 'string' && sw.id.trim()
+          ? sw.id.trim()
+          : `sw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      workoutId: sw.workoutId.trim(),
+      workoutTitle:
+        typeof sw.workoutTitle === 'string' && sw.workoutTitle.trim()
+          ? sw.workoutTitle.trim()
+          : 'Scheda allenamento',
+      category: normalizeTrainingCategory(sw.category),
+      date: sw.date,
+      completed: Boolean(sw.completed),
+      ...(typeof sw.completedAt === 'string' ? { completedAt: sw.completedAt } : {}),
+      ...(typeof sw.sessionId === 'string' && sw.sessionId.trim()
+        ? { sessionId: sw.sessionId.trim() }
+        : {}),
+      ...(typeof sw.durationSeconds === 'number' && Number.isFinite(sw.durationSeconds)
+        ? { durationSeconds: sw.durationSeconds }
+        : {}),
+    });
+  }
+  return list;
+}
 
 function sanitizeSyncMeta(raw: unknown): ClientSyncMeta | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -652,6 +850,9 @@ function sanitizeSyncMeta(raw: unknown): ClientSyncMeta | undefined {
     const nextDeleted: ClientSyncDeletedIds = {
       ...(cleanArr(d.measurements) ? { measurements: cleanArr(d.measurements) } : {}),
       ...(cleanArr(d.fitCheckHistory) ? { fitCheckHistory: cleanArr(d.fitCheckHistory) } : {}),
+      ...(cleanArr(d.scheduledWorkouts)
+        ? { scheduledWorkouts: cleanArr(d.scheduledWorkouts) }
+        : {}),
       ...(cleanArr(d.workoutSessions) ? { workoutSessions: cleanArr(d.workoutSessions) } : {}),
       ...(cleanArr(d.wellnessHistory) ? { wellnessHistory: cleanArr(d.wellnessHistory) } : {}),
       ...(cleanArr(d.sweatChecks) ? { sweatChecks: cleanArr(d.sweatChecks) } : {}),
@@ -691,6 +892,7 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
   const fitCheckHistory = sanitizeFitCheckHistory(c.fitCheckHistory, fitCheck);
 
   const routines: WorkoutRoutine[] = Array.isArray(c.routines) ? c.routines : [];
+  const scheduledWorkouts: ScheduledWorkout[] = sanitizeScheduledWorkouts(c.scheduledWorkouts);
   const rawSessions: WorkoutSessionRecord[] = Array.isArray(c.workoutSessions)
     ? c.workoutSessions
     : [];
@@ -712,6 +914,7 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
     typeof c.operatorId === 'string' && c.operatorId.trim()
       ? c.operatorId.trim()
       : undefined;
+  const privatePassword = sanitizePrivatePassword(c.privatePassword);
   const hasValidPinHash =
     typeof c.pinHash === 'string' &&
     /^[a-f0-9]{64}$/i.test(c.pinHash) &&
@@ -725,8 +928,6 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
       : undefined;
   const syncMeta = sanitizeSyncMeta(c.syncMeta);
 
-  // If upgrading from older v2 state without onboardingCompleted flag:
-  // keep as completed if user already customized name, entered data, or saved measurements.
   const isUntouchedPlaceholder =
     firstName === 'Profilo' &&
     lastName === 'Personale' &&
@@ -749,7 +950,6 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
       ? c.id
       : `c_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-  // Automatic upgrade of any legacy KV-XXXX or missing inviteCode to high-entropy KVC-XXXXXX
   const rawInvite = typeof c.inviteCode === 'string' ? c.inviteCode : '';
   const hasUpgradedCode = !isValidClientCode(rawInvite);
   const inviteCode = hasUpgradedCode
@@ -771,9 +971,11 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
   return {
     id: clientId,
     ...(operatorId ? { operatorId } : {}),
+    ...(c.isOperatorPersonalProfile === true ? { isOperatorPersonalProfile: true } : {}),
     firstName: firstName || 'Profilo',
     lastName: lastName || (firstName ? '' : 'Personale'),
     inviteCode,
+    ...(privatePassword ? { privatePassword } : {}),
     ...(hasValidPinHash
       ? {
           pinHash: c.pinHash!.toLowerCase(),
@@ -790,6 +992,7 @@ export function sanitizeClient(raw: unknown): ClientProfile | null {
     fitCheckHistory,
     measurements,
     routines,
+    scheduledWorkouts,
     workoutSessions,
     customExercises,
     activeWorkout,
@@ -895,6 +1098,7 @@ export function purgeClientScopedLocalStorageKeys(clientId: string): void {
       STORAGE_KEYS.THEME,
       STORAGE_KEYS.ROLE_STATE,
       STORAGE_KEYS.ACTIVE_SESSION,
+      STORAGE_KEYS.SAVED_ACCESS,
       STORAGE_KEYS.OPERATORS,
       STORAGE_KEYS.SHARED_CUSTOM_EXERCISES,
       EXERCISE_IMAGES_STORAGE_KEY,

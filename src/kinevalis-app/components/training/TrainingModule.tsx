@@ -5,12 +5,14 @@ import type {
   ExerciseCatalogItem,
   ExerciseImageMap,
   RestTimerAlertMode,
+  ScheduledWorkout,
   WorkoutRoutine,
   WorkoutSessionRecord,
 } from '../../types/training';
 import {
   buildActiveSessionFromRoutine,
   convertLiveExercisesToRoutineExercises,
+  getRoutinePrimaryCategory,
 } from '../../utils/training';
 import { scrollToTopInstant } from '../../utils/scroll';
 import { SegmentedControl, type SegmentedTabItem } from '../ui/SegmentedControl';
@@ -22,6 +24,7 @@ export type TrainingSubTab = 'routines' | 'live' | 'history';
 
 interface TrainingModuleProps {
   role: AppRole;
+  isPersonalProfile?: boolean;
   theme: ThemeMode;
   client: ClientProfile;
   exerciseImages: ExerciseImageMap;
@@ -39,6 +42,7 @@ interface TrainingModuleProps {
 
 export function TrainingModule({
   role,
+  isPersonalProfile = false,
   theme,
   client,
   exerciseImages,
@@ -49,31 +53,35 @@ export function TrainingModule({
   onSetExerciseImage,
 }: TrainingModuleProps) {
   const isClient = role === 'client';
+  const canRunLive = isClient || isPersonalProfile;
+
   const [subTab, setSubTab] = useState<TrainingSubTab>(() => {
     if (requestedSubTab) {
-      return !isClient && requestedSubTab.tab === 'live' ? 'routines' : requestedSubTab.tab;
+      return !canRunLive && requestedSubTab.tab === 'live' ? 'routines' : requestedSubTab.tab;
     }
-    return isClient && client.activeWorkout ? 'live' : 'routines';
+    return canRunLive && client.activeWorkout ? 'live' : 'routines';
   });
 
   useEffect(() => {
     if (requestedSubTab) {
-      setSubTab(!isClient && requestedSubTab.tab === 'live' ? 'routines' : requestedSubTab.tab);
+      setSubTab(
+        !canRunLive && requestedSubTab.tab === 'live' ? 'routines' : requestedSubTab.tab
+      );
       scrollToTopInstant();
     }
-  }, [requestedSubTab, isClient]);
+  }, [requestedSubTab, canRunLive]);
 
   useEffect(() => {
-    if (isClient && client.activeWorkout) {
+    if (canRunLive && client.activeWorkout) {
       setSubTab('live');
     } else if (subTab === 'live') {
       setSubTab('routines');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client.id, isClient]);
+  }, [client.id, canRunLive]);
 
   const handleSelectSubTab = (next: TrainingSubTab) => {
-    if (!isClient && next === 'live') {
+    if (!canRunLive && next === 'live') {
       setSubTab('routines');
       scrollToTopInstant();
       return;
@@ -82,19 +90,128 @@ export function TrainingModule({
     scrollToTopInstant();
   };
 
-  const activeSubTab: TrainingSubTab = !isClient && subTab === 'live' ? 'routines' : subTab;
+  const activeSubTab: TrainingSubTab = !canRunLive && subTab === 'live' ? 'routines' : subTab;
 
-  const handleSaveRoutine = (saved: WorkoutRoutine) => {
+  const handleSaveRoutine = (saved: WorkoutRoutine, scheduledDates?: string[]) => {
     if (isClient) return;
+    const primaryCategory = getRoutinePrimaryCategory(saved);
     onUpdateClientTraining((c) => {
       const exists = c.routines.some((r) => r.id === saved.id);
+      const nextRoutines = exists
+        ? c.routines.map((r) => (r.id === saved.id ? saved : r))
+        : [saved, ...c.routines];
+
+      let nextScheduled = c.scheduledWorkouts.map((sw) =>
+        sw.workoutId === saved.id && !sw.completed
+          ? {
+              ...sw,
+              workoutTitle: saved.name,
+              category: primaryCategory,
+            }
+          : sw
+      );
+
+      if (scheduledDates !== undefined) {
+        const desiredSet = new Set(scheduledDates);
+        // Keep completed entries and entries for other routines; remove deselected uncompleted dates
+        nextScheduled = nextScheduled.filter(
+          (sw) => sw.workoutId !== saved.id || sw.completed || desiredSet.has(sw.date)
+        );
+        // Add newly selected dates that don't already have an entry for this routine
+        const existingDates = new Set(
+          nextScheduled
+            .filter((sw) => sw.workoutId === saved.id)
+            .map((sw) => sw.date)
+        );
+        const toAdd: ScheduledWorkout[] = [];
+        for (const dateIso of desiredSet) {
+          if (!existingDates.has(dateIso)) {
+            toAdd.push({
+              id: `sched_${dateIso}_${saved.id}_${Math.random().toString(36).slice(2, 6)}`,
+              workoutId: saved.id,
+              workoutTitle: saved.name,
+              category: primaryCategory,
+              date: dateIso,
+              completed: false,
+            });
+          }
+        }
+        nextScheduled = [...nextScheduled, ...toAdd].sort((a, b) =>
+          a.date.localeCompare(b.date)
+        );
+      }
+
       return {
         ...c,
-        routines: exists
-          ? c.routines.map((r) => (r.id === saved.id ? saved : r))
-          : [saved, ...c.routines],
+        routines: nextRoutines,
+        scheduledWorkouts: nextScheduled,
       };
     });
+  };
+
+  const handleScheduleWorkout = (routine: WorkoutRoutine, dateIso: string) => {
+    if (isClient) return;
+    const primaryCategory = getRoutinePrimaryCategory(routine);
+    onUpdateClientTraining((c) => {
+      const alreadyExists = c.scheduledWorkouts.some(
+        (sw) => sw.workoutId === routine.id && sw.date === dateIso && !sw.completed
+      );
+      if (alreadyExists) return c;
+      const created: ScheduledWorkout = {
+        id: `sched_${dateIso}_${routine.id}_${Math.random().toString(36).slice(2, 6)}`,
+        workoutId: routine.id,
+        workoutTitle: routine.name,
+        category: primaryCategory,
+        date: dateIso,
+        completed: false,
+      };
+      return {
+        ...c,
+        scheduledWorkouts: [...c.scheduledWorkouts, created].sort((a, b) =>
+          a.date.localeCompare(b.date)
+        ),
+      };
+    });
+  };
+
+  const handleToggleRoutineDate = (routine: WorkoutRoutine, dateIso: string) => {
+    if (isClient) return;
+    const primaryCategory = getRoutinePrimaryCategory(routine);
+    onUpdateClientTraining((c) => {
+      const existingUncompleted = c.scheduledWorkouts.find(
+        (sw) => sw.workoutId === routine.id && sw.date === dateIso && !sw.completed
+      );
+      if (existingUncompleted) {
+        return {
+          ...c,
+          scheduledWorkouts: c.scheduledWorkouts.filter(
+            (sw) => sw.id !== existingUncompleted.id
+          ),
+        };
+      }
+      const created: ScheduledWorkout = {
+        id: `sched_${dateIso}_${routine.id}_${Math.random().toString(36).slice(2, 6)}`,
+        workoutId: routine.id,
+        workoutTitle: routine.name,
+        category: primaryCategory,
+        date: dateIso,
+        completed: false,
+      };
+      return {
+        ...c,
+        scheduledWorkouts: [...c.scheduledWorkouts, created].sort((a, b) =>
+          a.date.localeCompare(b.date)
+        ),
+      };
+    });
+  };
+
+  const handleUnscheduleWorkout = (scheduleId: string) => {
+    if (isClient) return;
+    onUpdateClientTraining((c) => ({
+      ...c,
+      scheduledWorkouts: c.scheduledWorkouts.filter((sw) => sw.id !== scheduleId),
+    }));
   };
 
   const handleDuplicateRoutine = (routine: WorkoutRoutine) => {
@@ -126,12 +243,31 @@ export function TrainingModule({
     onUpdateClientTraining((c) => ({
       ...c,
       routines: c.routines.filter((r) => r.id !== routineId),
+      scheduledWorkouts: c.scheduledWorkouts.filter(
+        (sw) => sw.workoutId !== routineId || sw.completed
+      ),
     }));
   };
 
   const handleStartFromRoutine = (routine: WorkoutRoutine) => {
-    if (!isClient) return;
+    if (!canRunLive) return;
     const live = buildActiveSessionFromRoutine(routine);
+    onUpdateClientTraining((c) => ({
+      ...c,
+      activeWorkout: live,
+    }));
+    handleSelectSubTab('live');
+  };
+
+  const handleStartFromScheduledWorkout = (
+    scheduled: ScheduledWorkout,
+    routine: WorkoutRoutine
+  ) => {
+    if (!canRunLive) return;
+    const live = buildActiveSessionFromRoutine(routine, {
+      scheduledWorkoutId: scheduled.id,
+      scheduledDate: scheduled.date,
+    });
     onUpdateClientTraining((c) => ({
       ...c,
       activeWorkout: live,
@@ -155,6 +291,7 @@ export function TrainingModule({
     session: WorkoutSessionRecord;
     updateSourceRoutine: boolean;
     saveAsNewRoutineName?: string;
+    scheduledWorkoutId?: string;
   }) => {
     onUpdateClientTraining((c) => {
       let nextRoutines = c.routines;
@@ -185,11 +322,38 @@ export function TrainingModule({
         nextRoutines = [newRoutine, ...c.routines];
       }
 
+      const normalizedSessionName = params.session.name.trim().toLowerCase();
+      const sessionPrimaryCategory = getRoutinePrimaryCategory(params.session);
+      const nextScheduledWorkouts = c.scheduledWorkouts.map((sw) => {
+        if (sw.completed) return sw;
+        const matchesExplicitSchedule =
+          Boolean(params.scheduledWorkoutId) && sw.id === params.scheduledWorkoutId;
+        const matchesSameDate = sw.date === params.session.date;
+        const matchesId =
+          Boolean(params.session.sourceRoutineId) &&
+          sw.workoutId === params.session.sourceRoutineId;
+        const matchesTitle =
+          sw.workoutTitle.trim().toLowerCase() === normalizedSessionName;
+        if (!matchesExplicitSchedule && !(matchesSameDate && (matchesId || matchesTitle))) {
+          return sw;
+        }
+        return {
+          ...sw,
+          workoutTitle: params.session.name,
+          category: sessionPrimaryCategory,
+          completed: true,
+          completedAt: params.session.finishedAt,
+          sessionId: params.session.id,
+          durationSeconds: params.session.durationSeconds,
+        };
+      });
+
       return {
         ...c,
         routines: nextRoutines,
         activeWorkout: null,
         workoutSessions: [params.session, ...c.workoutSessions],
+        scheduledWorkouts: nextScheduledWorkouts,
       };
     });
 
@@ -233,7 +397,7 @@ export function TrainingModule({
     }));
   };
 
-  const subTabs: Array<SegmentedTabItem<TrainingSubTab>> = isClient
+  const subTabs: Array<SegmentedTabItem<TrainingSubTab>> = canRunLive
     ? [
         { id: 'routines', label: 'Schede', shortLabel: 'Schede' },
         {
@@ -255,16 +419,16 @@ export function TrainingModule({
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 dark:text-white">
               {isClient ? 'I miei allenamenti' : 'Allenamento'}
             </h1>
-            <span className="text-[11px] sm:text-xs font-medium tabular-nums text-[#EA580C] dark:text-[#F97316]">
+            <span className="text-[11px] sm:text-xs font-medium tabular-nums text-orange-800 dark:text-[#F97316]">
               {client.routines.length}{' '}
               {client.routines.length === 1 ? 'scheda' : 'schede'}
             </span>
           </div>
 
-          <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+          <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
             {client.workoutSessions.length}{' '}
             {client.workoutSessions.length === 1 ? 'seduta salvata' : 'sedute salvate'}
           </span>
@@ -285,14 +449,18 @@ export function TrainingModule({
       {activeSubTab === 'routines' && (
         <RoutinesSubTab
           role={role}
+          allowStartSession={canRunLive}
           routines={client.routines}
+          scheduledWorkouts={client.scheduledWorkouts}
+          sessions={client.workoutSessions}
           customExercises={client.customExercises}
           exerciseImages={exerciseImages}
-          hasActiveWorkout={isClient && client.activeWorkout !== null}
+          hasActiveWorkout={canRunLive && client.activeWorkout !== null}
           onStartFromRoutine={handleStartFromRoutine}
           onStartFreeWorkout={handleStartFreeWorkout}
           onResumeActiveWorkout={() => handleSelectSubTab('live')}
           onSaveRoutine={handleSaveRoutine}
+          onToggleRoutineDate={handleToggleRoutineDate}
           onDuplicateRoutine={handleDuplicateRoutine}
           onDeleteRoutine={handleDeleteRoutine}
           onAddCustomExercise={handleAddCustomExercise}
@@ -301,7 +469,7 @@ export function TrainingModule({
         />
       )}
 
-      {isClient && activeSubTab === 'live' && (
+      {canRunLive && activeSubTab === 'live' && (
         <LiveSessionSubTab
           role={role}
           activeWorkout={client.activeWorkout}
@@ -324,10 +492,16 @@ export function TrainingModule({
       {activeSubTab === 'history' && (
         <TrainingHistorySubTab
           role={role}
+          canRunLive={canRunLive}
           theme={theme}
           sessions={client.workoutSessions}
+          routines={client.routines}
+          scheduledWorkouts={client.scheduledWorkouts}
           onUpdateSession={handleUpdateSession}
           onDeleteSession={handleDeleteSession}
+          onScheduleWorkout={handleScheduleWorkout}
+          onUnscheduleWorkout={handleUnscheduleWorkout}
+          onStartFromScheduledWorkout={handleStartFromScheduledWorkout}
           onGoToRoutines={() => handleSelectSubTab('routines')}
         />
       )}

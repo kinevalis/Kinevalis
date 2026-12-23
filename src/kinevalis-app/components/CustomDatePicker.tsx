@@ -292,7 +292,7 @@ export function CustomDatePicker({
             type="button"
             onClick={() => shiftYear(-1)}
             aria-label="Anno precedente"
-            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronsLeft className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -300,13 +300,13 @@ export function CustomDatePicker({
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="Mese precedente"
-            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="text-[13px] sm:text-[14px] font-semibold text-[#111113] dark:text-[#FFFFFF] text-center tabular-nums">
+        <div className="text-[13px] sm:text-[14px] font-semibold text-slate-800 dark:text-[#FFFFFF] text-center tabular-nums">
           {ITALIAN_MONTHS[viewMonth]} {viewYear}
         </div>
 
@@ -315,7 +315,7 @@ export function CustomDatePicker({
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="Mese successivo"
-            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -323,7 +323,7 @@ export function CustomDatePicker({
             type="button"
             onClick={() => shiftYear(1)}
             aria-label="Anno successivo"
-            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-[#FFFFFF] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-[#FFFFFF] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronsRight className="w-4 h-4" strokeWidth={1.75} />
           </button>
@@ -337,7 +337,7 @@ export function CustomDatePicker({
             key={weekday.full}
             title={weekday.full}
             aria-label={weekday.full}
-            className="h-7 flex items-center justify-center text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+            className="h-7 flex items-center justify-center text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
           >
             {weekday.short}
           </div>
@@ -353,18 +353,18 @@ export function CustomDatePicker({
           const hasMarker = markedSet ? markedSet.has(cell.iso) : false;
 
           const dayStateClasses = isFutureDisabled
-            ? 'opacity-30 text-[#6E6E73] dark:text-[#8E8E93] cursor-not-allowed'
+            ? 'opacity-30 text-slate-600 dark:text-[#8E8E93] cursor-not-allowed'
             : isSelected
             ? isBlue
               ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white font-semibold cursor-pointer'
-              : 'bg-[#111113] dark:bg-white text-white dark:text-[#000000] font-semibold cursor-pointer'
+              : 'bg-slate-800 dark:bg-white text-white dark:text-[#000000] font-semibold cursor-pointer'
             : isToday
             ? isBlue
-              ? 'border border-[#2563EB] dark:border-[#3B82F6] text-[#2563EB] dark:text-[#3B82F6] font-semibold hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] cursor-pointer'
-              : 'border border-[#111113] dark:border-[#FFFFFF] text-[#111113] dark:text-[#FFFFFF] font-semibold hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] cursor-pointer'
+              ? 'border border-[#2563EB] dark:border-[#3B82F6] text-blue-700 dark:text-[#3B82F6] font-semibold hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] cursor-pointer'
+              : 'border border-slate-800 dark:border-[#FFFFFF] text-slate-800 dark:text-[#FFFFFF] font-semibold hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] cursor-pointer'
             : cell.inCurrentMonth
-            ? 'text-[#111113] dark:text-[#FFFFFF] hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] cursor-pointer'
-            : 'text-[#6E6E73]/45 dark:text-[#8E8E93]/40 hover:bg-[#F2F2F7]/60 dark:hover:bg-[#1C1C1E]/60 cursor-pointer';
+            ? 'text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] cursor-pointer'
+            : 'text-slate-500/45 dark:text-[#8E8E93]/40 hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E]/60 cursor-pointer';
 
           const markerClasses = isSelected
             ? isBlue
@@ -373,7 +373,7 @@ export function CustomDatePicker({
             : cell.inCurrentMonth
             ? isBlue
               ? 'bg-[#2563EB] dark:bg-[#3B82F6]'
-              : 'bg-[#111113] dark:bg-white'
+              : 'bg-slate-800 dark:bg-white'
             : isBlue
             ? 'bg-[#2563EB]/40 dark:bg-[#3B82F6]/40'
             : 'bg-[#6E6E73]/40 dark:bg-[#8E8E93]/40';
@@ -411,8 +411,8 @@ export function CustomDatePicker({
       </div>
 
       {/* Footer: Quick "Oggi" Action (+ Close on Mobile) */}
-      <div className="mt-3 pt-2.5 border-t border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] truncate tabular-nums">
+      <div className="mt-3 pt-2.5 border-t border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
+        <span className="text-[11px] text-slate-600 dark:text-[#8E8E93] truncate tabular-nums">
           Oggi: {formatItalianLongDate(todayIso)}
         </span>
         <div className="flex items-center gap-3 shrink-0">
@@ -421,8 +421,8 @@ export function CustomDatePicker({
             onClick={handleSelectToday}
             className={`text-[12px] font-semibold hover:opacity-75 whitespace-nowrap cursor-pointer ${
               isBlue
-                ? 'text-[#2563EB] dark:text-[#3B82F6]'
-                : 'text-[#111113] dark:text-[#FFFFFF]'
+                ? 'text-blue-700 dark:text-[#3B82F6]'
+                : 'text-slate-800 dark:text-[#FFFFFF]'
             }`}
           >
             Oggi
@@ -431,7 +431,7 @@ export function CustomDatePicker({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white whitespace-nowrap cursor-pointer"
+              className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white whitespace-nowrap cursor-pointer"
             >
               Chiudi
             </button>
@@ -451,18 +451,18 @@ export function CustomDatePicker({
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`h-9 rounded-[10px] bg-white dark:bg-[#111113] border px-3 text-[13px] font-medium text-[#111113] dark:text-[#FFFFFF] inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+        className={`h-9 rounded-[10px] bg-white dark:bg-[#111113] border px-3 text-[13px] font-medium text-slate-800 dark:text-[#FFFFFF] inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
           open
             ? isBlue
               ? 'border-[#2563EB] dark:border-[#3B82F6]'
-              : 'border-[#111113] dark:border-[#FFFFFF]'
-            : 'border-[#E5E5EA] dark:border-[#222225] hover:border-[#6E6E73] dark:hover:border-[#8E8E93]'
+              : 'border-slate-800 dark:border-[#FFFFFF]'
+            : 'border-slate-200/90 dark:border-[#222225] hover:border-slate-400 dark:hover:border-[#8E8E93]'
         }`}
       >
-        <Calendar className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93] shrink-0" strokeWidth={1.75} />
+        <Calendar className="w-3.5 h-3.5 text-slate-600 dark:text-[#8E8E93] shrink-0" strokeWidth={1.75} />
         <span className="tabular-nums">{formatItalianLongDate(value)}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#6E6E73] dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
+          className={`w-3.5 h-3.5 text-slate-600 dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           strokeWidth={1.75}
@@ -484,7 +484,7 @@ export function CustomDatePicker({
               aria-modal="true"
               aria-label="Calendario"
               onClick={(e) => e.stopPropagation()}
-              className="w-[min(336px,calc(100vw-2rem))] h-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] p-3.5 select-none shadow-2xl"
+              className="w-[min(336px,calc(100vw-2rem))] h-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none p-3.5 select-none shadow-2xl"
             >
               {calendarContent}
             </div>
@@ -507,7 +507,7 @@ export function CustomDatePicker({
               left: `${desktopPos.left}px`,
               width: `${desktopPos.width}px`,
             }}
-            className="fixed z-[90] h-auto overflow-visible rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] p-3.5 select-none shadow-xl"
+            className="fixed z-[90] h-auto overflow-visible rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none p-3.5 select-none shadow-xl"
           >
             {calendarContent}
           </div>,

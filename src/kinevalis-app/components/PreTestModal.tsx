@@ -86,16 +86,16 @@ function YesNoToggleRow({
   const yesButtonClass =
     value === true
       ? acceptableValue === true
-        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-        : 'bg-white dark:bg-[#2C2C2E] text-[#B45309] dark:text-[#F59E0B] font-semibold'
-      : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white';
+        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+        : 'bg-white dark:bg-[#2C2C2E] text-amber-800 dark:text-[#F59E0B] font-semibold'
+      : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white';
 
   const noButtonClass =
     value === false
       ? acceptableValue === false
-        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-        : 'bg-white dark:bg-[#2C2C2E] text-[#B45309] dark:text-[#F59E0B] font-semibold'
-      : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white';
+        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+        : 'bg-white dark:bg-[#2C2C2E] text-amber-800 dark:text-[#F59E0B] font-semibold'
+      : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white';
 
   return (
     <div
@@ -105,23 +105,23 @@ function YesNoToggleRow({
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-[12px] sm:text-[13px] text-[#111113] dark:text-[#FFFFFF] leading-snug">
+          <span className="text-[12px] sm:text-[13px] text-slate-800 dark:text-[#FFFFFF] leading-snug">
             {label}
           </span>
           {isCompliant && (
             <Check
-              className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981] shrink-0"
+              className="w-3.5 h-3.5 text-emerald-800 dark:text-[#10B981] shrink-0"
               strokeWidth={2.25}
               aria-hidden="true"
             />
           )}
         </div>
         {isNonCompliant ? (
-          <span className="block mt-0.5 text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+          <span className="block mt-0.5 text-[11px] font-medium text-amber-800 dark:text-[#F59E0B]">
             Non conforme · Richiesto: {expectedText}
           </span>
         ) : !isCompliant ? (
-          <span className="block mt-0.5 text-[11px] text-[#8E8E93] dark:text-[#6E6E73]">
+          <span className="block mt-0.5 text-[11px] text-slate-500 dark:text-[#6E6E73]">
             Da verificare · Atteso: {expectedText}
           </span>
         ) : null}
@@ -130,8 +130,8 @@ function YesNoToggleRow({
       <div
         className={`grid grid-cols-2 gap-1 p-0.5 rounded-[8px] shrink-0 w-24 border ${
           isNonCompliant
-            ? 'bg-[#F2F2F7] dark:bg-[#1C1C1E] border-[#F59E0B]/55 dark:border-[#F59E0B]/45'
-            : 'bg-[#F2F2F7] dark:bg-[#1C1C1E] border-transparent'
+            ? 'bg-slate-100/90 dark:bg-[#1C1C1E] border-[#F59E0B]/55 dark:border-[#F59E0B]/45'
+            : 'bg-slate-100/90 dark:bg-[#1C1C1E] border-transparent'
         }`}
       >
         <button
@@ -312,10 +312,10 @@ export function PreTestModal({
   const hasNonCompliant = compliance.nonCompliantCount > 0;
 
   const counterColorClass = allPreTestCompliant
-    ? 'text-[#059669] dark:text-[#10B981]'
+    ? 'text-emerald-800 dark:text-[#10B981]'
     : hasNonCompliant
-    ? 'text-[#B45309] dark:text-[#F59E0B]'
-    : 'text-[#6E6E73] dark:text-[#8E8E93]';
+    ? 'text-amber-800 dark:text-[#F59E0B]'
+    : 'text-slate-600 dark:text-[#8E8E93]';
 
   const progressBarClass = allPreTestCompliant
     ? 'bg-[#059669] dark:bg-[#10B981]'
@@ -336,23 +336,23 @@ export function PreTestModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pretest-modal-title"
-        className="w-full max-w-xl max-h-[92dvh] rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-xl max-h-[92dvh] rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none flex flex-col overflow-hidden shadow-2xl"
       >
         {/* Header with Compact Compliance Counter */}
-        <div className="shrink-0 border-b border-[#E5E5EA] dark:border-[#222225]">
+        <div className="shrink-0 border-b border-slate-200/90 dark:border-[#222225]">
           <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-[10px] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#2563EB] dark:text-[#3B82F6] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-[10px] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-blue-700 dark:text-[#3B82F6] flex items-center justify-center shrink-0">
                 <ClipboardCheck className="w-4 h-4" strokeWidth={1.9} />
               </div>
               <div className="min-w-0">
                 <h2
                   id="pretest-modal-title"
-                  className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[#111113] dark:text-white truncate"
+                  className="text-[15px] sm:text-[16px] font-semibold tracking-tight text-slate-800 dark:text-white truncate"
                 >
                   Questionario Pre-Test
                 </h2>
-                <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] truncate">
                   Verifica metodologica obbligatoria
                 </p>
               </div>
@@ -367,7 +367,7 @@ export function PreTestModal({
           </div>
 
           {/* Slim Methodological Progress Bar */}
-          <div className="h-[2px] w-full bg-[#E5E5EA] dark:bg-[#222225] overflow-hidden">
+          <div className="h-[2px] w-full bg-slate-200 dark:bg-[#222225] overflow-hidden">
             <div
               className={`h-full transition-all duration-200 ${progressBarClass}`}
               style={{ width: `${progressPct}%` }}
@@ -380,7 +380,7 @@ export function PreTestModal({
           {dateError && (
             <div
               role="alert"
-              className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-[#DC2626] dark:text-[#EF4444]"
+              className="rounded-xl bg-white dark:bg-[#111113] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
             >
               {dateError}
             </div>
@@ -389,7 +389,7 @@ export function PreTestModal({
           {/* Date, Assessment Time & Last Meal Time */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Data valutazione
               </span>
               <CustomDatePicker
@@ -406,18 +406,18 @@ export function PreTestModal({
               <div className="flex items-baseline justify-between gap-1.5">
                 <label
                   htmlFor="modal-pretest-time"
-                  className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                  className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                 >
                   Orario valutazione
                 </label>
                 {dateTimeCheck.status === 'compliant' ? (
                   <Check
-                    className="w-3.5 h-3.5 text-[#059669] dark:text-[#10B981] shrink-0"
+                    className="w-3.5 h-3.5 text-emerald-800 dark:text-[#10B981] shrink-0"
                     strokeWidth={2.25}
                     aria-hidden="true"
                   />
                 ) : (
-                  <span className="text-[10px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                  <span className="text-[10px] font-medium text-amber-800 dark:text-[#F59E0B]">
                     Richiesto
                   </span>
                 )}
@@ -427,7 +427,7 @@ export function PreTestModal({
                 type="time"
                 value={draft.assessmentTime}
                 onChange={(e) => updateDraft('assessmentTime', e.target.value)}
-                className={`w-full h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border px-3 text-[14px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors ${
+                className={`w-full h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border px-3 text-[14px] font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors ${
                   dateTimeCheck.status !== 'compliant'
                     ? 'border-[#F59E0B]/60 dark:border-[#F59E0B]/50'
                     : 'border-transparent'
@@ -439,20 +439,20 @@ export function PreTestModal({
               <div className="flex items-baseline justify-between gap-2">
                 <label
                   htmlFor="modal-pretest-last-meal"
-                  className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                  className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]"
                 >
                   Ultimo pasto
                 </label>
                 {fastingCheck.status === 'compliant' && liveHoursSinceLastMeal !== null ? (
-                  <span className="text-[11px] font-semibold tabular-nums text-[#059669] dark:text-[#10B981]">
+                  <span className="text-[11px] font-semibold tabular-nums text-emerald-800 dark:text-[#10B981]">
                     {formatHoursCompact(liveHoursSinceLastMeal)} fa
                   </span>
                 ) : fastingCheck.status === 'non_compliant' && liveHoursSinceLastMeal !== null ? (
-                  <span className="text-[11px] font-semibold tabular-nums text-[#B45309] dark:text-[#F59E0B]">
+                  <span className="text-[11px] font-semibold tabular-nums text-amber-800 dark:text-[#F59E0B]">
                     {formatHoursCompact(liveHoursSinceLastMeal)} · &lt; {FASTING_THRESHOLD_HOURS} h
                   </span>
                 ) : (
-                  <span className="text-[10px] font-medium text-[#8E8E93] dark:text-[#6E6E73] tabular-nums">
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-[#6E6E73] tabular-nums">
                     Richiesto ≥ {FASTING_THRESHOLD_HOURS} h
                   </span>
                 )}
@@ -463,7 +463,7 @@ export function PreTestModal({
                   type="time"
                   value={draft.lastMealTime}
                   onChange={(e) => updateDraft('lastMealTime', e.target.value)}
-                  className={`flex-1 min-w-0 h-10 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border px-3 text-[14px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors ${
+                  className={`flex-1 min-w-0 h-10 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border px-3 text-[14px] font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors ${
                     fastingCheck.status === 'non_compliant'
                       ? 'border-[#F59E0B]/65 dark:border-[#F59E0B]/55'
                       : 'border-transparent'
@@ -474,14 +474,14 @@ export function PreTestModal({
                     type="button"
                     onClick={() => updateDraft('lastMealTime', '')}
                     aria-label="Cancella orario ultimo pasto"
-                    className="h-10 w-9 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                    className="h-10 w-9 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 )}
               </div>
               {fastingCheck.status === 'non_compliant' && (
-                <span className="text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                <span className="text-[11px] font-medium text-amber-800 dark:text-[#F59E0B]">
                   Non conforme · Richiesto digiuno ≥ {FASTING_THRESHOLD_HOURS} h
                 </span>
               )}
@@ -491,26 +491,26 @@ export function PreTestModal({
           {/* Perceived Hydration Status */}
           <div>
             <div className="flex items-baseline justify-between gap-2 mb-1.5">
-              <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Stato di idratazione percepito
               </span>
               {hydrationCheck.status === 'compliant' ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-[#10B981]">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-[#10B981]">
                   <Check className="w-3.5 h-3.5" strokeWidth={2.25} />
                   <span>Conforme</span>
                 </span>
               ) : hydrationCheck.status === 'non_compliant' ? (
-                <span className="text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                <span className="text-[11px] font-medium text-amber-800 dark:text-[#F59E0B]">
                   Non conforme · Richiesto: Normale
                 </span>
               ) : (
-                <span className="text-[11px] text-[#8E8E93] dark:text-[#6E6E73]">
+                <span className="text-[11px] text-slate-500 dark:text-[#6E6E73]">
                   Da verificare · Atteso: Normale
                 </span>
               )}
             </div>
             <div
-              className={`grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border ${
+              className={`grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border ${
                 hydrationCheck.status === 'non_compliant'
                   ? 'border-[#F59E0B]/60 dark:border-[#F59E0B]/50'
                   : 'border-transparent'
@@ -526,10 +526,10 @@ export function PreTestModal({
                     onClick={() => updateDraft('hydrationStatus', opt.id as HydrationStatus)}
                     className={`h-9 rounded-[8px] text-[12px] transition-colors whitespace-nowrap cursor-pointer ${
                       isSelectedNonCompliant
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#B45309] dark:text-[#F59E0B] font-semibold'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-amber-800 dark:text-[#F59E0B] font-semibold'
                         : active
-                        ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                        : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                        : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -540,7 +540,7 @@ export function PreTestModal({
           </div>
 
           {/* Mandatory Yes/No Checklist with Explicit Methodological Conditions */}
-          <div className="border-t border-b border-[#E5E5EA] dark:border-[#222225] divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+          <div className="border-t border-b border-slate-200/90 dark:border-[#222225] divide-y divide-slate-200/80 dark:divide-[#222225]">
             <YesNoToggleRow
               label="Vescica svuotata prima della pesata"
               value={draft.bladderEmptied}
@@ -582,11 +582,11 @@ export function PreTestModal({
           {sex === 'F' && (
             <div>
               <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                <span className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                <span className="text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
                   Fase ciclo mestruale / Contesto ormonale (opzionale)
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E]">
                 {MENSTRUAL_HORMONAL_PHASE_OPTIONS.map((opt) => {
                   const active = draft.menstrualHormonalPhase === opt.id;
                   return (
@@ -596,8 +596,8 @@ export function PreTestModal({
                       onClick={() => updateDraft('menstrualHormonalPhase', opt.id)}
                       className={`min-h-[36px] px-2 py-1 rounded-[8px] text-[11px] sm:text-[12px] leading-tight transition-colors cursor-pointer ${
                         active
-                          ? 'bg-white dark:bg-[#2C2C2E] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93] font-medium hover:text-[#111113] dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#2C2C2E] text-blue-700 dark:text-[#3B82F6] font-semibold'
+                          : 'text-slate-600 dark:text-[#8E8E93] font-medium hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -605,7 +605,7 @@ export function PreTestModal({
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-600 dark:text-[#8E8E93]">
                 Utile nello storico per contestualizzare eventuali oscillazioni fisiologiche di
                 peso e circonferenze.
               </p>
@@ -616,7 +616,7 @@ export function PreTestModal({
           <div>
             <label
               htmlFor="modal-pretest-notes"
-              className="block text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1.5"
+              className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1.5"
             >
               Note del professionista (opzionale)
             </label>
@@ -626,28 +626,28 @@ export function PreTestModal({
               value={draft.notes}
               onChange={(e) => updateDraft('notes', e.target.value)}
               placeholder="Es. Stesso operatore, condizioni ambientali stabili..."
-              className="w-full rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent px-3 py-2 text-[13px] text-[#111113] dark:text-[#FFFFFF] placeholder:text-[#6E6E73]/60 dark:placeholder:text-[#8E8E93]/55 focus:outline-none focus:bg-white dark:focus:bg-[#111113] focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors resize-none"
+              className="w-full rounded-[10px] bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent px-3 py-2 text-[13px] text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/55 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors resize-none"
             />
           </div>
 
           {/* Contextual Protocol Warnings (when any non-compliant factor or historical shift exists) */}
           {protocolEvaluation.warnings.length > 0 && (
-            <div className="rounded-xl border border-[#F59E0B]/45 dark:border-[#F59E0B]/35 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/55 p-3.5 space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#B45309] dark:text-[#F59E0B]">
+            <div className="rounded-xl border border-[#F59E0B]/45 dark:border-[#F59E0B]/35 bg-slate-100/75 dark:bg-[#1C1C1E]/55 p-3.5 space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 dark:text-[#F59E0B]">
                 Fattori rilevati ({protocolEvaluation.warnings.length})
               </div>
               <ul className="space-y-1.5">
                 {protocolEvaluation.warnings.map((w) => (
                   <li key={w.id} className="flex items-start gap-2">
                     <AlertCircle
-                      className="w-3.5 h-3.5 mt-0.5 text-[#B45309] dark:text-[#F59E0B] shrink-0"
+                      className="w-3.5 h-3.5 mt-0.5 text-amber-800 dark:text-[#F59E0B] shrink-0"
                       strokeWidth={1.8}
                     />
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-[#111113] dark:text-white leading-snug">
+                      <div className="text-[12px] font-semibold text-slate-800 dark:text-white leading-snug">
                         {w.title}
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                         {w.detail}
                       </p>
                     </div>
@@ -659,16 +659,16 @@ export function PreTestModal({
         </div>
 
         {/* Sticky Footer — Essential Compliance Notice + Strictly Two Actions (Salta & Avanti) */}
-        <div className="px-4 sm:px-5 py-3.5 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/75 dark:bg-[#0A0A0C] space-y-3 shrink-0 pb-safe">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#0A0A0C] space-y-3 shrink-0 pb-safe">
           <div
             role="status"
             aria-live="polite"
             className={`flex items-center gap-2 text-[12px] leading-snug ${
               allPreTestCompliant
-                ? 'text-[#059669] dark:text-[#10B981] font-medium'
+                ? 'text-emerald-800 dark:text-[#10B981] font-medium'
                 : hasNonCompliant
-                ? 'text-[#B45309] dark:text-[#F59E0B] font-medium'
-                : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                ? 'text-amber-800 dark:text-[#F59E0B] font-medium'
+                : 'text-slate-600 dark:text-[#8E8E93]'
             }`}
           >
             {allPreTestCompliant ? (
@@ -687,7 +687,7 @@ export function PreTestModal({
             <button
               type="button"
               onClick={onSkip}
-              className="h-10 px-4 rounded-[10px] bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] text-[13px] font-semibold text-[#111113] dark:text-white hover:bg-[#F2F2F7] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+              className="h-10 px-4 rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[13px] font-semibold text-slate-800 dark:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
             >
               Salta
             </button>
@@ -699,7 +699,7 @@ export function PreTestModal({
               className={`h-10 px-5 rounded-[10px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                 allPreTestCompliant
                   ? 'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white cursor-pointer'
-                  : 'bg-[#E5E5EA] dark:bg-[#1C1C1E] text-[#8E8E93] dark:text-[#636366] border border-[#D1D1D6] dark:border-[#2C2C2E] cursor-not-allowed'
+                  : 'bg-slate-200 dark:bg-[#1C1C1E] text-slate-500 dark:text-[#636366] border border-slate-300 dark:border-[#2C2C2E] cursor-not-allowed'
               }`}
             >
               <span>Avanti</span>

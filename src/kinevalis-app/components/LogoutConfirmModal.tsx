@@ -39,22 +39,22 @@ export function LogoutConfirmModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden shadow-2xl"
+        className="w-full max-w-sm rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden shadow-2xl"
       >
-        <div className="px-4 sm:px-5 py-4 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-[8px] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-[#E5E5EA] dark:border-[#222225] flex items-center justify-center text-[#111113] dark:text-white shrink-0">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200/90 dark:border-[#222225] flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] flex items-center justify-center text-slate-800 dark:text-white shrink-0">
             <LogOut strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <h2
             id="logout-confirm-title"
-            className="text-[15px] font-semibold tracking-tight text-[#111113] dark:text-white"
+            className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white"
           >
             Conferma uscita
           </h2>
         </div>
 
         <div className="px-4 sm:px-5 py-4 space-y-4">
-          <p className="text-[13px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+          <p className="text-[13px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
             {role === 'operator'
               ? 'Vuoi uscire dalla Vista Operatore e tornare alla schermata di accesso iniziale?'
               : 'Vuoi uscire dal tuo profilo e tornare alla schermata di accesso iniziale?'}
@@ -64,14 +64,14 @@ export function LogoutConfirmModal({
             <button
               type="button"
               onClick={onCancel}
-              className="h-10 rounded-[10px] bg-[#F5F5F7] hover:bg-[#EBEBF0] dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-[#E5E5EA] dark:border-[#2C2C2E] text-[13px] font-medium text-[#111113] dark:text-white transition-colors cursor-pointer"
+              className="h-10 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-[13px] font-medium text-slate-800 dark:text-white transition-colors cursor-pointer"
             >
               Annulla
             </button>
             <button
               type="button"
               onClick={onConfirm}
-              className="h-10 rounded-[10px] bg-[#111113] hover:bg-[#2C2C2E] dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold transition-colors cursor-pointer"
+              className="h-10 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold transition-colors cursor-pointer"
             >
               Esci
             </button>

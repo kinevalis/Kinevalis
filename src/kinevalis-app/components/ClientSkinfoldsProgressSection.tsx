@@ -18,6 +18,7 @@ import type {
 import { formatItalianDate, formatShortChartDate } from '../utils/calculations';
 import { isFullOperatorMeasurement } from '../utils/clientWeight';
 import { AccordionCard } from './ui/AccordionCard';
+import { CustomSelect } from './ui/CustomSelect';
 
 interface ClientSkinfoldsProgressSectionProps {
   client: ClientProfile;
@@ -70,9 +71,9 @@ function formatSignedMm(diff: number): string {
 
 function getDeltaToneClass(diff: number): string {
   const rounded = Number(diff.toFixed(1));
-  if (rounded < 0) return 'text-[#059669] dark:text-[#10B981]';
-  if (rounded > 0) return 'text-[#DC2626] dark:text-[#EF4444]';
-  return 'text-[#6E6E73] dark:text-[#8E8E93]';
+  if (rounded < 0) return 'text-emerald-800 dark:text-[#10B981]';
+  if (rounded > 0) return 'text-red-700 dark:text-[#EF4444]';
+  return 'text-slate-600 dark:text-[#8E8E93]';
 }
 
 function getMeasuredSiteEntries(
@@ -159,19 +160,19 @@ function SkinfoldTrendTooltip({ active, payload, metricLabel }: SkinfoldTooltipP
   if (!pt) return null;
 
   return (
-    <div className="rounded-lg bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] px-3 py-2">
-      <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] tabular-nums mb-1">
+    <div className="rounded-lg bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-3 py-2">
+      <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] tabular-nums mb-1">
         {pt.fullDate}
       </div>
       <div className="flex items-center justify-between gap-4 text-[12px]">
-        <span className="text-[#6E6E73] dark:text-[#8E8E93]">{metricLabel}</span>
-        <span className="font-semibold tabular-nums text-[#111113] dark:text-white">
+        <span className="text-slate-600 dark:text-[#8E8E93]">{metricLabel}</span>
+        <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
           {pt.valueMm !== null ? `${formatMm(pt.valueMm)} mm` : '—'}
         </span>
       </div>
       {pt.deltaMm !== null && (
         <div className="flex items-center justify-between gap-4 text-[11px] mt-0.5">
-          <span className="text-[#6E6E73] dark:text-[#8E8E93]">vs prec.</span>
+          <span className="text-slate-600 dark:text-[#8E8E93]">vs prec.</span>
           <span className={`font-semibold tabular-nums ${getDeltaToneClass(pt.deltaMm)}`}>
             {formatSignedMm(pt.deltaMm)}
           </span>
@@ -193,8 +194,8 @@ export function ClientSkinfoldsProgressSection({
 
   const chartColors = useMemo(
     () => ({
-      grid: isDark ? '#222225' : '#E5E5EA',
-      tickText: isDark ? '#8E8E93' : '#6E6E73',
+      grid: isDark ? '#222225' : '#E2E8F0',
+      tickText: isDark ? '#8E8E93' : '#475569',
       dotFill: isDark ? '#111113' : '#FFFFFF',
       primary: isDark ? '#3B82F6' : '#2563EB',
     }),
@@ -313,7 +314,7 @@ export function ClientSkinfoldsProgressSection({
           subtitle="Valori in mm dalle valutazioni del professionista (sola lettura)"
           preview="Nessun dato"
         >
-          <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+          <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] leading-relaxed">
             Nessuna plica rilevata dal professionista. I valori in millimetri e l&apos;andamento
             nel tempo appariranno qui dopo la prima valutazione completa.
           </p>
@@ -322,16 +323,16 @@ export function ClientSkinfoldsProgressSection({
     }
 
     return (
-      <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225]">
-          <h2 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+      <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225]">
+          <h2 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
             Pliche
           </h2>
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5">
             Valori in sola lettura dalle valutazioni del professionista
           </p>
         </div>
-        <div className="px-4 py-4 text-xs text-[#6E6E73] dark:text-[#8E8E93] leading-relaxed">
+        <div className="px-4 py-4 text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed">
           Nessuna plica ancora rilevata. Dopo la prossima valutazione completa del professionista
           potrai monitorare qui i valori in mm e le variazioni nel tempo.
         </div>
@@ -345,22 +346,23 @@ export function ClientSkinfoldsProgressSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor={`skinfold-metric-${asAccordion ? 'acc' : 'card'}`}
-          className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+          className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
         >
           Parametro nel grafico
         </label>
-        <select
+        <CustomSelect<ChartMetricKey>
           id={`skinfold-metric-${asAccordion ? 'acc' : 'card'}`}
           value={selectedMetric}
-          onChange={(e) => setSelectedMetric(e.target.value as ChartMetricKey)}
-          className="h-8 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] text-[12px] font-medium text-[#111113] dark:text-white focus:outline-none"
-        >
-          {availableMetricOptions.map((opt) => (
-            <option key={opt.key} value={opt.key}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => setSelectedMetric(val)}
+          ariaLabel="Seleziona parametro plicometrico nel grafico"
+          size="xs"
+          minMenuWidth={180}
+          className="w-[180px]"
+          options={availableMetricOptions.map((opt) => ({
+            value: opt.key,
+            label: opt.label,
+          }))}
+        />
       </div>
 
       {/* Recharts Trend Line (Full Operator Evaluations Only) */}
@@ -420,7 +422,7 @@ export function ClientSkinfoldsProgressSection({
             </ResponsiveContainer>
           </div>
           {trendData.length === 1 && (
-            <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+            <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
               Il grafico di andamento si completerà dalla seconda valutazione con pliche.
             </p>
           )}
@@ -428,27 +430,27 @@ export function ClientSkinfoldsProgressSection({
       )}
 
       {/* Chronological Evaluation Comparison History (Full Operator Evaluations Only) */}
-      <div className="rounded-lg border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-        <div className="px-3 py-2 bg-[#F5F5F7]/70 dark:bg-[#1C1C1E]/60 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+      <div className="rounded-lg border border-slate-200/90 dark:border-[#222225] overflow-hidden">
+        <div className="px-3 py-2 bg-slate-100/75 dark:bg-[#1C1C1E]/60 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
           <span>Storico valutazioni ({selectedMetricLabel})</span>
           <span>Valore · Δ prec.</span>
         </div>
-        <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
           {[...trendData].reverse().map((pt) => (
             <div
               key={pt.id}
               className="px-3 py-2 flex items-center justify-between gap-2 text-[12px] tabular-nums"
             >
-              <span className="text-[#111113] dark:text-white font-medium">{pt.fullDate}</span>
+              <span className="text-slate-800 dark:text-white font-medium">{pt.fullDate}</span>
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="font-semibold text-[#111113] dark:text-white">
+                <span className="font-semibold text-slate-800 dark:text-white">
                   {pt.valueMm !== null ? `${formatMm(pt.valueMm)} mm` : '—'}
                 </span>
                 <span
                   className={`text-[11px] font-semibold min-w-[62px] text-right ${
                     pt.deltaMm !== null
                       ? getDeltaToneClass(pt.deltaMm)
-                      : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      : 'text-slate-600 dark:text-[#8E8E93]'
                   }`}
                 >
                   {pt.deltaMm !== null ? formatSignedMm(pt.deltaMm) : 'Base'}
@@ -465,23 +467,23 @@ export function ClientSkinfoldsProgressSection({
     <div className="space-y-3">
       {/* Sum Highlight Row */}
       {latestSum.value !== null && (
-        <div className="px-3.5 py-3 rounded-[10px] bg-[#F5F5F7] dark:bg-[#1C1C1E] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+        <div className="px-4 py-3.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-medium text-slate-600 dark:text-[#8E8E93] leading-snug">
               {latestSum.label}
             </div>
-            <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
+            <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
               Valutazione del {formatItalianDate(latestEval.date)}
               {previousEval ? ` vs ${formatItalianDate(previousEval.date)}` : ''}
             </div>
           </div>
 
-          <div className="text-right shrink-0 tabular-nums">
-            <div className="text-lg font-semibold tracking-tight text-[#2563EB] dark:text-[#3B82F6] leading-none">
+          <div className="sm:text-right shrink-0 tabular-nums">
+            <div className="text-lg font-semibold tracking-tight text-blue-700 dark:text-[#3B82F6] leading-none">
               {formatMm(latestSum.value)} <span className="text-xs font-medium">mm</span>
             </div>
             {latestSumDelta !== null && (
-              <div className={`text-[11px] font-semibold mt-1 ${getDeltaToneClass(latestSumDelta)}`}>
+              <div className={`text-xs font-semibold mt-1 ${getDeltaToneClass(latestSumDelta)}`}>
                 {formatSignedMm(latestSumDelta)}
               </div>
             )}
@@ -501,15 +503,15 @@ export function ClientSkinfoldsProgressSection({
           return (
             <div
               key={site.key}
-              className="rounded-[10px] border border-[#E5E5EA] dark:border-[#222225] bg-white dark:bg-[#111113] px-3 py-2.5"
+              className="rounded-[10px] border border-slate-200/90 dark:border-[#222225] bg-white dark:bg-[#111113] px-3 py-2.5"
             >
-              <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+              <div className="text-xs font-medium text-slate-600 dark:text-[#8E8E93] leading-snug break-words">
                 {site.label}
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-1.5 tabular-nums">
-                <span className="text-[14px] font-semibold text-[#111113] dark:text-white">
+                <span className="text-[14px] font-semibold text-slate-800 dark:text-white">
                   {formatMm(site.value)}
-                  <span className="text-[10px] font-normal text-[#6E6E73] dark:text-[#8E8E93] ml-0.5">
+                  <span className="text-[10px] font-normal text-slate-600 dark:text-[#8E8E93] ml-0.5">
                     mm
                   </span>
                 </span>
@@ -542,7 +544,7 @@ export function ClientSkinfoldsProgressSection({
       >
         <div className="space-y-4">
           {renderSitesGrid()}
-          <div className="pt-3 border-t border-[#E5E5EA] dark:border-[#222225]">
+          <div className="pt-3 border-t border-slate-200/90 dark:border-[#222225]">
             {renderTrendAndHistoryBody()}
           </div>
         </div>
@@ -553,14 +555,14 @@ export function ClientSkinfoldsProgressSection({
   return (
     <section
       aria-label="Pliche in sola lettura"
-      className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden"
+      className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
     >
-      <div className="px-4 py-3 border-b border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
+      <div className="px-4 py-3 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-white">
+          <h2 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">
             Pliche
           </h2>
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums mt-0.5">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums mt-0.5">
             Valutazione del {formatItalianDate(latestEval.date)} ·{' '}
             {fullSkinfoldEvaluationsDesc.length}{' '}
             {fullSkinfoldEvaluationsDesc.length === 1 ? 'valutazione' : 'valutazioni'}
@@ -581,31 +583,31 @@ export function ClientSkinfoldsProgressSection({
       <div className="p-4">{renderSitesGrid()}</div>
 
       {/* Expandable Chart & Chronological History (Closed by Default) */}
-      <div className="border-t border-[#E5E5EA] dark:border-[#222225]">
+      <div className="border-t border-slate-200/90 dark:border-[#222225]">
         <button
           type="button"
           onClick={() => setTrendOpen((prev) => !prev)}
           aria-expanded={trendOpen}
-          className="w-full min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F5F5F7]/60 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
+          className="w-full min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer"
         >
-          <span className="text-xs font-medium text-[#2563EB] dark:text-[#3B82F6]">
+          <span className="text-xs font-medium text-blue-700 dark:text-[#3B82F6]">
             Andamento pliche nel tempo (grafico e storico)
           </span>
           {trendOpen ? (
             <ChevronUp
               strokeWidth={1.75}
-              className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] shrink-0"
+              className="w-4 h-4 text-slate-600 dark:text-[#8E8E93] shrink-0"
             />
           ) : (
             <ChevronDown
               strokeWidth={1.75}
-              className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] shrink-0"
+              className="w-4 h-4 text-slate-600 dark:text-[#8E8E93] shrink-0"
             />
           )}
         </button>
 
         {trendOpen && (
-          <div className="px-4 pb-4 pt-3 border-t border-[#E5E5EA] dark:border-[#222225]">
+          <div className="px-4 pb-4 pt-3 border-t border-slate-200/90 dark:border-[#222225]">
             {renderTrendAndHistoryBody()}
           </div>
         )}

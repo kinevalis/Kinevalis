@@ -1,5 +1,10 @@
 import type React from 'react';
 
+export const MAX_HEIGHT_CM = 220;
+export const MAX_BODY_WEIGHT_KG = 150;
+export const HEIGHT_MAX_ERROR = `L'altezza non può superare ${MAX_HEIGHT_CM} cm.`;
+export const WEIGHT_MAX_ERROR = `Il peso corporeo non può superare ${MAX_BODY_WEIGHT_KG} kg.`;
+
 const ALLOWED_CONTROL_KEYS = new Set([
   'Backspace',
   'Delete',
@@ -15,6 +20,16 @@ const ALLOWED_CONTROL_KEYS = new Set([
   'Unidentified',
   'Process',
 ]);
+
+/**
+ * Returns true if the numeric value represented by `raw` strictly exceeds `max`.
+ */
+export function exceedsNumericLimit(raw: string, max: number): boolean {
+  const cleaned = raw.trim().replace(',', '.');
+  if (!cleaned || cleaned === '.') return false;
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > max;
+}
 
 /**
  * Keeps only positive integer digits (0-9).
@@ -85,6 +100,32 @@ export function sanitizeDecimalInput(
   }
 
   return result;
+}
+
+/**
+ * Sanitizes height input in real time during typing and auto-clamps to MAX_HEIGHT_CM (220 cm).
+ */
+export function sanitizeClampedHeightChange(
+  eventOrRaw: React.ChangeEvent<HTMLInputElement> | string
+): string {
+  const raw = typeof eventOrRaw === 'string' ? eventOrRaw : eventOrRaw.target.value;
+  const cleaned = sanitizeDecimalInput(raw);
+  if (!cleaned || cleaned === '.' || cleaned === ',') return cleaned;
+
+  const normalized = cleaned.replace(',', '.');
+  if (normalized.endsWith('.')) {
+    const intPart = Number(normalized.slice(0, -1));
+    if (Number.isFinite(intPart) && intPart >= MAX_HEIGHT_CM) {
+      return String(MAX_HEIGHT_CM);
+    }
+    return cleaned;
+  }
+
+  const num = Number(normalized);
+  if (Number.isFinite(num) && num > MAX_HEIGHT_CM) {
+    return String(MAX_HEIGHT_CM);
+  }
+  return cleaned;
 }
 
 /**

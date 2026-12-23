@@ -4,6 +4,7 @@ import {
   Dumbbell,
   Home,
   LogOut,
+  MessageCircle,
   Moon,
   Ruler,
   Sun,
@@ -47,6 +48,8 @@ import {
 } from './nutrition/NutritionModule';
 import { DailyWellnessGateModal } from './DailyWellnessGateModal';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
+import { ChatScreen } from './ChatScreen';
+import { chatService } from '../services/chatService';
 
 type ClientTabKey = 'home' | 'anthropometry' | 'training' | 'nutrition';
 
@@ -55,6 +58,7 @@ interface ClientShellProps {
   syncStatus: SyncStatus;
   todayIso: string;
   client: ClientProfile;
+  linkedOperatorName?: string;
   exerciseImages: ExerciseImageMap;
   sharedCustomExercises: ExerciseCatalogItem[];
   restAlertMode: RestTimerAlertMode;
@@ -66,6 +70,7 @@ interface ClientShellProps {
   ) => void;
   onUpdateClientAvatar: (nextAvatarUrl: string | undefined) => void;
   onUpdateClientPin: (newPin: string | null) => Promise<void>;
+  onUpdateClientPassword: (newPassword: string) => Promise<void>;
   onLinkOperatorByCode: (operatorCode: string) => Promise<LinkOperatorResult>;
   onSaveMeasurement: (record: MeasurementRecord) => void;
   onDeleteMeasurement: (id: string) => void;
@@ -87,25 +92,25 @@ const CLIENT_NAV_ITEMS: Array<{
     key: 'home',
     label: 'Home',
     icon: Home,
-    activeClass: 'text-[#111113] dark:text-white',
+    activeClass: 'text-slate-800 dark:text-white',
   },
   {
     key: 'anthropometry',
     label: 'I miei progressi',
     icon: Ruler,
-    activeClass: 'text-[#2563EB] dark:text-[#3B82F6]',
+    activeClass: 'text-blue-700 dark:text-[#3B82F6]',
   },
   {
     key: 'training',
     label: 'I miei allenamenti',
     icon: Dumbbell,
-    activeClass: 'text-[#EA580C] dark:text-[#F97316]',
+    activeClass: 'text-orange-800 dark:text-[#F97316]',
   },
   {
     key: 'nutrition',
     label: 'Diario alimentare',
     icon: Apple,
-    activeClass: 'text-[#059669] dark:text-[#10B981]',
+    activeClass: 'text-emerald-800 dark:text-[#10B981]',
   },
 ];
 
@@ -114,6 +119,7 @@ export function ClientShell({
   syncStatus,
   todayIso,
   client,
+  linkedOperatorName,
   exerciseImages,
   sharedCustomExercises,
   restAlertMode,
@@ -123,6 +129,7 @@ export function ClientShell({
   onUpdateClientNutrition,
   onUpdateClientAvatar,
   onUpdateClientPin,
+  onUpdateClientPassword,
   onLinkOperatorByCode,
   onSaveMeasurement,
   onDeleteMeasurement,
@@ -145,6 +152,17 @@ export function ClientShell({
   } | null>(null);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  // Real-time unread count of messages from linked Operator
+  useEffect(() => {
+    return chatService.subscribeClientUnreadCount(
+      client.id,
+      client.operatorId ?? '',
+      setUnreadChatCount
+    );
+  }, [client.id, client.operatorId]);
 
   const clientForTraining = useMemo<ClientProfile>(() => {
     if (sharedCustomExercises.length === 0) return client;
@@ -203,11 +221,11 @@ export function ClientShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-[#111113] dark:text-white flex flex-col transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
       {/* Compact Sticky Client Header (Zero client switcher, zero operator controls) */}
-      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-[#E5E5EA] dark:border-[#222225] transition-colors">
-        <div className="w-full max-w-[1600px] mx-auto h-full px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2 sm:gap-3 overflow-hidden">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors">
+        <div className="w-full max-w-[1600px] mx-auto h-full px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -215,37 +233,59 @@ export function ClientShell({
                 scrollToTopInstant();
               }}
               aria-label="Kinevalis — Torna alla Home"
-              className="inline-flex items-center py-1 rounded-md text-[#111113] dark:text-[#FFFFFF] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111113]/25 dark:focus-visible:ring-white/30"
+              className="inline-flex items-center py-1 rounded-md text-slate-800 dark:text-[#FFFFFF] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
             >
-              <KinevalisWordmark />
+              <KinevalisWordmark compactOnNarrow />
             </button>
 
             <span
-              className="h-4 w-px bg-[#E5E5EA] dark:bg-[#222225] shrink-0"
+              className="h-4 w-px bg-slate-200 dark:bg-[#222225] shrink-0"
               aria-hidden="true"
             />
 
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 max-w-[145px] sm:max-w-[260px]">
               <button
                 type="button"
                 onClick={() => setAvatarModalOpen(true)}
                 aria-label="Gestisci foto profilo"
                 title="Foto profilo"
-                className="rounded-full shrink-0 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111113]/25 dark:focus-visible:ring-white/30"
+                className="rounded-full shrink-0 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
               >
                 <ClientAvatar client={client} size="sm" showCameraBadge />
               </button>
               <span
                 title={getClientFullName(client)}
-                className="min-w-0 flex-1 truncate whitespace-nowrap text-left py-2 text-[13px] sm:text-sm font-semibold text-[#111113] dark:text-white select-none"
+                className="min-w-0 flex-1 truncate whitespace-nowrap text-left py-2 text-[12.5px] sm:text-sm font-semibold text-slate-800 dark:text-white select-none"
               >
                 {getClientFullName(client)}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 bg-transparent">
             <SyncStatusDot status={syncStatus} />
+
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              aria-label={
+                unreadChatCount > 0
+                  ? `Apri chat con ${linkedOperatorName || 'il tuo Operatore'} (${unreadChatCount} non letti)`
+                  : `Apri chat con ${linkedOperatorName || 'il tuo Operatore'}`
+              }
+              title={`Chat con ${linkedOperatorName || 'il tuo Operatore'}`}
+              className="relative p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <MessageCircle strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+              {unreadChatCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-0.5 sm:top-0.5 sm:right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DC2626] dark:bg-[#EF4444] text-white text-[9px] font-bold leading-none tabular-nums flex items-center justify-center ring-[1.5px] ring-white dark:ring-[#000000]"
+                >
+                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                </span>
+              )}
+            </button>
 
             <button
               type="button"
@@ -254,12 +294,12 @@ export function ClientShell({
                 theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'
               }
               title={theme === 'dark' ? 'Tema Chiaro' : 'Tema Scuro'}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               {theme === 'dark' ? (
-                <Sun strokeWidth={1.75} className="w-[18px] h-[18px]" />
+                <Sun strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               ) : (
-                <Moon strokeWidth={1.75} className="w-[18px] h-[18px]" />
+                <Moon strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               )}
             </button>
 
@@ -268,9 +308,9 @@ export function ClientShell({
               onClick={() => setLogoutConfirmOpen(true)}
               aria-label="Esci e torna alla schermata di accesso"
               title="Esci"
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-[10px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white hover:bg-[#111113]/[0.05] dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="p-1.5 sm:p-2 rounded-[10px] text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <LogOut strokeWidth={1.75} className="w-[18px] h-[18px]" />
+              <LogOut strokeWidth={1.75} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
           </div>
         </div>
@@ -346,7 +386,7 @@ export function ClientShell({
       {/* Client Bottom Navigation */}
       <nav
         aria-label="Navigazione Cliente"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-[#E5E5EA] dark:border-[#222225] pb-safe transition-colors"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors"
       >
         <div className="w-full max-w-2xl lg:max-w-4xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
           {CLIENT_NAV_ITEMS.map((item) => {
@@ -368,7 +408,7 @@ export function ClientShell({
                 className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1.5 px-1 transition-colors cursor-pointer ${
                   isActive
                     ? item.activeClass
-                    : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#111113] dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Icon
@@ -401,6 +441,7 @@ export function ClientShell({
         onClose={() => setAvatarModalOpen(false)}
         onUpdateAvatar={onUpdateClientAvatar}
         onUpdateClientPin={onUpdateClientPin}
+        onUpdateClientPassword={onUpdateClientPassword}
         onLinkOperatorByCode={onLinkOperatorByCode}
       />
 
@@ -413,6 +454,18 @@ export function ClientShell({
           setLogoutConfirmOpen(false);
           onConfirmLogout();
         }}
+      />
+
+      {/* Real-Time Internal Chat with Linked Operator */}
+      <ChatScreen
+        open={chatOpen}
+        role="client"
+        client={client}
+        operatorId={client.operatorId}
+        senderName={getClientFullName(client)}
+        peerName={linkedOperatorName || 'Il tuo Operatore'}
+        onClose={() => setChatOpen(false)}
+        onOpenLinkOperator={() => setAvatarModalOpen(true)}
       />
     </div>
   );

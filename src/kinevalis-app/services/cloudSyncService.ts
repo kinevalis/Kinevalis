@@ -30,6 +30,7 @@ import type {
 import type {
   ExerciseCatalogItem,
   ExerciseImageMap,
+  ScheduledWorkout,
   WorkoutSessionRecord,
 } from '../types/training';
 import {
@@ -42,6 +43,9 @@ import {
 } from '../utils/authCodes';
 import { sanitizeExerciseImageMap } from '../utils/exerciseImages';
 import {
+  getClientFullName,
+  getOperatorFullName,
+  normalizeFullNameForMatch,
   sanitizeClient,
   sanitizeCustomExerciseList,
   sanitizeOperator,
@@ -102,6 +106,9 @@ function mergeDeletedIds(
     ...(mergeTombstoneList(a?.fitCheckHistory, b?.fitCheckHistory)
       ? { fitCheckHistory: mergeTombstoneList(a?.fitCheckHistory, b?.fitCheckHistory) }
       : {}),
+    ...(mergeTombstoneList(a?.scheduledWorkouts, b?.scheduledWorkouts)
+      ? { scheduledWorkouts: mergeTombstoneList(a?.scheduledWorkouts, b?.scheduledWorkouts) }
+      : {}),
     ...(mergeTombstoneList(a?.workoutSessions, b?.workoutSessions)
       ? { workoutSessions: mergeTombstoneList(a?.workoutSessions, b?.workoutSessions) }
       : {}),
@@ -155,9 +162,11 @@ function pickNutritionTargetsSlice(client: ClientProfile) {
 function pickIdentitySlice(client: ClientProfile) {
   return {
     operatorId: client.operatorId ?? null,
+    isOperatorPersonalProfile: client.isOperatorPersonalProfile ?? false,
     firstName: client.firstName,
     lastName: client.lastName,
     inviteCode: client.inviteCode,
+    privatePassword: client.privatePassword ?? null,
     pinHash: client.pinHash ?? null,
     pinSalt: client.pinSalt ?? null,
     pinPromptCompleted: client.pinPromptCompleted ?? false,
@@ -199,6 +208,7 @@ export function stampClientDiff(
   );
   check('measurements', prev.measurements, next.measurements);
   check('routines', prev.routines, next.routines);
+  check('scheduledWorkouts', prev.scheduledWorkouts, next.scheduledWorkouts);
   check('workoutSessions', prev.workoutSessions, next.workoutSessions);
   check('activeWorkout', prev.activeWorkout, next.activeWorkout);
   check('customExercises', prev.customExercises, next.customExercises);
@@ -252,6 +262,14 @@ export function stampClientDiff(
       next.fitCheckHistory.map((f) => f.id)
     ),
     next.fitCheckHistory.map((f) => f.id)
+  );
+  appendDeleted(
+    'scheduledWorkouts',
+    collectRemovedIds(
+      (prev.scheduledWorkouts ?? []).map((s) => s.id),
+      (next.scheduledWorkouts ?? []).map((s) => s.id)
+    ),
+    (next.scheduledWorkouts ?? []).map((s) => s.id)
   );
   appendDeleted(
     'workoutSessions',
@@ -332,6 +350,7 @@ export function mergeClientProfiles(
   const deletedIds = mergeDeletedIds(local.syncMeta?.deletedIds, remote.syncMeta?.deletedIds);
   const deletedMeasurements = new Set(deletedIds?.measurements ?? []);
   const deletedFitCheck = new Set(deletedIds?.fitCheckHistory ?? []);
+  const deletedScheduled = new Set(deletedIds?.scheduledWorkouts ?? []);
   const deletedSessions = new Set(deletedIds?.workoutSessions ?? []);
   const deletedWellness = new Set(deletedIds?.wellnessHistory ?? []);
   const deletedSweat = new Set(deletedIds?.sweatChecks ?? []);
@@ -378,8 +397,29 @@ export function mergeClientProfiles(
     return compareIso(b.createdAt, a.createdAt);
   });
 
-  // 4. Training: routines (Operator-led), workoutSessions (union), activeWorkout (Client-led)
+  // 4. Training: routines (Operator-led), scheduledWorkouts (union by ID minus tombstones), workoutSessions (union), activeWorkout (Client-led)
   const routines = pickLocal('routines') ? local.routines : remote.routines;
+  const swMap = new Map<string, ScheduledWorkout>();
+  for (const item of [...(remote.scheduledWorkouts ?? []), ...(local.scheduledWorkouts ?? [])]) {
+    if (!item?.id || deletedScheduled.has(item.id)) continue;
+    const existing = swMap.get(item.id);
+    if (!existing) {
+      swMap.set(item.id, item);
+    } else if (item.completed && !existing.completed) {
+      swMap.set(item.id, item);
+    } else if (
+      item.completed &&
+      existing.completed &&
+      compareIso(item.completedAt ?? '', existing.completedAt ?? '') >= 0
+    ) {
+      swMap.set(item.id, item);
+    } else if (!existing.completed && pickLocal('scheduledWorkouts')) {
+      swMap.set(item.id, item);
+    }
+  }
+  const mergedScheduledWorkouts = Array.from(swMap.values()).sort((a, b) =>
+    compareIso(a.date, b.date)
+  );
   const sessionMap = new Map<string, WorkoutSessionRecord>();
   for (const item of [...remote.workoutSessions, ...local.workoutSessions]) {
     if (!item?.id || deletedSessions.has(item.id)) continue;
@@ -465,6 +505,7 @@ export function mergeClientProfiles(
     'fitCheck',
     'measurements',
     'routines',
+    'scheduledWorkouts',
     'workoutSessions',
     'activeWorkout',
     'customExercises',
@@ -493,15 +534,22 @@ export function mergeClientProfiles(
 
   const resolvedOperatorId =
     identitySource.operatorId ?? identityFallback.operatorId;
+  const resolvedIsPersonal = Boolean(
+    identitySource.isOperatorPersonalProfile || identityFallback.isOperatorPersonalProfile
+  );
+  const resolvedPrivatePassword =
+    identitySource.privatePassword ?? identityFallback.privatePassword;
   const resolvedPinPromptCompleted =
     identitySource.pinPromptCompleted ?? identityFallback.pinPromptCompleted;
 
   return {
     id: local.id,
     ...(resolvedOperatorId ? { operatorId: resolvedOperatorId } : {}),
+    ...(resolvedIsPersonal ? { isOperatorPersonalProfile: true } : {}),
     firstName: identitySource.firstName,
     lastName: identitySource.lastName,
     inviteCode: resolvedInviteCode,
+    ...(resolvedPrivatePassword ? { privatePassword: resolvedPrivatePassword } : {}),
     ...(identitySource.pinHash && identitySource.pinSalt
       ? {
           pinHash: identitySource.pinHash,
@@ -524,6 +572,7 @@ export function mergeClientProfiles(
     fitCheckHistory: mergedFitCheckHistory,
     measurements: mergedMeasurements,
     routines,
+    scheduledWorkouts: mergedScheduledWorkouts,
     workoutSessions: mergedWorkoutSessions,
     customExercises: mergedCustomExercises,
     activeWorkout,
@@ -567,6 +616,7 @@ export function hasClientDataDiff(
         fitCheckHistory: c.fitCheckHistory,
         measurements: c.measurements,
         routines: c.routines,
+        scheduledWorkouts: c.scheduledWorkouts ?? [],
         workoutSessions: c.workoutSessions,
         activeWorkout: c.activeWorkout,
         customExercises: c.customExercises,
@@ -1036,10 +1086,22 @@ class CloudSyncService {
         await this.saveOperatorImmediate(localOperator);
         return localOperator;
       }
-      if (!remoteOp.qualification && localOperator.qualification) {
+      const needsMerge =
+        (!remoteOp.qualification && Boolean(localOperator.qualification)) ||
+        (!remoteOp.privatePassword && Boolean(localOperator.privatePassword)) ||
+        (!remoteOp.personalClientId && Boolean(localOperator.personalClientId));
+      if (needsMerge) {
         const merged: OperatorProfile = {
           ...remoteOp,
-          qualification: localOperator.qualification,
+          ...(localOperator.qualification && !remoteOp.qualification
+            ? { qualification: localOperator.qualification }
+            : {}),
+          ...(localOperator.privatePassword && !remoteOp.privatePassword
+            ? { privatePassword: localOperator.privatePassword }
+            : {}),
+          ...(localOperator.personalClientId && !remoteOp.personalClientId
+            ? { personalClientId: localOperator.personalClientId }
+            : {}),
         };
         await this.saveOperatorImmediate(merged);
         return merged;
@@ -1349,6 +1411,118 @@ class CloudSyncService {
       this.hasNetworkError = true;
       this.updateStatus();
       return { client: null, offline: true };
+    }
+  }
+
+  /**
+   * Direct single-document fetch for `clients/{clientId}` (used to recover an Operator's
+   * Personal Profile on a new device without overwriting remote cloud history).
+   */
+  async getClientByIdFromCloud(clientId: string): Promise<{
+    client: ClientProfile | null;
+    offline: boolean;
+  }> {
+    const trimmed = clientId.trim();
+    if (!trimmed) {
+      return { client: null, offline: false };
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return { client: null, offline: true };
+    }
+    try {
+      const snap = await getDoc(doc(db, CLIENTS_COLLECTION, trimmed));
+      this.markCloudConnected();
+      if (!snap.exists()) {
+        return { client: null, offline: false };
+      }
+      const sanitized = sanitizeClient({
+        id: snap.id,
+        ...(snap.data() as Record<string, unknown>),
+      });
+      if (sanitized) {
+        this.remoteClientCache.set(sanitized.id, sanitized);
+      }
+      return { client: sanitized, offline: false };
+    } catch (error) {
+      console.warn('[Kinevalis CloudSync] Direct client fetch failed:', error);
+      this.hasNetworkError = true;
+      this.updateStatus();
+      return { client: null, offline: true };
+    }
+  }
+
+  /**
+   * Recovery lookup by Full Name + Private Password across `operators` and `clients`.
+   * Queries strictly by `where('privatePassword', '==', cleanPassword)` and matches the
+   * normalized full name client-side so accents, spacing, and capitalization never block login.
+   */
+  async findProfileByNameAndPassword(
+    rawFullName: string,
+    rawPassword: string
+  ): Promise<
+    | { kind: 'operator'; operator: OperatorProfile; offline: false }
+    | { kind: 'client'; client: ClientProfile; offline: false }
+    | { kind: 'none'; offline: boolean }
+  > {
+    const targetName = normalizeFullNameForMatch(rawFullName);
+    const cleanPassword = rawPassword.trim();
+    if (!targetName || !cleanPassword) {
+      return { kind: 'none', offline: false };
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return { kind: 'none', offline: true };
+    }
+
+    try {
+      // 1. Check Operators first
+      const opQuery = query(
+        collection(db, OPERATORS_COLLECTION),
+        where('privatePassword', '==', cleanPassword)
+      );
+      const opSnap = await getDocs(opQuery);
+      this.markCloudConnected();
+      for (const docSnap of opSnap.docs) {
+        const op = sanitizeOperator({
+          id: docSnap.id,
+          ...(docSnap.data() as Record<string, unknown>),
+        });
+        if (op && normalizeFullNameForMatch(getOperatorFullName(op)) === targetName) {
+          return { kind: 'operator', operator: op, offline: false };
+        }
+      }
+
+      // 2. Check Clients (prefer standard client profiles over operator personal profiles)
+      const clientQuery = query(
+        collection(db, CLIENTS_COLLECTION),
+        where('privatePassword', '==', cleanPassword)
+      );
+      const clientSnap = await getDocs(clientQuery);
+      let personalFallback: ClientProfile | null = null;
+      for (const docSnap of clientSnap.docs) {
+        const client = sanitizeClient({
+          id: docSnap.id,
+          ...(docSnap.data() as Record<string, unknown>),
+        });
+        if (!client) continue;
+        if (normalizeFullNameForMatch(getClientFullName(client)) !== targetName) continue;
+        if (!client.isOperatorPersonalProfile) {
+          this.remoteClientCache.set(client.id, client);
+          return { kind: 'client', client, offline: false };
+        }
+        personalFallback = client;
+      }
+
+      if (personalFallback) {
+        this.remoteClientCache.set(personalFallback.id, personalFallback);
+        return { kind: 'client', client: personalFallback, offline: false };
+      }
+
+      return { kind: 'none', offline: false };
+    } catch (error) {
+      console.warn('[Kinevalis CloudSync] Name + Password lookup failed:', error);
+      this.hasNetworkError = true;
+      this.updateStatus();
+      return { kind: 'none', offline: true };
     }
   }
 

@@ -12,17 +12,17 @@ const STATUS_META: Record<
   synced: {
     label: 'Sincronizzato',
     dotClass: 'bg-[#10B981]',
-    textClass: 'text-[#6E6E73] dark:text-[#8E8E93]',
+    textClass: 'text-slate-600 dark:text-[#8E8E93]',
   },
   syncing: {
     label: 'Sincronizzazione...',
     dotClass: 'bg-[#F59E0B] animate-pulse',
-    textClass: 'text-[#6E6E73] dark:text-[#8E8E93]',
+    textClass: 'text-slate-600 dark:text-[#8E8E93]',
   },
   offline: {
     label: 'Offline',
     dotClass: 'bg-[#8E8E93]',
-    textClass: 'text-[#6E6E73] dark:text-[#8E8E93]',
+    textClass: 'text-slate-600 dark:text-[#8E8E93]',
   },
 };
 
@@ -35,7 +35,7 @@ export function SyncStatusDot({ status }: SyncStatusDotProps) {
       aria-live="polite"
       aria-label={`Stato cloud: ${meta.label}`}
       title={meta.label}
-      className="inline-flex items-center gap-1.5 px-1.5 sm:px-2 h-8 rounded-[8px] select-none shrink-0"
+      className="inline-flex items-center gap-1.5 px-1 sm:px-2 h-8 rounded-[8px] select-none shrink-0"
     >
       <span
         aria-hidden="true"

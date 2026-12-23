@@ -43,6 +43,7 @@ import {
   isClientWeightMeasurement,
   resolveClientBodyCompositionSummary,
 } from '../utils/clientWeight';
+import { CustomSelect } from './ui/CustomSelect';
 import { AccordionCard } from './ui/AccordionCard';
 import { ClientSkinfoldsProgressSection } from './ClientSkinfoldsProgressSection';
 
@@ -86,13 +87,13 @@ function DualChartTooltip({ active, payload }: CustomTooltipProps) {
   const isClientWeight = Boolean(payload[0]?.payload?.isClientWeight);
 
   return (
-    <div className="rounded-lg bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] px-3 py-2">
+    <div className="rounded-lg bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-3 py-2">
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+        <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] tabular-nums">
           {fullDate}
         </span>
         {isClientWeight && (
-          <span className="text-[10px] font-semibold text-[#2563EB] dark:text-[#3B82F6]">
+          <span className="text-[10px] font-semibold text-blue-700 dark:text-[#3B82F6]">
             Peso cliente
           </span>
         )}
@@ -111,14 +112,14 @@ function DualChartTooltip({ active, payload }: CustomTooltipProps) {
               key={entry.dataKey}
               className="flex items-center justify-between gap-4 text-[12px]"
             >
-              <span className="flex items-center gap-1.5 text-[#6E6E73] dark:text-[#8E8E93]">
+              <span className="flex items-center gap-1.5 text-slate-600 dark:text-[#8E8E93]">
                 <span
                   className="w-2 h-0.5 rounded-full shrink-0"
                   style={{ backgroundColor: entry.color }}
                 />
                 {entry.name}
               </span>
-              <span className="font-semibold tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+              <span className="font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF]">
                 {typeof val === 'number' ? `${val.toFixed(1)}${unit}` : '—'}
               </span>
             </div>
@@ -158,11 +159,11 @@ export function HistoryChartsTab({
 
   const chartColors = useMemo(
     () => ({
-      grid: isDark ? '#222225' : '#E5E5EA',
-      tickText: isDark ? '#8E8E93' : '#6E6E73',
+      grid: isDark ? '#222225' : '#E2E8F0',
+      tickText: isDark ? '#8E8E93' : '#475569',
       dotFill: isDark ? '#111113' : '#FFFFFF',
       primary: isDark ? '#3B82F6' : '#2563EB',
-      secondary: isDark ? '#8E8E93' : '#6E6E73',
+      secondary: isDark ? '#8E8E93' : '#475569',
     }),
     [isDark]
   );
@@ -261,17 +262,17 @@ export function HistoryChartsTab({
 
   if (measurements.length === 0) {
     return (
-      <div className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] px-5 py-10 text-center max-w-lg mx-auto">
+      <div className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-5 py-10 text-center max-w-lg mx-auto">
         <TrendingUp
-          className="w-6 h-6 text-[#6E6E73] dark:text-[#8E8E93] mx-auto mb-3"
+          className="w-6 h-6 text-slate-600 dark:text-[#8E8E93] mx-auto mb-3"
           strokeWidth={1.75}
         />
-        <h2 className="text-[15px] font-semibold text-[#111113] dark:text-[#FFFFFF]">
+        <h2 className="text-[15px] font-semibold text-slate-800 dark:text-[#FFFFFF]">
           {isClientView
             ? `Nessun dato registrato per ${clientName}`
             : `Nessuna valutazione per ${clientName}`}
         </h2>
-        <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-1.5 max-w-xs mx-auto leading-relaxed">
+        <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] mt-1.5 max-w-xs mx-auto leading-relaxed">
           {isClientView
             ? 'Registra il tuo peso settimanale o attendi la prima valutazione del professionista.'
             : 'Salva la prima misurazione per visualizzare grafici e archivio antropometrico.'}
@@ -292,30 +293,30 @@ export function HistoryChartsTab({
     <div className="space-y-3.5">
       {/* Top Essential Summary: 3 Key Metrics + Quick Action */}
       {latest && (
-        <section className="rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] overflow-hidden">
-          <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] dark:divide-[#222225]">
+        <section className="rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden">
+          <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-[#222225]">
             <div className="p-3.5 sm:p-4">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] truncate">
                   Peso attuale
                 </span>
                 {!isClientView && summary.weightIsFromClient && (
-                  <span className="text-[10px] font-semibold text-[#2563EB] dark:text-[#3B82F6] shrink-0">
+                  <span className="text-[10px] font-semibold text-blue-700 dark:text-[#3B82F6] shrink-0">
                     Peso cliente
                   </span>
                 )}
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
                   {summary.weightKg !== null ? summary.weightKg.toFixed(1) : '—'}
                 </span>
-                <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">kg</span>
+                <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">kg</span>
               </div>
               <div
                 className={`text-[11px] mt-1 tabular-nums truncate ${
                   weightDelta !== null && weightDelta < 0
-                    ? 'text-[#059669] dark:text-[#10B981] font-medium'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    ? 'text-emerald-800 dark:text-[#10B981] font-medium'
+                    : 'text-slate-600 dark:text-[#8E8E93]'
                 }`}
               >
                 {weightDelta !== null
@@ -327,16 +328,16 @@ export function HistoryChartsTab({
             </div>
 
             <div className="p-3.5 sm:p-4">
-              <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 Massa grassa
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#2563EB] dark:text-[#3B82F6]">
+                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-blue-700 dark:text-[#3B82F6]">
                   {summary.fmPercent !== null ? summary.fmPercent.toFixed(1) : '—'}
                 </span>
-                <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">%</span>
+                <span className="text-[11px] text-slate-600 dark:text-[#8E8E93]">%</span>
               </div>
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-1 tabular-nums truncate">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-1 tabular-nums truncate">
                 {summary.sum8Isak !== null
                   ? `Σ8 ${summary.sum8Isak.toFixed(1)} mm`
                   : summary.filledIsakCount > 0
@@ -346,15 +347,15 @@ export function HistoryChartsTab({
             </div>
 
             <div className="p-3.5 sm:p-4">
-              <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+              <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                 {isClientView ? 'BMI' : 'BMI & BMR'}
               </div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-[#111113] dark:text-[#FFFFFF]">
+                <span className="text-[20px] sm:text-[22px] font-semibold tabular-nums tracking-tight leading-none text-slate-800 dark:text-[#FFFFFF]">
                   {summary.bmi !== null ? summary.bmi.toFixed(1) : '—'}
                 </span>
               </div>
-              <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-1 tabular-nums truncate">
+              <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-1 tabular-nums truncate">
                 {!isClientView && summary.bmrKcal !== null
                   ? `BMR ${summary.bmrKcal}`
                   : summary.bmiLabel ?? '—'}
@@ -362,8 +363,8 @@ export function HistoryChartsTab({
             </div>
           </div>
 
-          <div className="px-4 py-2.5 border-t border-[#E5E5EA] dark:border-[#222225] flex items-center justify-between gap-2">
-            <span className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93] truncate">
+          <div className="px-4 py-2.5 border-t border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-2">
+            <span className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93] truncate">
               Ultima misura: {formatItalianDate(latest.date)}
               {summary.ffmKg !== null ? ` · FFM ${summary.ffmKg.toFixed(1)} kg` : ''}
               {!isClientView && latest.protocolEvaluation
@@ -374,7 +375,7 @@ export function HistoryChartsTab({
               <button
                 type="button"
                 onClick={onGoToNewMeasurement}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2563EB] dark:text-[#3B82F6] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-blue-700 dark:text-[#3B82F6] hover:opacity-80 transition-opacity cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={2} />
                 <span>{isClientView ? 'Registra peso' : 'Nuova'}</span>
@@ -385,7 +386,7 @@ export function HistoryChartsTab({
           {!isClientView &&
             latestVsPreviousComparison &&
             latestVsPreviousComparison.compatibilityWarnings.length > 0 && (
-              <div className="px-4 py-2 border-t border-[#E5E5EA] dark:border-[#222225] bg-[#F5F5F7]/70 dark:bg-[#1C1C1E]/50 flex items-start gap-2 text-[11px] leading-snug text-[#B45309] dark:text-[#F59E0B]">
+              <div className="px-4 py-2 border-t border-slate-200/90 dark:border-[#222225] bg-slate-100/75 dark:bg-[#1C1C1E]/50 flex items-start gap-2 text-[11px] leading-snug text-amber-800 dark:text-[#F59E0B]">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} />
                 <span>
                   Variazione rispetto alla precedente calcolata con condizioni pre-test o protocollo
@@ -433,31 +434,31 @@ export function HistoryChartsTab({
               <div>
                 <label
                   htmlFor="compare-base"
-                  className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1"
+                  className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
                 >
                   Riferimento (A)
                 </label>
-                <select
+                <CustomSelect
                   id="compare-base"
                   value={compareBaseRecord.id}
-                  onChange={(e) => setCompareBaseId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[13px] font-medium tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6]"
-                >
-                  {sortedList.map((m) => (
-                    <option key={`base_${m.id}`} value={m.id}>
-                      {formatItalianDate(m.date)} ·{' '}
-                      {m.weightKg !== null ? `${m.weightKg.toFixed(1)} kg` : 'Peso —'}
-                      {m.waistProtocol ? ` · ${m.waistProtocol}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setCompareBaseId(val)}
+                  ariaLabel="Seleziona rilevazione di riferimento"
+                  size="md"
+                  className="tabular-nums"
+                  options={sortedList.map((m) => ({
+                    value: m.id,
+                    label: `${formatItalianDate(m.date)} · ${
+                      m.weightKg !== null ? `${m.weightKg.toFixed(1)} kg` : 'Peso —'
+                    }${m.waistProtocol ? ` · ${m.waistProtocol}` : ''}`,
+                  }))}
+                />
               </div>
 
               <div>
                 <div className="flex items-baseline justify-between gap-2 mb-1">
                   <label
                     htmlFor="compare-target"
-                    className="block text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]"
+                    className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
                   >
                     Confronto (B)
                   </label>
@@ -468,45 +469,45 @@ export function HistoryChartsTab({
                         setCompareBaseId(previous.id);
                         setCompareTargetId(latest.id);
                       }}
-                      className="text-[11px] font-medium text-[#2563EB] dark:text-[#3B82F6] hover:underline underline-offset-2 cursor-pointer"
+                      className="text-[11px] font-medium text-blue-700 dark:text-[#3B82F6] hover:underline underline-offset-2 cursor-pointer"
                     >
                       Ultima vs Prec.
                     </button>
                   )}
                 </div>
-                <select
+                <CustomSelect
                   id="compare-target"
                   value={compareTargetRecord.id}
-                  onChange={(e) => setCompareTargetId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[13px] font-medium tabular-nums text-[#111113] dark:text-white focus:outline-none focus:ring-1 focus:ring-[#2563EB] dark:focus:ring-[#3B82F6]"
-                >
-                  {sortedList.map((m) => (
-                    <option key={`target_${m.id}`} value={m.id}>
-                      {formatItalianDate(m.date)} ·{' '}
-                      {m.weightKg !== null ? `${m.weightKg.toFixed(1)} kg` : 'Peso —'}
-                      {m.waistProtocol ? ` · ${m.waistProtocol}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setCompareTargetId(val)}
+                  ariaLabel="Seleziona rilevazione di confronto"
+                  size="md"
+                  className="tabular-nums"
+                  options={sortedList.map((m) => ({
+                    value: m.id,
+                    label: `${formatItalianDate(m.date)} · ${
+                      m.weightKg !== null ? `${m.weightKg.toFixed(1)} kg` : 'Peso —'
+                    }${m.waistProtocol ? ` · ${m.waistProtocol}` : ''}`,
+                  }))}
+                />
               </div>
             </div>
 
             {!activeComparison ? (
-              <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+              <p className="text-[12px] text-slate-600 dark:text-[#8E8E93]">
                 Seleziona due rilevazioni differenti per confrontare variazioni e condizioni
                 pre-test.
               </p>
             ) : (
               <>
                 {/* Interval & Context Summary */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-[#8E8E93] tabular-nums">
                   <span>
                     {formatItalianDate(compareBaseRecord.date)} →{' '}
                     {formatItalianDate(compareTargetRecord.date)}
                   </span>
                   <span>
                     Intervallo:{' '}
-                    <strong className="font-semibold text-[#111113] dark:text-white">
+                    <strong className="font-semibold text-slate-800 dark:text-white">
                       {Math.abs(activeComparison.daysBetween)}{' '}
                       {Math.abs(activeComparison.daysBetween) === 1 ? 'giorno' : 'giorni'}
                     </strong>
@@ -514,7 +515,7 @@ export function HistoryChartsTab({
                 </div>
 
                 {/* Numeric Deltas Grid (Never blocked) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 border border-[#E5E5EA] dark:border-[#222225] rounded-[10px] overflow-hidden">
+                <div className="grid grid-cols-2 sm:grid-cols-3 border border-slate-200/90 dark:border-[#222225] rounded-[10px] overflow-hidden">
                   {[
                     {
                       label: 'Peso',
@@ -591,23 +592,23 @@ export function HistoryChartsTab({
                   ].map((item, idx) => (
                     <div
                       key={item.label}
-                      className={`px-3 py-2.5 border-[#E5E5EA] dark:border-[#222225] ${
+                      className={`px-3 py-2.5 border-slate-200/90 dark:border-[#222225] ${
                         idx % 2 === 0 ? 'border-r sm:border-r' : 'sm:border-r'
                       } ${idx % 3 === 2 ? 'sm:border-r-0' : ''} ${
                         idx < 4 ? 'border-b' : ''
                       } ${idx >= 3 ? 'sm:border-b-0' : 'sm:border-b'}`}
                     >
-                      <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                      <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                         {item.label}
                       </div>
-                      <div className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#111113] dark:text-white">
+                      <div className="mt-0.5 text-[14px] font-semibold tabular-nums text-slate-800 dark:text-white">
                         {item.delta !== null
                           ? `${item.delta > 0 ? '+' : ''}${item.delta.toFixed(1)}${
                               item.unit ? ` ${item.unit}` : ''
                             }`
                           : '—'}
                       </div>
-                      <div className="text-[11px] tabular-nums text-[#6E6E73] dark:text-[#8E8E93]">
+                      <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
                         {item.a} → {item.b}
                       </div>
                     </div>
@@ -616,12 +617,12 @@ export function HistoryChartsTab({
 
                 {/* Methodological Comparability Alert (Non-blocking) */}
                 {activeComparison.compatibilityWarnings.length > 0 ? (
-                  <div className="rounded-[10px] border border-[#F59E0B]/50 dark:border-[#F59E0B]/40 bg-[#F5F5F7]/60 dark:bg-[#1C1C1E]/50 p-3 space-y-2">
-                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#B45309] dark:text-[#F59E0B]">
+                  <div className="rounded-[10px] border border-[#F59E0B]/50 dark:border-[#F59E0B]/40 bg-slate-100/75 dark:bg-[#1C1C1E]/50 p-3 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-amber-800 dark:text-[#F59E0B]">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                       <span>Differenze di contesto nel confronto</span>
                     </div>
-                    <ul className="space-y-1 text-[11px] leading-relaxed text-[#111113] dark:text-[#E5E5EA]">
+                    <ul className="space-y-1 text-[11px] leading-relaxed text-slate-800 dark:text-[#E5E5EA]">
                       {activeComparison.compatibilityWarnings.map((warn) => (
                         <li key={warn} className="flex items-start gap-1.5">
                           <span
@@ -633,13 +634,13 @@ export function HistoryChartsTab({
                       ))}
                     </ul>
                     {activeComparison.guidanceNote && (
-                      <p className="pt-1.5 border-t border-[#E5E5EA] dark:border-[#222225] text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
+                      <p className="pt-1.5 border-t border-slate-200/90 dark:border-[#222225] text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
                         {activeComparison.guidanceNote}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[#059669] dark:text-[#10B981]">
+                  <p className="text-[11px] text-emerald-800 dark:text-[#10B981]">
                     Condizioni pre-test e protocollo circonferenza vita coerenti tra le due
                     valutazioni.
                   </p>
@@ -663,7 +664,7 @@ export function HistoryChartsTab({
         }
         previewTone="blue"
       >
-        <div className="flex items-center justify-end gap-3 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-3">
+        <div className="flex items-center justify-end gap-3 text-[11px] text-slate-600 dark:text-[#8E8E93] mb-3">
           <span className="flex items-center gap-1.5">
             <span
               className="w-2.5 h-0.5 rounded-full"
@@ -766,7 +767,7 @@ export function HistoryChartsTab({
           </ResponsiveContainer>
         </div>
         {chartData.length === 1 && (
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-2">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-2">
             Aggiungi una seconda rilevazione per visualizzare la curva di tendenza.
           </p>
         )}
@@ -784,7 +785,7 @@ export function HistoryChartsTab({
             : '—'
         }
       >
-        <div className="flex items-center justify-end gap-3 text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mb-3">
+        <div className="flex items-center justify-end gap-3 text-[11px] text-slate-600 dark:text-[#8E8E93] mb-3">
           <span className="flex items-center gap-1.5">
             <span
               className="w-2.5 h-0.5 rounded-full"
@@ -887,7 +888,7 @@ export function HistoryChartsTab({
           </ResponsiveContainer>
         </div>
         {chartData.length === 1 && (
-          <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-2">
+          <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-2">
             Aggiungi una seconda rilevazione per visualizzare la curva di tendenza.
           </p>
         )}
@@ -904,7 +905,7 @@ export function HistoryChartsTab({
         preview={`${measurements.length} ${measurements.length === 1 ? 'misura' : 'misure'}`}
         noPadding
       >
-        <div className="divide-y divide-[#E5E5EA] dark:divide-[#222225]">
+        <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
           {sortedList.map((rec) => {
             const isExpanded = expandedId === rec.id;
             const isConfirmingDelete = confirmDeleteId === rec.id;
@@ -921,15 +922,15 @@ export function HistoryChartsTab({
                     className="flex-1 min-w-0 text-left flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-semibold text-[#111113] dark:text-[#FFFFFF] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-semibold text-slate-800 dark:text-[#FFFFFF] tabular-nums">
                         <span>{formatItalianDate(rec.date)}</span>
                         {isClientWeight && (
-                          <span className="px-1.5 py-0.5 rounded-md border border-[#2563EB]/30 dark:border-[#3B82F6]/35 bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[10px] font-semibold text-[#2563EB] dark:text-[#3B82F6]">
+                          <span className="px-1.5 py-0.5 rounded-md border border-[#2563EB]/30 dark:border-[#3B82F6]/35 bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[10px] font-semibold text-blue-700 dark:text-[#3B82F6]">
                             Peso cliente
                           </span>
                         )}
                         {!isClientView && !isClientWeight && rec.preTest?.assessmentTime && (
-                          <span className="text-[11px] font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+                          <span className="text-[11px] font-normal text-slate-600 dark:text-[#8E8E93]">
                             {rec.preTest.assessmentTime}
                           </span>
                         )}
@@ -938,7 +939,7 @@ export function HistoryChartsTab({
                             <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
                               ·
                             </span>
-                            <span className="text-[12px] font-normal text-[#6E6E73] dark:text-[#8E8E93]">
+                            <span className="text-[12px] font-normal text-slate-600 dark:text-[#8E8E93]">
                               {rec.sex === 'M' ? 'Uomo' : 'Donna'}, {rec.age} anni
                             </span>
                           </>
@@ -962,15 +963,15 @@ export function HistoryChartsTab({
                             <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
                               ·
                             </span>
-                            <span className="text-[11px] font-medium text-[#2563EB] dark:text-[#3B82F6]">
+                            <span className="text-[11px] font-medium text-blue-700 dark:text-[#3B82F6]">
                               Vita {rec.waistProtocol}
                             </span>
                           </>
                         )}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-slate-600 dark:text-[#8E8E93] tabular-nums">
                         <span>
-                          <strong className="font-semibold text-[#111113] dark:text-[#FFFFFF]">
+                          <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
                             {rec.weightKg !== null ? rec.weightKg.toFixed(1) : '—'}
                           </strong>{' '}
                           kg
@@ -978,7 +979,7 @@ export function HistoryChartsTab({
                         <span className="text-[#E5E5EA] dark:text-[#222225]">·</span>
                         <span>
                           BMI{' '}
-                          <strong className="font-semibold text-[#111113] dark:text-[#FFFFFF]">
+                          <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
                             {rec.calculated.bmi.value?.toFixed(1) ?? '—'}
                           </strong>
                         </span>
@@ -987,7 +988,7 @@ export function HistoryChartsTab({
                             <span className="text-[#E5E5EA] dark:text-[#222225]">·</span>
                             <span>
                               Σ8{' '}
-                              <strong className="font-semibold text-[#111113] dark:text-[#FFFFFF]">
+                              <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
                                 {rec.calculated.sum8Isak.toFixed(1)}
                               </strong>{' '}
                               mm
@@ -999,7 +1000,7 @@ export function HistoryChartsTab({
                             <span className="text-[#E5E5EA] dark:text-[#222225]">·</span>
                             <span>
                               FM{' '}
-                              <strong className="font-semibold text-[#2563EB] dark:text-[#3B82F6]">
+                              <strong className="font-semibold text-blue-700 dark:text-[#3B82F6]">
                                 {rec.calculated.fmPercent.toFixed(1)}%
                               </strong>
                             </span>
@@ -1016,7 +1017,7 @@ export function HistoryChartsTab({
                       >
                         {rec.calculated.bmi.label}
                       </span>
-                      <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                      <span className="text-slate-600 dark:text-[#8E8E93]">
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" strokeWidth={1.75} />
                         ) : (
@@ -1044,7 +1045,7 @@ export function HistoryChartsTab({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-8 px-2.5 rounded-[8px] bg-[#F2F2F7] dark:bg-[#1C1C1E] text-[#111113] dark:text-[#FFFFFF] text-[12px] font-medium transition-colors whitespace-nowrap cursor-pointer"
+                            className="h-8 px-2.5 rounded-[8px] bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-800 dark:text-[#FFFFFF] text-[12px] font-medium transition-colors whitespace-nowrap cursor-pointer"
                           >
                             Annulla
                           </button>
@@ -1056,7 +1057,7 @@ export function HistoryChartsTab({
                               type="button"
                               onClick={() => onEditMeasurement(rec)}
                               aria-label={`Visualizza valutazione del ${formatItalianDate(rec.date)}`}
-                              className="h-8 px-2.5 rounded-[8px] border border-[#E5E5EA] dark:border-[#222225] text-[#111113] dark:text-[#FFFFFF] hover:bg-[#F5F5F7] dark:hover:bg-[#1C1C1E] text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                              className="h-8 px-2.5 rounded-[8px] border border-slate-200/90 dark:border-[#222225] text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-100/90 dark:hover:bg-[#1C1C1E] text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>Visualizza</span>
@@ -1068,7 +1069,7 @@ export function HistoryChartsTab({
                               onClick={() => setConfirmDeleteId(rec.id)}
                               aria-label={`Elimina misura del ${formatItalianDate(rec.date)}`}
                               title="Elimina"
-                              className="h-8 w-8 rounded-[8px] text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] flex items-center justify-center transition-colors cursor-pointer"
+                              className="h-8 w-8 rounded-[8px] text-slate-600 dark:text-[#8E8E93] hover:text-[#DC2626] dark:hover:text-[#EF4444] flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                             </button>
@@ -1081,33 +1082,33 @@ export function HistoryChartsTab({
 
                 {/* Expanded Flat Details Drawer */}
                 {isExpanded && (
-                  <div className="bg-[#F5F5F7]/70 dark:bg-[#000000]/50 border-t border-[#E5E5EA] dark:border-[#222225]">
+                  <div className="bg-slate-100/75 dark:bg-[#000000]/50 border-t border-slate-200/90 dark:border-[#222225]">
                     {isClientWeight ? (
-                      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+                      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-600 dark:text-[#8E8E93]">
                         <span>
                           Peso settimanale inserito dal cliente (
                           {rec.weightKg !== null ? `${rec.weightKg.toFixed(1)} kg` : '—'} · BMI{' '}
                           {rec.calculated.bmi.value?.toFixed(1) ?? '—'} su statura {rec.heightCm}{' '}
                           cm).
                         </span>
-                        <span className="text-[11px] text-[#2563EB] dark:text-[#3B82F6] font-medium">
+                        <span className="text-[11px] text-blue-700 dark:text-[#3B82F6] font-medium">
                           FM%, FFM% e pliche invariati
                         </span>
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-[#E5E5EA] dark:border-[#222225]">
-                          <div className="px-4 py-2.5 border-r border-b sm:border-b-0 border-[#E5E5EA] dark:border-[#222225]">
-                            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200/90 dark:border-[#222225]">
+                          <div className="px-4 py-2.5 border-r border-b sm:border-b-0 border-slate-200/90 dark:border-[#222225]">
+                            <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                               Alt. / Vita / Fianchi
                             </div>
-                            <div className="text-[12px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] mt-0.5">
+                            <div className="text-[12px] font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF] mt-0.5">
                               {rec.heightCm} · {rec.waistCm ?? '—'} · {rec.hipCm ?? '—'} cm
                             </div>
                           </div>
 
-                          <div className="px-4 py-2.5 border-b sm:border-b-0 sm:border-r border-[#E5E5EA] dark:border-[#222225]">
-                            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                          <div className="px-4 py-2.5 border-b sm:border-b-0 sm:border-r border-slate-200/90 dark:border-[#222225]">
+                            <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                               Rischio addominale
                             </div>
                             <div
@@ -1119,21 +1120,21 @@ export function HistoryChartsTab({
                             </div>
                           </div>
 
-                          <div className="px-4 py-2.5 border-r border-[#E5E5EA] dark:border-[#222225]">
-                            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                          <div className="px-4 py-2.5 border-r border-slate-200/90 dark:border-[#222225]">
+                            <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                               WHtR · WHR
                             </div>
-                            <div className="text-[12px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] mt-0.5">
+                            <div className="text-[12px] font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF] mt-0.5">
                               {rec.calculated.whtr.value?.toFixed(2) ?? '—'} ·{' '}
                               {rec.calculated.whr.value?.toFixed(2) ?? '—'}
                             </div>
                           </div>
 
                           <div className="px-4 py-2.5">
-                            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                            <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                               {isClientView ? 'FM / FFM' : 'FM / FFM / BMR'}
                             </div>
-                            <div className="text-[12px] font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF] mt-0.5">
+                            <div className="text-[12px] font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF] mt-0.5">
                               {rec.calculated.fmKg !== null ? `${rec.calculated.fmKg}` : '—'} /{' '}
                               {rec.calculated.ffmKg !== null ? `${rec.calculated.ffmKg}` : '—'} kg
                               {!isClientView &&
@@ -1149,10 +1150,10 @@ export function HistoryChartsTab({
                         {/* Skinfolds Breakdown (Read-only display for both Operator and Client) */}
                         <div
                           className={`px-4 py-3 ${
-                            !isClientView ? 'border-b border-[#E5E5EA] dark:border-[#222225]' : ''
+                            !isClientView ? 'border-b border-slate-200/90 dark:border-[#222225]' : ''
                           }`}
                         >
-                          <div className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-2">
+                          <div className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-2">
                             Plicometria (mm)
                           </div>
                           <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-4 gap-y-1.5 text-[12px]">
@@ -1169,12 +1170,12 @@ export function HistoryChartsTab({
                             ].map((sf) => (
                               <div
                                 key={sf.label}
-                                className="flex items-center justify-between gap-1 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70"
+                                className="flex items-center justify-between gap-1 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70"
                               >
-                                <span className="text-[#6E6E73] dark:text-[#8E8E93] truncate">
+                                <span className="text-slate-600 dark:text-[#8E8E93] truncate">
                                   {sf.label}
                                 </span>
-                                <span className="font-medium tabular-nums text-[#111113] dark:text-[#FFFFFF]">
+                                <span className="font-medium tabular-nums text-slate-800 dark:text-[#FFFFFF]">
                                   {sf.val !== null ? sf.val.toFixed(1) : '—'}
                                 </span>
                               </div>
@@ -1186,7 +1187,7 @@ export function HistoryChartsTab({
                         {!isClientView && (
                           <div className="px-4 py-3 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[11px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                              <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
                                 Protocollo & Condizioni Pre-Test
                               </span>
                               {rec.protocolEvaluation && (
@@ -1201,42 +1202,42 @@ export function HistoryChartsTab({
                             </div>
 
                             {!rec.standardizationMode && !rec.waistProtocol && !rec.preTest ? (
-                              <p className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
                                 Rilevazione precedente all’introduzione del protocollo pre-test.
                                 Puoi integrare il contesto cliccando su Modifica.
                               </p>
                             ) : (
                               <>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-[11px]">
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Modalità
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {rec.standardizationMode
                                         ? STANDARDIZATION_MODE_META[rec.standardizationMode].label
                                         : '—'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Protocollo vita
                                     </span>
-                                    <span className="font-medium text-[#2563EB] dark:text-[#3B82F6]">
+                                    <span className="font-medium text-blue-700 dark:text-[#3B82F6]">
                                       {rec.waistProtocol ?? '—'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">Orario</span>
-                                    <span className="font-medium tabular-nums text-[#111113] dark:text-white">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">Orario</span>
+                                    <span className="font-medium tabular-nums text-slate-800 dark:text-white">
                                       {rec.preTest?.assessmentTime || '—'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Ultimo pasto
                                     </span>
-                                    <span className="font-medium tabular-nums text-[#111113] dark:text-white">
+                                    <span className="font-medium tabular-nums text-slate-800 dark:text-white">
                                       {rec.preTest?.lastMealTime
                                         ? `${rec.preTest.lastMealTime}${
                                             rec.preTest.hoursSinceLastMeal !== null
@@ -1248,64 +1249,64 @@ export function HistoryChartsTab({
                                         : '—'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Idratazione
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {rec.preTest
                                         ? getHydrationLabel(rec.preTest.hydrationStatus)
                                         : '—'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Vescica svuotata
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {formatBoolItalian(rec.preTest?.bladderEmptied)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Liquidi abbondanti
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {formatBoolItalian(rec.preTest?.recentLargeFluids)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Allenamento 24h
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {formatBoolItalian(rec.preTest?.trainingLast24h)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Sauna / calore
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {formatBoolItalian(rec.preTest?.recentHeatOrSauna)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70 sm:col-span-2">
-                                    <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                  <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70 sm:col-span-2">
+                                    <span className="text-slate-600 dark:text-[#8E8E93]">
                                       Attività fisica intensa immediata
                                     </span>
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       {formatBoolItalian(rec.preTest?.intensePreTestActivity)}
                                     </span>
                                   </div>
                                   {rec.sex === 'F' &&
                                     rec.preTest?.menstrualHormonalPhase &&
                                     rec.preTest.menstrualHormonalPhase !== 'unspecified' && (
-                                      <div className="flex items-center justify-between gap-2 py-0.5 border-b border-[#E5E5EA]/70 dark:border-[#222225]/70 col-span-2 sm:col-span-3">
-                                        <span className="text-[#6E6E73] dark:text-[#8E8E93]">
+                                      <div className="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 dark:border-[#222225]/70 col-span-2 sm:col-span-3">
+                                        <span className="text-slate-600 dark:text-[#8E8E93]">
                                           Fase ciclo / Contesto ormonale
                                         </span>
-                                        <span className="font-medium text-[#111113] dark:text-white">
+                                        <span className="font-medium text-slate-800 dark:text-white">
                                           {getMenstrualHormonalPhaseLabel(
                                             rec.preTest.menstrualHormonalPhase
                                           )}
@@ -1317,13 +1318,13 @@ export function HistoryChartsTab({
                                 {rec.protocolEvaluation &&
                                   rec.protocolEvaluation.warnings.length > 0 && (
                                     <div className="pt-1 space-y-1">
-                                      <div className="text-[11px] font-medium text-[#B45309] dark:text-[#F59E0B]">
+                                      <div className="text-[11px] font-medium text-amber-800 dark:text-[#F59E0B]">
                                         Avvisi registrati ({rec.protocolEvaluation.warnings.length})
                                       </div>
-                                      <ul className="space-y-1 text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                                      <ul className="space-y-1 text-[11px] text-slate-600 dark:text-[#8E8E93]">
                                         {rec.protocolEvaluation.warnings.map((w) => (
                                           <li key={w.id}>
-                                            <span className="font-medium text-[#111113] dark:text-white">
+                                            <span className="font-medium text-slate-800 dark:text-white">
                                               {w.title}:
                                             </span>{' '}
                                             {w.detail}
@@ -1334,8 +1335,8 @@ export function HistoryChartsTab({
                                   )}
 
                                 {rec.preTest?.notes && (
-                                  <div className="pt-1 text-[11px] leading-relaxed text-[#6E6E73] dark:text-[#8E8E93]">
-                                    <span className="font-medium text-[#111113] dark:text-white">
+                                  <div className="pt-1 text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
+                                    <span className="font-medium text-slate-800 dark:text-white">
                                       Note:
                                     </span>{' '}
                                     {rec.preTest.notes}

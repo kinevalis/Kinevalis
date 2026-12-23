@@ -2,6 +2,7 @@ import type {
   ActiveWorkoutSession,
   ExerciseCatalogItem,
   ExerciseImageMap,
+  ScheduledWorkout,
   WorkoutRoutine,
   WorkoutSessionRecord,
 } from './training';
@@ -25,13 +26,23 @@ export interface OperatorProfile {
   lastName: string;
   /** Optional professional qualification or studio name */
   qualification?: string;
+  /** Optional private password for recovery login by Full Name + Password */
+  privatePassword?: string;
+  /** Dedicated personal self-tracking profile ID belonging to this Operator */
+  personalClientId?: string;
   createdAt: string;
   updatedAt?: string;
 }
 
+export interface SavedDeviceAccess {
+  code: string;
+  role: AppRole;
+  fullName: string;
+}
+
 export type ActiveAuthSession =
-  | { role: 'operator'; operatorId: string }
-  | { role: 'client'; clientId: string };
+  | { role: 'operator'; operatorId: string; code?: string }
+  | { role: 'client'; clientId: string; code?: string };
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline';
 
@@ -41,6 +52,7 @@ export type SyncSectionKey =
   | 'fitCheck'
   | 'measurements'
   | 'routines'
+  | 'scheduledWorkouts'
   | 'workoutSessions'
   | 'activeWorkout'
   | 'customExercises'
@@ -52,6 +64,7 @@ export type SyncSectionKey =
 export interface ClientSyncDeletedIds {
   measurements?: string[];
   fitCheckHistory?: string[];
+  scheduledWorkouts?: string[];
   workoutSessions?: string[];
   wellnessHistory?: string[];
   sweatChecks?: string[];
@@ -237,10 +250,14 @@ export interface ClientProfile {
   id: string;
   /** Owner Operator ID for strict multi-operator client isolation on Firestore */
   operatorId?: string;
+  /** True when this client profile is the Operator's own personal self-tracking profile */
+  isOperatorPersonalProfile?: boolean;
   firstName: string;
   lastName: string;
   /** Unique cryptographic client code in KVC-XXXXXX format */
   inviteCode: string;
+  /** Optional private password for recovery login by Full Name + Password */
+  privatePassword?: string;
   /** Salted SHA-256 hash of optional 4-digit Client privacy PIN (never plaintext) */
   pinHash?: string;
   /** Random 16-byte hex salt for Client privacy PIN verification */
@@ -258,6 +275,7 @@ export interface ClientProfile {
   fitCheckHistory: FitCheckHistoryEntry[];
   measurements: MeasurementRecord[];
   routines: WorkoutRoutine[];
+  scheduledWorkouts: ScheduledWorkout[];
   workoutSessions: WorkoutSessionRecord[];
   customExercises: ExerciseCatalogItem[];
   activeWorkout: ActiveWorkoutSession | null;

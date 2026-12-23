@@ -25,14 +25,14 @@ interface AccordionCardProps {
 }
 
 const PREVIEW_TONE_CLASSES: Record<PreviewTone, string> = {
-  neutral: 'text-[#6E6E73] dark:text-[#8E8E93]',
-  emerald: 'text-[#059669] dark:text-[#10B981]',
-  green: 'text-[#16A34A] dark:text-[#22C55E]',
-  yellow: 'text-[#CA8A04] dark:text-[#FACC15]',
-  blue: 'text-[#2563EB] dark:text-[#3B82F6]',
-  orange: 'text-[#EA580C] dark:text-[#F97316]',
-  amber: 'text-[#B45309] dark:text-[#F59E0B]',
-  red: 'text-[#DC2626] dark:text-[#EF4444]',
+  neutral: 'text-slate-600 dark:text-[#8E8E93]',
+  emerald: 'text-emerald-700 dark:text-[#10B981]',
+  green: 'text-green-700 dark:text-[#22C55E]',
+  yellow: 'text-amber-700 dark:text-[#FACC15]',
+  blue: 'text-blue-700 dark:text-[#3B82F6]',
+  orange: 'text-orange-700 dark:text-[#F97316]',
+  amber: 'text-amber-700 dark:text-[#F59E0B]',
+  red: 'text-red-700 dark:text-[#EF4444]',
 };
 
 /**
@@ -64,7 +64,7 @@ export function AccordionCard({
 
   return (
     <section
-      className={`rounded-xl bg-white dark:bg-[#111113] border border-[#E5E5EA] dark:border-[#222225] ${
+      className={`rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none ${
         isOpen ? 'overflow-visible' : 'overflow-hidden'
       }`}
     >
@@ -72,32 +72,39 @@ export function AccordionCard({
         type="button"
         onClick={handleToggle}
         aria-expanded={isOpen}
-        className={`w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F5F7]/60 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer ${
+        className={`w-full min-h-[54px] px-4 py-3.5 flex items-start sm:items-center justify-between gap-3 text-left hover:bg-slate-50/90 dark:hover:bg-[#1C1C1E]/50 transition-colors cursor-pointer ${
           isOpen ? 'rounded-t-xl' : 'rounded-xl'
         }`}
       >
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] sm:text-sm font-semibold tracking-tight text-[#111113] dark:text-white truncate">
+          <div className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white leading-snug break-words">
             {title}
           </div>
           {subtitle && (
-            <div className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+            <div className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5 break-words">
               {subtitle}
+            </div>
+          )}
+          {preview && (
+            <div
+              className={`sm:hidden text-xs font-medium tabular-nums leading-snug mt-1.5 ${PREVIEW_TONE_CLASSES[previewTone]}`}
+            >
+              {preview}
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 max-w-[48%]">
+        <div className="flex items-center gap-2 shrink-0 sm:max-w-[44%] pt-0.5 sm:pt-0">
           {preview && (
             <span
-              className={`text-xs font-medium tabular-nums truncate ${PREVIEW_TONE_CLASSES[previewTone]}`}
+              className={`hidden sm:inline-block text-xs font-medium tabular-nums truncate ${PREVIEW_TONE_CLASSES[previewTone]}`}
             >
               {preview}
             </span>
           )}
           <ChevronDown
             strokeWidth={1.75}
-            className={`w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
+            className={`w-4 h-4 text-slate-500 dark:text-[#8E8E93] shrink-0 transition-transform duration-150 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
@@ -106,7 +113,7 @@ export function AccordionCard({
 
       {isOpen && (
         <div
-          className={`border-t border-[#E5E5EA] dark:border-[#222225] ${
+          className={`border-t border-slate-200/90 dark:border-[#222225] ${
             noPadding ? '' : 'p-4'
           }`}
         >

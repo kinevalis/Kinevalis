@@ -1,12 +1,18 @@
 import type {
   ActiveWorkoutSession,
+  CircuitConfig,
+  EffortMetric,
   EquipmentType,
   ExerciseCatalogItem,
   ExerciseSessionMetrics,
+  MobilityConfig,
   MuscleGroup,
   RestTimerAlertMode,
   RoutineExercise,
+  RoutineSetTemplate,
+  RunningConfig,
   SetType,
+  TrainingCategory,
   WorkoutExerciseLog,
   WorkoutRoutine,
   WorkoutSessionRecord,
@@ -15,6 +21,368 @@ import type {
 } from '../types/training';
 
 import { EXERCISES_DATABASE } from '../data/exercisesDatabase';
+
+// ============================================================================
+// Training Categories (4 distinct active categories + legacy mobilita fallback)
+// ============================================================================
+
+export interface TrainingCategoryMeta {
+  id: TrainingCategory;
+  label: string;
+  shortLabel: string;
+  hex: string;
+  dotClass: string;
+  badgeClass: string;
+  cardClass: string;
+  buttonClass: string;
+  borderLeftClass: string;
+  accentTextClass: string;
+  calendarCompletedClass: string;
+}
+
+const TRAINING_CATEGORY_META_MAP: Record<TrainingCategory, TrainingCategoryMeta> = {
+  forza: {
+    id: 'forza',
+    label: 'Forza / Ipertrofia',
+    shortLabel: 'Forza',
+    hex: '#EA580C',
+    dotClass: 'bg-orange-600 dark:bg-orange-500',
+    badgeClass:
+      'bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#F97316]/18 dark:text-[#FB923C] dark:border-[#F97316]/30',
+    cardClass:
+      'bg-orange-50/80 border border-orange-300 shadow-sm dark:shadow-none dark:bg-[#F97316]/[0.07] dark:border-[#F97316]/25',
+    buttonClass:
+      'bg-orange-600 hover:bg-orange-700 dark:bg-[#F97316] dark:hover:bg-[#EA580C] text-white',
+    borderLeftClass: 'border-l-[3px] border-l-orange-600 dark:border-l-[#F97316]',
+    accentTextClass: 'text-orange-800 dark:text-[#FB923C]',
+    calendarCompletedClass:
+      'bg-orange-600 dark:bg-[#F97316] border-orange-600 dark:border-[#F97316] text-white',
+  },
+  potenza: {
+    id: 'potenza',
+    label: 'Potenza / Pliometria',
+    shortLabel: 'Potenza',
+    hex: '#9333EA',
+    dotClass: 'bg-purple-600 dark:bg-purple-500',
+    badgeClass:
+      'bg-purple-100 text-purple-800 border border-purple-300 dark:bg-[#A855F7]/18 dark:text-[#C084FC] dark:border-[#A855F7]/30',
+    cardClass:
+      'bg-purple-50/80 border border-purple-300 shadow-sm dark:shadow-none dark:bg-[#A855F7]/[0.07] dark:border-[#A855F7]/25',
+    buttonClass:
+      'bg-purple-600 hover:bg-purple-700 dark:bg-[#A855F7] dark:hover:bg-[#9333EA] text-white',
+    borderLeftClass: 'border-l-[3px] border-l-purple-600 dark:border-l-[#A855F7]',
+    accentTextClass: 'text-purple-800 dark:text-[#C084FC]',
+    calendarCompletedClass:
+      'bg-purple-600 dark:bg-[#A855F7] border-purple-600 dark:border-[#A855F7] text-white',
+  },
+  circuit: {
+    id: 'circuit',
+    label: 'Circuit Training',
+    shortLabel: 'Circuit',
+    hex: '#059669',
+    dotClass: 'bg-emerald-600 dark:bg-emerald-500',
+    badgeClass:
+      'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-[#10B981]/18 dark:text-[#34D399] dark:border-[#10B981]/30',
+    cardClass:
+      'bg-emerald-50/80 border border-emerald-300 shadow-sm dark:shadow-none dark:bg-[#10B981]/[0.07] dark:border-[#10B981]/25',
+    buttonClass:
+      'bg-emerald-600 hover:bg-emerald-700 dark:bg-[#10B981] dark:hover:bg-[#059669] text-white',
+    borderLeftClass: 'border-l-[3px] border-l-emerald-600 dark:border-l-[#10B981]',
+    accentTextClass: 'text-emerald-800 dark:text-[#34D399]',
+    calendarCompletedClass:
+      'bg-emerald-600 dark:bg-[#10B981] border-emerald-600 dark:border-[#10B981] text-white dark:text-[#000000]',
+  },
+  corsa: {
+    id: 'corsa',
+    label: 'Corsa',
+    shortLabel: 'Corsa',
+    hex: '#2563EB',
+    dotClass: 'bg-blue-600 dark:bg-blue-500',
+    badgeClass:
+      'bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#3B82F6]/18 dark:text-[#60A5FA] dark:border-[#3B82F6]/30',
+    cardClass:
+      'bg-blue-50/80 border border-blue-300 shadow-sm dark:shadow-none dark:bg-[#3B82F6]/[0.07] dark:border-[#3B82F6]/25',
+    buttonClass:
+      'bg-blue-600 hover:bg-blue-700 dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white',
+    borderLeftClass: 'border-l-[3px] border-l-blue-600 dark:border-l-[#3B82F6]',
+    accentTextClass: 'text-blue-800 dark:text-[#60A5FA]',
+    calendarCompletedClass:
+      'bg-blue-600 dark:bg-[#3B82F6] border-blue-600 dark:border-[#3B82F6] text-white',
+  },
+  mobilita: {
+    id: 'mobilita',
+    label: 'Mobilità & Core',
+    shortLabel: 'Mobilità',
+    hex: '#0D9488',
+    dotClass: 'bg-teal-600 dark:bg-teal-500',
+    badgeClass:
+      'bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#14B8A6]/18 dark:text-[#2DD4BF] dark:border-[#14B8A6]/30',
+    cardClass:
+      'bg-teal-50/80 border border-teal-300 shadow-sm dark:shadow-none dark:bg-[#14B8A6]/[0.07] dark:border-[#14B8A6]/25',
+    buttonClass:
+      'bg-teal-600 hover:bg-teal-700 dark:bg-[#14B8A6] dark:hover:bg-[#0D9488] text-white',
+    borderLeftClass: 'border-l-[3px] border-l-teal-600 dark:border-l-[#14B8A6]',
+    accentTextClass: 'text-teal-800 dark:text-[#2DD4BF]',
+    calendarCompletedClass:
+      'bg-teal-600 dark:bg-[#14B8A6] border-teal-600 dark:border-[#14B8A6] text-white dark:text-[#000000]',
+  },
+};
+
+/**
+ * The 4 active training categories shown in routine creation, calendar legend, and filters.
+ */
+export const TRAINING_CATEGORIES: TrainingCategoryMeta[] = [
+  TRAINING_CATEGORY_META_MAP.forza,
+  TRAINING_CATEGORY_META_MAP.potenza,
+  TRAINING_CATEGORY_META_MAP.circuit,
+  TRAINING_CATEGORY_META_MAP.corsa,
+];
+
+/**
+ * Categories supported inside the Exercise Library picker (Forza / Ipertrofia & Potenza / Pliometria).
+ */
+export const LIBRARY_TRAINING_CATEGORIES: TrainingCategoryMeta[] = [
+  TRAINING_CATEGORY_META_MAP.forza,
+  TRAINING_CATEGORY_META_MAP.potenza,
+];
+
+export function normalizeTrainingCategory(raw?: unknown): TrainingCategory {
+  if (
+    raw === 'forza' ||
+    raw === 'potenza' ||
+    raw === 'circuit' ||
+    raw === 'corsa' ||
+    raw === 'mobilita'
+  ) {
+    return raw;
+  }
+  return 'forza';
+}
+
+export function getTrainingCategoryMeta(raw?: unknown): TrainingCategoryMeta {
+  const normalized = normalizeTrainingCategory(raw);
+  return TRAINING_CATEGORY_META_MAP[normalized];
+}
+
+export function getRoutineCategories(routine: {
+  exercises: Array<{ category?: TrainingCategory }>;
+}): TrainingCategory[] {
+  const seen = new Set<TrainingCategory>();
+  const ordered: TrainingCategory[] = [];
+  for (const ex of routine.exercises ?? []) {
+    const cat = normalizeTrainingCategory(ex.category);
+    if (!seen.has(cat)) {
+      seen.add(cat);
+      ordered.push(cat);
+    }
+  }
+  if (ordered.length === 0) return ['forza'];
+  return ordered;
+}
+
+export function getRoutinePrimaryCategory(routine: {
+  exercises: Array<{ category?: TrainingCategory }>;
+}): TrainingCategory {
+  const exercises = routine.exercises ?? [];
+  if (exercises.length === 0) return 'forza';
+  const counts = new Map<TrainingCategory, number>();
+  for (const ex of exercises) {
+    const cat = normalizeTrainingCategory(ex.category);
+    counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  }
+  let best: TrainingCategory = normalizeTrainingCategory(exercises[0].category);
+  let bestCount = counts.get(best) ?? 0;
+  for (const [cat, count] of counts.entries()) {
+    if (count > bestCount) {
+      best = cat;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+export function getSessionCategories(session: {
+  exercises: Array<{ category?: TrainingCategory }>;
+}): TrainingCategory[] {
+  return getRoutineCategories(session);
+}
+
+export function createDefaultCircuitConfig(): CircuitConfig {
+  return {
+    rounds: 4,
+    workSeconds: 40,
+    restSeconds: 20,
+    roundRestSeconds: 90,
+    stations: ['Stazione 1', 'Stazione 2', 'Stazione 3', 'Stazione 4'],
+  };
+}
+
+export function createDefaultRunningConfig(): RunningConfig {
+  return {
+    prescription: '',
+  };
+}
+
+export function createDefaultMobilityConfig(): MobilityConfig {
+  return {
+    holdSeconds: '45',
+    reps: '',
+  };
+}
+
+export function getRunningPrescriptionText(config?: RunningConfig): string {
+  if (!config) return '';
+  if (typeof config.prescription === 'string' && config.prescription.trim()) {
+    return config.prescription.trim();
+  }
+  const parts: string[] = [];
+  if (config.mode) parts.push(config.mode);
+  if (config.distanceValue) {
+    parts.push(`${config.distanceValue} ${config.distanceUnit ?? 'km'}`);
+  }
+  if (config.durationMinutes) {
+    parts.push(`${config.durationMinutes} min`);
+  }
+  if (config.pace) {
+    parts.push(`Ritmo ${config.pace}/km`);
+  }
+  if (config.hrZoneOrRpe) {
+    parts.push(config.hrZoneOrRpe);
+  }
+  if (config.intervalsCount && (config.intervalWork || config.intervalRest)) {
+    parts.push(
+      `${config.intervalsCount}× (${config.intervalWork || '—'} / rec. ${config.intervalRest || '—'})`
+    );
+  }
+  return parts.join(' · ');
+}
+
+export function formatExerciseDisciplineSummary(
+  ex: Pick<
+    RoutineExercise,
+    | 'category'
+    | 'sets'
+    | 'targetReps'
+    | 'targetLoad'
+    | 'targetEffortMetric'
+    | 'targetRpe'
+    | 'targetRir'
+    | 'isBodyweight'
+    | 'circuitConfig'
+    | 'runningConfig'
+    | 'mobilityConfig'
+  >
+): string {
+  const cat = normalizeTrainingCategory(ex.category);
+
+  if (cat === 'circuit') {
+    const cfg = ex.circuitConfig ?? createDefaultCircuitConfig();
+    const validStations = cfg.stations.filter((s) => s.trim().length > 0).length;
+    const parts = [`${cfg.rounds} giri`, `${cfg.workSeconds}s / ${cfg.restSeconds}s`];
+    if (validStations > 0) {
+      parts.push(`${validStations} stazioni`);
+    }
+    return parts.join(' · ');
+  }
+
+  if (cat === 'corsa') {
+    const txt = getRunningPrescriptionText(ex.runningConfig);
+    if (!txt) return 'Sessione di corsa';
+    return txt.length > 70 ? `${txt.slice(0, 67)}...` : txt;
+  }
+
+  if (cat === 'mobilita') {
+    const cfg = ex.mobilityConfig ?? createDefaultMobilityConfig();
+    const parts: string[] = [];
+    if (ex.sets.length > 0) parts.push(`${ex.sets.length} serie`);
+    if (cfg.holdSeconds) parts.push(`${cfg.holdSeconds}s tenuta`);
+    if (cfg.reps) parts.push(`${cfg.reps} rip`);
+    return parts.join(' · ') || 'Mobilità & Core';
+  }
+
+  const parts: string[] = [];
+  if (ex.sets.length > 0) {
+    parts.push(
+      ex.targetReps?.trim()
+        ? `${ex.sets.length}×${ex.targetReps.trim()}`
+        : `${ex.sets.length} serie`
+    );
+  }
+  if (ex.isBodyweight) {
+    parts.push('Corpo libero');
+  } else if (ex.targetLoad?.trim()) {
+    const rawLoad = ex.targetLoad.trim();
+    parts.push(/kg$/i.test(rawLoad) ? rawLoad : `${rawLoad} kg`);
+  }
+  if (ex.targetEffortMetric === 'rir' && ex.targetRir?.trim()) {
+    parts.push(`RIR ${ex.targetRir.trim()}`);
+  } else if (ex.targetRpe?.trim()) {
+    parts.push(`RPE ${ex.targetRpe.trim()}`);
+  } else if (ex.targetRir?.trim()) {
+    parts.push(`RIR ${ex.targetRir.trim()}`);
+  }
+  return parts.join(' · ');
+}
+
+export function formatSetTargetSummary(
+  setItem: Pick<
+    RoutineSetTemplate,
+    'targetLoad' | 'targetReps' | 'targetEffortMetric' | 'targetRpe' | 'targetRir'
+  >,
+  fallback?: Pick<
+    RoutineExercise,
+    'targetLoad' | 'targetReps' | 'targetEffortMetric' | 'targetRpe' | 'targetRir'
+  >
+): string {
+  const load = setItem.targetLoad?.trim() || fallback?.targetLoad?.trim() || '';
+  const reps = setItem.targetReps?.trim() || fallback?.targetReps?.trim() || '';
+  const hasOwnIntensity = Boolean(setItem.targetRpe?.trim() || setItem.targetRir?.trim());
+  const metric: EffortMetric = hasOwnIntensity
+    ? setItem.targetEffortMetric ??
+      (setItem.targetRir?.trim() && !setItem.targetRpe?.trim() ? 'rir' : 'rpe')
+    : fallback?.targetEffortMetric ??
+      (fallback?.targetRir?.trim() && !fallback?.targetRpe?.trim() ? 'rir' : 'rpe');
+  const rpe = hasOwnIntensity
+    ? setItem.targetRpe?.trim() || ''
+    : fallback?.targetRpe?.trim() || '';
+  const rir = hasOwnIntensity
+    ? setItem.targetRir?.trim() || ''
+    : fallback?.targetRir?.trim() || '';
+
+  const parts: string[] = [];
+  if (load && reps) {
+    const formattedLoad = /kg$/i.test(load) ? load : `${load} kg`;
+    parts.push(`${formattedLoad} × ${reps}`);
+  } else if (load) {
+    parts.push(/kg$/i.test(load) ? load : `${load} kg`);
+  } else if (reps) {
+    parts.push(`${reps} rip`);
+  }
+
+  if (metric === 'rir' && rir) {
+    parts.push(`RIR ${rir}`);
+  } else if (rpe) {
+    parts.push(`RPE ${rpe}`);
+  } else if (rir) {
+    parts.push(`RIR ${rir}`);
+  }
+
+  return parts.join(' · ');
+}
+
+export function hasAnyExplicitSetTargets(sets: RoutineSetTemplate[]): boolean {
+  return sets.some(
+    (s) =>
+      Boolean(s.targetLoad?.trim()) ||
+      Boolean(s.targetReps?.trim()) ||
+      Boolean(s.targetRpe?.trim()) ||
+      Boolean(s.targetRir?.trim())
+  );
+}
+
+// ============================================================================
+// Muscle Groups & Equipment
+// ============================================================================
 
 export const MUSCLE_GROUPS: MuscleGroup[] = [
   'Petto',
@@ -47,9 +415,6 @@ const VALID_EQUIPMENT_SET = new Set<string>(EQUIPMENT_TYPES);
 const ELASTIC_BAND_NAME_REGEX =
   /\b(elastic[oia]|miniband|mini[\s-]*band|band[ae]?|theraband|clamshell|monster\s+walk)\b/i;
 
-/**
- * Returns true if an exercise name or legacy equipment refers to elastic bands / minibands.
- */
 export function isElasticBandExercise(name: string, equipment?: unknown): boolean {
   const normalizedName = name
     .trim()
@@ -65,9 +430,6 @@ export function isElasticBandExercise(name: string, equipment?: unknown): boolea
   return false;
 }
 
-/**
- * Sanitizes an equipment value loaded from localStorage or legacy backups.
- */
 export function normalizeEquipmentType(raw: unknown): EquipmentType | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
@@ -78,17 +440,10 @@ export function normalizeEquipmentType(raw: unknown): EquipmentType | undefined 
   return undefined;
 }
 
-/**
- * Italian A -> Z case- and accent-insensitive comparator for exercise names.
- */
 export function compareExerciseNamesIt(a: string, b: string): number {
   return a.localeCompare(b, 'it', { sensitivity: 'base' });
 }
 
-/**
- * Normalizes an exercise name (lowercase, trimmed, accent-stripped, collapsed spaces)
- * for deterministic duplicate detection across built-in catalog and localStorage custom exercises.
- */
 export function normalizeExerciseCatalogName(name: string): string {
   return name
     .trim()
@@ -106,11 +461,6 @@ function getCanonicalBaseName(name: string): string {
     .trim();
 }
 
-/**
- * Merges custom exercises from localStorage with the built-in catalog, removing duplicates
- * by normalized name (and exact base name without parenthetical suffixes) while keeping
- * all existing custom IDs and saved routine references untouched.
- */
 export function deduplicateExerciseCatalog(
   customExercises: ExerciseCatalogItem[],
   baseExercises: ExerciseCatalogItem[] = []
@@ -127,11 +477,11 @@ export function deduplicateExerciseCatalog(
     const canonical = getCanonicalBaseName(item.name);
     if (canonical) seenCanonical.add(canonical);
     const normalizedEq = normalizeEquipmentType(item.equipment);
-    merged.push(
-      normalizedEq !== item.equipment
-        ? { ...item, equipment: normalizedEq }
-        : item
-    );
+    merged.push({
+      ...item,
+      ...(normalizedEq ? { equipment: normalizedEq } : {}),
+      category: normalizeTrainingCategory(item.category),
+    });
   }
 
   for (const item of baseExercises) {
@@ -141,7 +491,10 @@ export function deduplicateExerciseCatalog(
     if (!exactKey || seenExact.has(exactKey)) continue;
     if (canonical && seenCanonical.has(canonical)) continue;
     seenExact.add(exactKey);
-    merged.push(item);
+    merged.push({
+      ...item,
+      category: normalizeTrainingCategory(item.category),
+    });
   }
 
   return merged;
@@ -160,10 +513,6 @@ export interface ExerciseEquipmentGroup {
   categories: ExerciseCategoryGroup[];
 }
 
-/**
- * Groups exercises by Muscle Category (non-empty only) and sorts exercises A -> Z
- * dynamically in Italian collation (including custom exercises from localStorage).
- */
 export function groupExercisesByCategory(
   items: ExerciseCatalogItem[]
 ): ExerciseCategoryGroup[] {
@@ -191,12 +540,6 @@ export function groupExercisesByCategory(
   return groups;
 }
 
-/**
- * 3-level hierarchy:
- * Level 1 — Equipment type (non-empty only)
- * Level 2 — Muscle category sub-groups (non-empty only)
- * Level 3 — Exercises sorted alphabetically A -> Z (Italian collation)
- */
 export function groupExercisesByEquipmentAndCategory(
   items: ExerciseCatalogItem[]
 ): ExerciseEquipmentGroup[] {
@@ -263,11 +606,6 @@ export function parseTrainingNumber(raw: string): number {
   return Number.isFinite(val) && val >= 0 ? val : 0;
 }
 
-/**
- * Epley formula for estimated 1RM:
- * Weight * (1 + Reps / 30).
- * For exactly 1 rep, returns Weight directly.
- */
 export function calculateEpley1RM(weightKg: number, reps: number): number | null {
   if (weightKg <= 0 || reps <= 0) return null;
   if (reps === 1) return Number(weightKg.toFixed(1));
@@ -281,13 +619,10 @@ export function nextSetType(current: SetType): SetType {
   return 'warmup';
 }
 
-/**
- * Returns display badge label for a set inside an exercise:
- * - warmup -> "W"
- * - failure -> "F"
- * - working -> sequential 1-based working index (skipping warmup sets)
- */
-export function getSetBadgeLabel(sets: Array<{ type: SetType | 'warmup' | 'working' }>, index: number): string {
+export function getSetBadgeLabel(
+  sets: Array<{ type: SetType | 'warmup' | 'working' }>,
+  index: number
+): string {
   const current = sets[index];
   if (!current) return '';
   if (current.type === 'warmup') return 'W';
@@ -301,11 +636,6 @@ export function getSetBadgeLabel(sets: Array<{ type: SetType | 'warmup' | 'worki
   return String(workingNumber);
 }
 
-/**
- * Calculates session summary strictly excluding Warmup ('warmup') sets
- * from working volume, tonnage, working set count, and 1RM calculations.
- * Only completed sets count when requireCompleted is true.
- */
 export function calculateSessionSummary(
   exercises: WorkoutExerciseLog[],
   requireCompleted = true
@@ -327,7 +657,6 @@ export function calculateSessionSummary(
       const weight = parseTrainingNumber(s.weightKg);
       const reps = parseTrainingNumber(s.reps);
 
-      // Count working set if marked completed (and has reps or weight)
       if (reps > 0 || weight > 0) {
         exWorkingSets++;
         totalWorkingSets++;
@@ -373,11 +702,6 @@ export interface PreviousSetDisplay {
   rir: string;
 }
 
-/**
- * Looks up the most recent completed session for this client containing
- * the given exercise name (case-insensitive) and returns structured previous
- * set info including formatted display strings and raw values for dynamic placeholders.
- */
 export function getPreviousExerciseSets(
   sessions: WorkoutSessionRecord[],
   exerciseName: string
@@ -428,32 +752,100 @@ export function getPreviousExerciseSets(
 }
 
 export function buildActiveSessionFromRoutine(
-  routine: WorkoutRoutine
+  routine: WorkoutRoutine,
+  options?: {
+    scheduledWorkoutId?: string;
+    scheduledDate?: string;
+  }
 ): ActiveWorkoutSession {
   const now = new Date().toISOString();
+  const hasAnyRir = routine.exercises.some(
+    (ex) =>
+      ex.targetEffortMetric === 'rir' ||
+      Boolean(ex.targetRir?.trim()) ||
+      ex.sets.some((s) => s.targetEffortMetric === 'rir' || Boolean(s.targetRir?.trim()))
+  );
+  const hasAnyRpe = routine.exercises.some(
+    (ex) =>
+      Boolean(ex.targetRpe?.trim()) ||
+      ex.sets.some((s) => Boolean(s.targetRpe?.trim()))
+  );
+  const initialEffortMetric: EffortMetric = hasAnyRir && !hasAnyRpe ? 'rir' : 'rpe';
+
   return {
     id: `live_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name: routine.name,
     sourceRoutineId: routine.id,
+    ...(options?.scheduledWorkoutId
+      ? { scheduledWorkoutId: options.scheduledWorkoutId }
+      : {}),
+    ...(options?.scheduledDate ? { scheduledDate: options.scheduledDate } : {}),
     startedAt: now,
-    effortMetric: 'rpe',
-    exercises: routine.exercises.map((ex) => ({
-      id: `lex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      name: ex.name,
-      muscleGroup: ex.muscleGroup,
-      tut: ex.tut,
-      restSeconds: ex.restSeconds,
-      notes: ex.notes,
-      sets: ex.sets.map((s) => ({
-        id: `lset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        type: s.type,
-        weightKg: '',
-        reps: '',
-        rpe: '',
-        rir: '',
-        completed: false,
-      })),
-    })),
+    effortMetric: initialEffortMetric,
+    exercises: routine.exercises.map((ex) => {
+      const category = normalizeTrainingCategory(ex.category);
+      const setsCount =
+        category === 'circuit'
+          ? Math.max(1, ex.circuitConfig?.rounds ?? ex.sets.length ?? 4)
+          : category === 'corsa'
+          ? Math.max(1, ex.sets.length)
+          : ex.sets.length;
+
+      const baseSets =
+        category === 'circuit'
+          ? Array.from({ length: setsCount }, () => ({
+              id: `lset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              type: 'working' as SetType,
+              weightKg: '',
+              reps: '',
+              rpe: '',
+              rir: '',
+              completed: false,
+            }))
+          : ex.sets.length > 0
+          ? ex.sets.map((s) => ({
+              id: `lset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              type: s.type,
+              weightKg: '',
+              reps: '',
+              rpe: '',
+              rir: '',
+              completed: false,
+              ...(s.targetLoad?.trim() ? { targetLoad: s.targetLoad.trim() } : {}),
+              ...(s.targetReps?.trim() ? { targetReps: s.targetReps.trim() } : {}),
+              ...(s.targetEffortMetric ? { targetEffortMetric: s.targetEffortMetric } : {}),
+              ...(s.targetRpe?.trim() ? { targetRpe: s.targetRpe.trim() } : {}),
+              ...(s.targetRir?.trim() ? { targetRir: s.targetRir.trim() } : {}),
+            }))
+          : [createEmptySetLog('working')];
+
+      return {
+        id: `lex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: ex.name,
+        muscleGroup: ex.muscleGroup,
+        category,
+        tut: ex.tut,
+        restSeconds: ex.restSeconds,
+        notes: ex.notes,
+        ...(ex.targetReps ? { targetReps: ex.targetReps } : {}),
+        ...(ex.targetLoad ? { targetLoad: ex.targetLoad } : {}),
+        ...(ex.targetEffortMetric ? { targetEffortMetric: ex.targetEffortMetric } : {}),
+        ...(ex.targetRpe ? { targetRpe: ex.targetRpe } : {}),
+        ...(ex.targetRir ? { targetRir: ex.targetRir } : {}),
+        ...(ex.isBodyweight ? { isBodyweight: true } : {}),
+        ...(ex.circuitConfig
+          ? {
+              circuitConfig: {
+                ...ex.circuitConfig,
+                stations: [...ex.circuitConfig.stations],
+              },
+            }
+          : {}),
+        ...(ex.runningConfig ? { runningConfig: { ...ex.runningConfig } } : {}),
+        ...(ex.mobilityConfig ? { mobilityConfig: { ...ex.mobilityConfig } } : {}),
+        sets: baseSets,
+      };
+    }),
   };
 }
 
@@ -475,20 +867,38 @@ export function convertLiveExercisesToRoutineExercises(
     id: `rex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: ex.name,
     muscleGroup: ex.muscleGroup,
+    category: normalizeTrainingCategory(ex.category),
     tut: ex.tut,
     restSeconds: ex.restSeconds,
     notes: ex.notes,
+    ...(ex.targetReps ? { targetReps: ex.targetReps } : {}),
+    ...(ex.targetLoad ? { targetLoad: ex.targetLoad } : {}),
+    ...(ex.targetEffortMetric ? { targetEffortMetric: ex.targetEffortMetric } : {}),
+    ...(ex.targetRpe ? { targetRpe: ex.targetRpe } : {}),
+    ...(ex.targetRir ? { targetRir: ex.targetRir } : {}),
+    ...(ex.isBodyweight ? { isBodyweight: true } : {}),
+    ...(ex.circuitConfig
+      ? {
+          circuitConfig: {
+            ...ex.circuitConfig,
+            stations: [...ex.circuitConfig.stations],
+          },
+        }
+      : {}),
+    ...(ex.runningConfig ? { runningConfig: { ...ex.runningConfig } } : {}),
+    ...(ex.mobilityConfig ? { mobilityConfig: { ...ex.mobilityConfig } } : {}),
     sets: ex.sets.map((s) => ({
       id: `rset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       type: s.type,
+      ...(s.targetLoad?.trim() ? { targetLoad: s.targetLoad.trim() } : {}),
+      ...(s.targetReps?.trim() ? { targetReps: s.targetReps.trim() } : {}),
+      ...(s.targetEffortMetric ? { targetEffortMetric: s.targetEffortMetric } : {}),
+      ...(s.targetRpe?.trim() ? { targetRpe: s.targetRpe.trim() } : {}),
+      ...(s.targetRir?.trim() ? { targetRir: s.targetRir.trim() } : {}),
     })),
   }));
 }
 
-/**
- * Checks whether the live session structure (exercises, set counts/types,
- * TUT, rest seconds, or technical notes) diverged from its source routine.
- */
 export function hasSessionDivergedFromRoutine(
   live: ActiveWorkoutSession,
   routine: WorkoutRoutine | undefined
@@ -502,6 +912,7 @@ export function hasSessionDivergedFromRoutine(
     if (
       lEx.name.trim() !== rEx.name.trim() ||
       lEx.muscleGroup !== rEx.muscleGroup ||
+      normalizeTrainingCategory(lEx.category) !== normalizeTrainingCategory(rEx.category) ||
       lEx.tut.trim() !== rEx.tut.trim() ||
       lEx.restSeconds !== rEx.restSeconds ||
       lEx.notes.trim() !== rEx.notes.trim() ||
