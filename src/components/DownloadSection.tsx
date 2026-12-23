@@ -630,45 +630,43 @@ export function DownloadSection({
                   </div>
                 </div>
 
-                {/* Right: Standalone Desktop Installers */}
+                {/* Right: Windows Web App & Desktop Options */}
                 <div className="lg:col-span-5 flex flex-col justify-between">
                   <div>
                     <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mb-1.5">
-                      Pacchetti offline · {KINEVALIS_CONFIG.version}
+                      Accesso rapido Desktop · {KINEVALIS_CONFIG.version}
                     </p>
                     <h4 className="text-lg font-semibold text-[#111113] dark:text-white">
-                      Scarica il pacchetto desktop
+                      Windows 10/11 e macOS
                     </h4>
                     <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
-                      Preferisci un installer tradizionale per postazioni fisse? Scegli il pacchetto
-                      per il tuo sistema operativo.
+                      Accedi immediatamente dal tuo computer senza installazioni preliminari oppure
+                      scegli l’opzione dedicata al tuo sistema operativo.
                     </p>
 
                     <div className="mt-6 divide-y divide-neutral-200 dark:divide-[#222226] border-y border-neutral-200 dark:border-[#222226]">
-                      <div className="py-4 flex items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#111113] dark:text-white">
-                            Windows Installer (.exe)
-                          </p>
-                          <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                            {KINEVALIS_CONFIG.desktop.windowsMeta}
-                          </p>
+                      <div className="py-4 space-y-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#111113] dark:text-white">
+                              Windows 10/11 (Web App)
+                            </p>
+                            <p className="font-mono tabular-nums text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                              {KINEVALIS_CONFIG.desktop.windowsMeta}
+                            </p>
+                          </div>
+                          <a
+                            href={KINEVALIS_CONFIG.desktop.windowsUrl}
+                            onClick={handleOpenAppLink}
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium bg-[#111113] dark:bg-white text-white dark:text-[#000000] hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <span>Apri Web App</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </a>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onTriggerReleaseDownload({
-                              title: `Kinevalis per Windows (${KINEVALIS_CONFIG.version})`,
-                              fileName: KINEVALIS_CONFIG.desktop.windowsFileName,
-                              sizeAndArch: KINEVALIS_CONFIG.desktop.windowsMeta,
-                              url: KINEVALIS_CONFIG.desktop.windowsUrl,
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium border border-neutral-300 dark:border-[#2A2A30] text-[#111113] dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Scarica</span>
-                        </button>
+                        <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                          {KINEVALIS_CONFIG.desktop.windowsDescription}
+                        </p>
                       </div>
 
                       <div className="py-4 flex items-center justify-between gap-4">
@@ -700,7 +698,7 @@ export function DownloadSection({
                   </div>
 
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-5">
-                    Tutte le build desktop condividono la stessa sincronizzazione crittografata
+                    Tutte le postazioni desktop condividono la stessa sincronizzazione crittografata
                     KVO / KVC con Android e iOS.
                   </p>
                 </div>

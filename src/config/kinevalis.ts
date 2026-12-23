@@ -4,24 +4,24 @@ export const KINEVALIS_CONFIG = {
   licenseLabel: 'Gratuita',
   webAppPath: '/app',
   webAppUrl: '/app',
-  releasesBaseUrl: 'https://github.com/kinevalis/kinevalis/releases/tag/v1.0.0',
+  releasesBaseUrl: 'https://github.com/kinevalis/Kinevalis/releases/tag/v1.0.0',
   android: {
     fileName: 'Kinevalis-v1.0.0-universal.apk',
     downloadUrl:
-      'https://github.com/kinevalis/kinevalis/releases/download/v1.0.0/Kinevalis-v1.0.0-universal.apk',
-    size: '28,4 MB',
+      'https://github.com/kinevalis/Kinevalis/releases/download/v1.0.0/Kinevalis-v1.0.0-universal.apk',
+    size: '950 KB',
     arch: 'arm64-v8a / universal',
     minOs: 'Android 8.0+',
-    sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    sha256: '222537fae17c306eea82eee73b2fe78ba53099b87de83b02d2363015ee832c54',
   },
   desktop: {
-    windowsFileName: 'Kinevalis-Setup-1.0.0-x64.exe',
-    windowsUrl:
-      'https://github.com/kinevalis/kinevalis/releases/download/v1.0.0/Kinevalis-Setup-1.0.0-x64.exe',
-    windowsMeta: 'Windows 10/11 · x64 · 64,2 MB',
+    windowsUrl: '/app',
+    windowsMeta: 'Windows 10/11 · Web App (Chrome / Microsoft Edge)',
+    windowsDescription:
+      'Su Windows 10/11 Kinevalis funziona subito da browser ed è installabile sul desktop in un clic tramite l’icona Installa nella barra degli indirizzi di Chrome o Microsoft Edge.',
     macosFileName: 'Kinevalis-1.0.0-universal.dmg',
     macosUrl:
-      'https://github.com/kinevalis/kinevalis/releases/download/v1.0.0/Kinevalis-1.0.0-universal.dmg',
+      'https://github.com/kinevalis/Kinevalis/releases/download/v1.0.0/Kinevalis-1.0.0-universal.dmg',
     macosMeta: 'macOS 12+ · Apple Silicon & Intel · 71,8 MB',
   },
   community: {
