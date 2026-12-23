@@ -1,8 +1,6 @@
 {
-  "name": "Kinevalis",
-  "description": "Sito ufficiale di Kinevalis: app gratuita di coaching sportivo, antropometria ISAK, dispendio energetico LARN e nutrizione.",
+  "name": "PerfTrack - Modulo Antropometria",
+  "description": "Web App professionale per la valutazione antropometrica, plicometria ISAK, composizione corporea e monitoraggio nel tempo.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
