@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.kinevalis.twa",
+        "sha256_cert_fingerprints": ["5B:29:54:FD:2E:6D:47:B7:8D:E7:B0:4A:AD:E9:4D:49:C0:C6:6D:0A:9E:53:96:11:3B:98:C3:7E:0D:D0:BF:FF"]
+      }
+    }]
