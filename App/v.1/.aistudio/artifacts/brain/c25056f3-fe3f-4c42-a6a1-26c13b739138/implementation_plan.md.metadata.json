@@ -1,6 +1,0 @@
-{
-  "summary":  "Piano architetturale e UX per il nuovo sistema di autenticazione Kinevalis con profili personali Operatore (KVO-XXXXXX) e Cliente (KVC-XXXXXX), isolamento multi-operatore su Firestore, collegamento bidirezionale e PIN privacy opzionale a 4 cifre con hash crittografico.",
-  "updatedAt":  "2026-12-21T22:11:39.502978288Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

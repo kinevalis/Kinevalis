@@ -1,6 +1,0 @@
-{
-  "summary":  "Piano dettagliato file per file per integrare l'intera applicazione Kinevalis sotto /app con separazione netta dal sito vetrina, istanza Firebase condivisa, PWA completa (manifest.json, Service Worker offline, icone PNG ufficiali, safe-area iOS e banner mobile), routing SPA Vercel (vercel.json) e aggiornamento della sezione Download e dei CTA del sito.",
-  "updatedAt":  "2026-12-22T11:29:57.593127424Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

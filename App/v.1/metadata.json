@@ -1,6 +1,0 @@
-{
-  "name": "PerfTrack - Modulo Antropometria",
-  "description": "Web App professionale per la valutazione antropometrica, plicometria ISAK, composizione corporea e monitoraggio nel tempo.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
