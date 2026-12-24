@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Briefcase, Check, Copy, Link2, Lock, X } from 'lucide-react';
+import { Briefcase, Check, Copy, KeyRound, Link2, Lock, X } from 'lucide-react';
 import type { OperatorProfile } from '../types/anthropometry';
 import {
   formatAccessCodeInput,
   isValidClientCode,
+  isValidOperatorPin,
   normalizeClientCode,
+  sanitizeOperatorPinInput,
 } from '../utils/authCodes';
 import {
   getOperatorFullName,
   MIN_PRIVATE_PASSWORD_LENGTH,
   sanitizePrivatePassword,
 } from '../utils/storage';
+import { OperatorPinField } from './ui/OperatorPinField';
 import { PrivatePasswordField } from './ui/PrivatePasswordField';
 
 export type LinkClientByCodeResult =
@@ -24,6 +27,7 @@ interface OperatorProfileModalProps {
   onClose: () => void;
   onLinkClientByCode: (clientCode: string) => Promise<LinkClientByCodeResult>;
   onUpdateOperatorPassword: (newPassword: string) => Promise<void>;
+  onUpdateOperatorPin: (newPin: string) => Promise<void>;
 }
 
 async function copyCodeToClipboard(value: string): Promise<boolean> {
@@ -51,12 +55,18 @@ export function OperatorProfileModal({
   onClose,
   onLinkClientByCode,
   onUpdateOperatorPassword,
+  onUpdateOperatorPin,
 }: OperatorProfileModalProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [clientCodeInput, setClientCodeInput] = useState('');
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkSuccess, setLinkSuccess] = useState<string | null>(null);
+
+  const [pinInput, setPinInput] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinSuccess, setPinSuccess] = useState<string | null>(null);
 
   const [passwordInput, setPasswordInput] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
@@ -70,6 +80,10 @@ export function OperatorProfileModal({
       setLinking(false);
       setLinkError(null);
       setLinkSuccess(null);
+      setPinInput('');
+      setSavingPin(false);
+      setPinError(null);
+      setPinSuccess(null);
       setPasswordInput('');
       setSavingPassword(false);
       setPasswordError(null);
@@ -77,10 +91,11 @@ export function OperatorProfileModal({
       return;
     }
 
+    setPinInput(operator.pin ?? '');
     setPasswordInput(operator.privatePassword ?? '');
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !linking && !savingPassword) {
+      if (e.key === 'Escape' && !linking && !savingPassword && !savingPin) {
         onClose();
       }
     };
@@ -92,12 +107,12 @@ export function OperatorProfileModal({
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, linking, savingPassword, operator.privatePassword, onClose]);
+  }, [open, linking, savingPassword, savingPin, operator.pin, operator.privatePassword, onClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
   const fullName = getOperatorFullName(operator);
-  const isBusy = linking || savingPassword;
+  const isBusy = linking || savingPassword || savingPin;
 
   const handleCopyOperatorCode = async () => {
     const ok = await copyCodeToClipboard(operator.operatorCode);
@@ -132,6 +147,30 @@ export function OperatorProfileModal({
       setLinkSuccess(`${result.clientName} collegato al tuo profilo Operatore.`);
     } finally {
       setLinking(false);
+    }
+  };
+
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBusy) return;
+    setPinError(null);
+    setPinSuccess(null);
+
+    const cleanPin = sanitizeOperatorPinInput(pinInput);
+    if (!isValidOperatorPin(cleanPin)) {
+      setPinError('Inserisci un PIN numerico da 4 a 8 cifre (solo numeri 0–9).');
+      return;
+    }
+
+    setSavingPin(true);
+    try {
+      await onUpdateOperatorPin(cleanPin);
+      setPinInput(cleanPin);
+      setPinSuccess('PIN Operatore salvato e sincronizzato.');
+    } catch {
+      setPinError('Impossibile aggiornare il PIN. Riprova.');
+    } finally {
+      setSavingPin(false);
     }
   };
 
@@ -240,6 +279,65 @@ export function OperatorProfileModal({
               Usa questo codice per accedere al tuo profilo da un altro PC oppure forniscilo ai clienti che si registrano in autonomia.
             </p>
           </div>
+
+          {/* Personal Operator Access PIN (4–8 digits) */}
+          <form
+            onSubmit={handlePinSubmit}
+            noValidate
+            className="pt-4 border-t border-slate-200/90 dark:border-[#222225] space-y-2.5"
+          >
+            <div>
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-800 dark:text-white">
+                <KeyRound strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-600 dark:text-[#8E8E93]" />
+                <span>PIN personale di accesso Operatore</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-0.5 leading-relaxed">
+                Richiesto insieme al codice{' '}
+                <span className="tabular-nums font-medium">{operator.operatorCode}</span> per proteggere l&apos;accesso all&apos;Area Operatore.
+              </p>
+            </div>
+
+            <OperatorPinField
+              id="op-settings-pin"
+              label={operator.pin ? 'PIN attuale / nuovo PIN (4–8 cifre)' : 'Imposta PIN Operatore (4–8 cifre)'}
+              value={pinInput}
+              onChange={(next) => {
+                setPinInput(next);
+                setPinError(null);
+                setPinSuccess(null);
+              }}
+              placeholder="Da 4 a 8 cifre"
+              disabled={isBusy}
+              hasError={Boolean(pinError)}
+              statusBadge={operator.pin ? 'set' : 'unset'}
+            />
+
+            <button
+              type="submit"
+              disabled={isBusy}
+              className="w-full h-9 rounded-[10px] bg-slate-800 dark:bg-white text-white dark:text-[#111113] hover:opacity-90 text-[12px] font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+            >
+              {savingPin ? 'Salvataggio...' : 'Salva PIN Operatore'}
+            </button>
+
+            {pinError && (
+              <p
+                role="alert"
+                className="text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
+              >
+                {pinError}
+              </p>
+            )}
+
+            {pinSuccess && (
+              <p
+                role="status"
+                className="text-[12px] font-medium text-emerald-800 dark:text-[#10B981]"
+              >
+                {pinSuccess}
+              </p>
+            )}
+          </form>
 
           {/* Private Password for Name + Password Access Recovery */}
           <form

@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import type { AppRole, ClientProfile, ThemeMode } from '../../types/anthropometry';
+import type {
+  AppRole,
+  ClientProfile,
+  ThemeMode,
+} from '../../types/anthropometry';
 import type {
   ActiveWorkoutSession,
   ExerciseCatalogItem,

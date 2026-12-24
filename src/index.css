@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./kinevalis-app/styles/kvoTheme.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -68,6 +69,24 @@
   scrollbar-width: none;
 }
 
+/* Visually hide browser scrollbars globally across / and /app while keeping touch, trackpad, and wheel scroll active */
+html,
+body,
+#root,
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -81,3 +100,16 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Remove browser spinner arrows (+ / -) on all numeric inputs globally */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+

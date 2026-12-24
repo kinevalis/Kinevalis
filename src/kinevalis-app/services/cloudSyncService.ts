@@ -1040,11 +1040,9 @@ class CloudSyncService {
     this.updateStatus();
 
     try {
-      await setDoc(
-        doc(db, OPERATORS_COLLECTION, operator.id),
-        stripUndefined(operator),
-        { merge: true }
-      );
+      await setDoc(doc(db, OPERATORS_COLLECTION, operator.id), stripUndefined(operator), {
+        merge: true,
+      });
       this.retryOperatorWrites.delete(operator.id);
       this.markCloudConnected();
       return true;
@@ -1089,6 +1087,7 @@ class CloudSyncService {
       const needsMerge =
         (!remoteOp.qualification && Boolean(localOperator.qualification)) ||
         (!remoteOp.privatePassword && Boolean(localOperator.privatePassword)) ||
+        (!remoteOp.pin && Boolean(localOperator.pin)) ||
         (!remoteOp.personalClientId && Boolean(localOperator.personalClientId));
       if (needsMerge) {
         const merged: OperatorProfile = {
@@ -1098,6 +1097,9 @@ class CloudSyncService {
             : {}),
           ...(localOperator.privatePassword && !remoteOp.privatePassword
             ? { privatePassword: localOperator.privatePassword }
+            : {}),
+          ...(localOperator.pin && !remoteOp.pin
+            ? { pin: localOperator.pin }
             : {}),
           ...(localOperator.personalClientId && !remoteOp.personalClientId
             ? { personalClientId: localOperator.personalClientId }

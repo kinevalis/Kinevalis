@@ -22,9 +22,12 @@ import {
   createClientPinCredentials,
   isClientPinUnlockedForSession,
   isValidClientCode,
+  isValidOperatorPin,
   markClientPinUnlockedForSession,
   normalizeClientCode,
   normalizeOperatorCode,
+  sanitizeOperatorPin,
+  sanitizeOperatorPinInput,
 } from './utils/authCodes';
 import { getTodayIsoDate } from './utils/calculations';
 import {
@@ -97,6 +100,7 @@ import type { LinkClientByCodeResult } from './components/OperatorProfileModal';
 import type { LinkOperatorResult } from './components/ui/ClientAvatar';
 import { OperatorShell } from './components/OperatorShell';
 import { ClientShell } from './components/ClientShell';
+import { KvoThemeProvider } from './context/KvoThemeContext';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 
 function readInitialClientCodeFromUrl(): string | undefined {
@@ -208,7 +212,9 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
         if (
           reconciled.firstName !== localOp.firstName ||
           reconciled.lastName !== localOp.lastName ||
-          reconciled.qualification !== localOp.qualification
+          reconciled.qualification !== localOp.qualification ||
+          reconciled.pin !== localOp.pin ||
+          reconciled.privatePassword !== localOp.privatePassword
         ) {
           setOperators((prev) => {
             const next = prev.map((op) => (op.id === reconciled.id ? reconciled : op));
@@ -331,7 +337,17 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#F5F7FA');
+      const isKvo = root.dataset.kvoTheme === 'active';
+      metaTheme.setAttribute(
+        'content',
+        isKvo
+          ? theme === 'dark'
+            ? '#0B192C'
+            : '#E4DFD7'
+          : theme === 'dark'
+          ? '#000000'
+          : '#F5F7FA'
+      );
     }
     saveTheme(theme);
   }, [theme]);
@@ -785,7 +801,9 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
 
     void (async () => {
       if (pending.role === 'operator') {
-        const res = await handleOperatorLoginByCode(pending.code);
+        const res = await handleOperatorLoginByCode(pending.code, undefined, {
+          skipPinCheck: true,
+        });
         if (res.status === 'error') {
           clearActiveSession();
         }
@@ -978,7 +996,9 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   // ============================================================================
 
   const handleOperatorLoginByCode = async (
-    rawCode: string
+    rawCode: string,
+    rawPin?: string,
+    options?: { skipPinCheck?: boolean }
   ): Promise<OperatorAuthResult> => {
     const normalized = normalizeOperatorCode(rawCode);
     const cloudLookup = await cloudSyncService.findOperatorByCode(normalized);
@@ -1000,8 +1020,26 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
       } else {
         return {
           status: 'error',
-          message:
-            'Codice Operatore non trovato. Controlla il codice KVO-XXXXXX o crea un nuovo profilo Operatore.',
+          message: 'Codice Operatore o PIN non validi',
+        };
+      }
+    }
+
+    if (!options?.skipPinCheck) {
+      // Backward compatibility: legacy Operator in Firestore without a saved PIN yet
+      if (!matchedOperator.pin) {
+        upsertOperatorLocal(matchedOperator);
+        return {
+          status: 'needs_pin_setup',
+          operator: matchedOperator,
+        };
+      }
+
+      const cleanPin = sanitizeOperatorPinInput(rawPin ?? '');
+      if (!isValidOperatorPin(cleanPin) || cleanPin !== matchedOperator.pin) {
+        return {
+          status: 'error',
+          message: 'Codice Operatore o PIN non validi',
         };
       }
     }
@@ -1030,9 +1068,61 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     return { status: 'ok', operator: syncedOperator };
   };
 
+  const handleSetupLegacyOperatorPin = async (
+    operator: OperatorProfile,
+    rawPin: string
+  ): Promise<OperatorAuthResult> => {
+    const cleanPin = sanitizeOperatorPin(rawPin);
+    if (!cleanPin) {
+      return {
+        status: 'error',
+        message: 'Inserisci un PIN Operatore numerico da 4 a 8 cifre.',
+      };
+    }
+
+    const updatedOperator: OperatorProfile = {
+      ...operator,
+      pin: cleanPin,
+      updatedAt: new Date().toISOString(),
+    };
+
+    upsertOperatorLocal(updatedOperator);
+    await cloudSyncService.saveOperatorImmediate(updatedOperator);
+
+    const { operator: syncedOperator } = await ensureOperatorPersonalProfile(
+      updatedOperator,
+      { selectIfEmpty: true }
+    );
+    ensuredPersonalForOpRef.current.add(syncedOperator.id);
+
+    const session: ActiveAuthSession = {
+      role: 'operator',
+      operatorId: syncedOperator.id,
+      code: syncedOperator.operatorCode,
+    };
+    saveActiveSession(session);
+    persistDeviceAccess({
+      code: syncedOperator.operatorCode,
+      role: 'operator',
+      fullName: getOperatorFullName(syncedOperator),
+    });
+    setAuthSession(session);
+    scrollToTopInstant();
+    showToast('PIN Operatore salvato');
+    return { status: 'ok', operator: syncedOperator };
+  };
+
   const handleOperatorRegister = async (
     payload: OperatorRegistrationPayload
   ): Promise<OperatorAuthResult> => {
+    const cleanPin = sanitizeOperatorPin(payload.pin);
+    if (!cleanPin) {
+      return {
+        status: 'error',
+        message: 'Inserisci un PIN Operatore numerico da 4 a 8 cifre.',
+      };
+    }
+
     const operatorCode = await cloudSyncService.generateUniqueCloudOperatorCode(
       operatorsRef.current.map((op) => op.operatorCode)
     );
@@ -1040,6 +1130,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     const baseOperator = createOperatorProfile(payload.firstName, payload.lastName, {
       operatorCode,
       privatePassword: payload.privatePassword,
+      pin: cleanPin,
       qualification: payload.qualification,
     });
     const personalClientId = getOperatorPersonalClientId(baseOperator.id);
@@ -1156,6 +1247,20 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
     upsertOperatorLocal(updatedOperator);
     await cloudSyncService.saveOperatorImmediate(updatedOperator);
     showToast('Password privata Operatore aggiornata');
+  };
+
+  const handleUpdateOperatorPin = async (newPin: string): Promise<void> => {
+    if (!activeOperator) return;
+    const cleanPin = sanitizeOperatorPin(newPin);
+    if (!cleanPin) return;
+    const updatedOperator: OperatorProfile = {
+      ...activeOperator,
+      pin: cleanPin,
+      updatedAt: new Date().toISOString(),
+    };
+    upsertOperatorLocal(updatedOperator);
+    await cloudSyncService.saveOperatorImmediate(updatedOperator);
+    showToast('PIN Operatore aggiornato');
   };
 
   // Operator links an existing self-registered client via KVC-XXXXXX
@@ -2209,6 +2314,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onToggleTheme={handleToggleTheme}
           onForgetSavedAccess={handleForgetSavedAccess}
           onOperatorLoginByCode={handleOperatorLoginByCode}
+          onOperatorSetupLegacyPin={handleSetupLegacyOperatorPin}
           onOperatorRegister={handleOperatorRegister}
           onEnterOperatorHome={handleEnterOperatorHome}
           onClientLoginByCode={handleClientLoginByCode}
@@ -2234,7 +2340,11 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
 
   if (clientNeedsPinUnlock && activeClient) {
     return (
-      <>
+      <KvoThemeProvider
+        enabled={activeClient.isOperatorPersonalProfile !== true}
+        activeSection="home"
+        theme={theme}
+      >
         <ClientPinLockScreen
           theme={theme}
           client={activeClient}
@@ -2247,7 +2357,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onLogout={handleConfirmLogout}
         />
         {toastBanner}
-      </>
+      </KvoThemeProvider>
     );
   }
 
@@ -2268,6 +2378,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onChangeRestAlertMode={setRestAlertMode}
           onLinkClientByCode={handleLinkClientByCode}
           onUpdateOperatorPassword={handleUpdateOperatorPassword}
+          onUpdateOperatorPin={handleUpdateOperatorPin}
           onSelectClient={handleSelectClient}
           onCompleteOnboarding={handleCompleteOnboarding}
           onSaveProfileInfo={handleSaveProfileInfo}
@@ -2321,6 +2432,7 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
           onToggleTheme={handleToggleTheme}
           onForgetSavedAccess={handleForgetSavedAccess}
           onOperatorLoginByCode={handleOperatorLoginByCode}
+          onOperatorSetupLegacyPin={handleSetupLegacyOperatorPin}
           onOperatorRegister={handleOperatorRegister}
           onEnterOperatorHome={handleEnterOperatorHome}
           onClientLoginByCode={handleClientLoginByCode}

@@ -1,0 +1,623 @@
+/* ============================================================================
+ * KINEVALIS — KVO (Profilo Personale Operatore) Isolated Cool-Undertone Theme
+ * ----------------------------------------------------------------------------
+ * Strictly scoped to `html[data-kvo-theme="active"]` so KVC client profiles,
+ * onboarding, login, and the public landing site remain 100% unchanged.
+ * Automatically tracks `.dark` on `<html>` (existing Dark/Light mode toggle).
+ * ============================================================================ */
+
+html[data-kvo-theme="active"] {
+  /* 1. Base Structure — Light Mode (Warm Sand / Ivory / Taupe) */
+  --kvo-bg-page: #E4DFD7;
+  --kvo-bg-page-translucent: rgba(228, 223, 215, 0.92);
+  --kvo-bg-card: #F2EFE9;
+  --kvo-bg-card-translucent: rgba(242, 239, 233, 0.94);
+  --kvo-border-card: #CFC7BA;
+  --kvo-bg-sub: #D8D1C6;
+  --kvo-bg-sub-hover: #CEC6B9;
+  --kvo-border-sub: #CFC7BA;
+  --kvo-text-primary: #0B192C;
+  --kvo-text-secondary: #475569;
+  --kvo-text-inverted: #F2EFE9;
+  --kvo-bg-inverted: #0B192C;
+  --kvo-bg-inverted-hover: #15263F;
+
+  /* 2. Thematic Screen Colors — Light Mode */
+  --kvo-accent-valutazione: #0369A1;
+  --kvo-accent-valutazione-hover: #075985;
+  --kvo-accent-valutazione-soft: rgba(3, 105, 161, 0.14);
+  --kvo-accent-valutazione-border: rgba(3, 105, 161, 0.55);
+
+  --kvo-accent-allenamento: #C2410C;
+  --kvo-accent-allenamento-hover: #9A3412;
+  --kvo-accent-allenamento-soft: rgba(194, 65, 12, 0.14);
+  --kvo-accent-allenamento-border: rgba(194, 65, 12, 0.55);
+
+  --kvo-accent-nutrizione: #047857;
+  --kvo-accent-nutrizione-hover: #065F46;
+  --kvo-accent-nutrizione-soft: rgba(4, 120, 87, 0.14);
+  --kvo-accent-nutrizione-border: rgba(4, 120, 87, 0.55);
+
+  --kvo-on-solid-accent: #F2EFE9;
+
+  /* Active section accent defaults (overridden by data-kvo-section) */
+  --kvo-section-accent: var(--kvo-accent-valutazione);
+  --kvo-section-accent-soft: var(--kvo-accent-valutazione-soft);
+  --kvo-section-accent-border: var(--kvo-accent-valutazione-border);
+}
+
+html.dark[data-kvo-theme="active"] {
+  /* 1. Base Structure — Dark Mode (Navy / Slate / Steel) */
+  --kvo-bg-page: #0B192C;
+  --kvo-bg-page-translucent: rgba(11, 25, 44, 0.90);
+  --kvo-bg-card: #15263F;
+  --kvo-bg-card-translucent: rgba(21, 38, 63, 0.92);
+  --kvo-border-card: #243B5C;
+  --kvo-bg-sub: #1F3554;
+  --kvo-bg-sub-hover: #274166;
+  --kvo-border-sub: #243B5C;
+  --kvo-text-primary: #F1F5F9;
+  --kvo-text-secondary: #94A3B8;
+  --kvo-text-inverted: #0B192C;
+  --kvo-bg-inverted: #F1F5F9;
+  --kvo-bg-inverted-hover: #DCE6F2;
+
+  /* 2. Thematic Screen Colors — Dark Mode */
+  --kvo-accent-valutazione: #38BDF8;
+  --kvo-accent-valutazione-hover: #7DD3FC;
+  --kvo-accent-valutazione-soft: rgba(56, 189, 248, 0.14);
+  --kvo-accent-valutazione-border: rgba(56, 189, 248, 0.55);
+
+  --kvo-accent-allenamento: #FB923C;
+  --kvo-accent-allenamento-hover: #FDBA74;
+  --kvo-accent-allenamento-soft: rgba(251, 146, 60, 0.14);
+  --kvo-accent-allenamento-border: rgba(251, 146, 60, 0.55);
+
+  --kvo-accent-nutrizione: #34D399;
+  --kvo-accent-nutrizione-hover: #6EE7B7;
+  --kvo-accent-nutrizione-soft: rgba(52, 211, 153, 0.14);
+  --kvo-accent-nutrizione-border: rgba(52, 211, 153, 0.55);
+
+  --kvo-on-solid-accent: #0B192C;
+}
+
+/* Active section token routing */
+html[data-kvo-theme="active"][data-kvo-section="valutazione"] {
+  --kvo-section-accent: var(--kvo-accent-valutazione);
+  --kvo-section-accent-soft: var(--kvo-accent-valutazione-soft);
+  --kvo-section-accent-border: var(--kvo-accent-valutazione-border);
+}
+
+html[data-kvo-theme="active"][data-kvo-section="allenamento"] {
+  --kvo-section-accent: var(--kvo-accent-allenamento);
+  --kvo-section-accent-soft: var(--kvo-accent-allenamento-soft);
+  --kvo-section-accent-border: var(--kvo-accent-allenamento-border);
+}
+
+html[data-kvo-theme="active"][data-kvo-section="nutrizione"] {
+  --kvo-section-accent: var(--kvo-accent-nutrizione);
+  --kvo-section-accent-soft: var(--kvo-accent-nutrizione-soft);
+  --kvo-section-accent-border: var(--kvo-accent-nutrizione-border);
+}
+
+/* ============================================================================
+ * Page Canvas Base
+ * ============================================================================ */
+html[data-kvo-theme="active"],
+html[data-kvo-theme="active"] body {
+  background-color: var(--kvo-bg-page);
+  color: var(--kvo-text-primary);
+}
+
+/* ============================================================================
+ * Light Mode Surface, Border & Typography Mapping (No Pure White / Neutral Grays)
+ * ============================================================================ */
+html[data-kvo-theme="active"]:not(.dark) .bg-white,
+html[data-kvo-theme="active"]:not(.dark) .bg-white\/95,
+html[data-kvo-theme="active"]:not(.dark) .bg-white\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-white\/85,
+html[data-kvo-theme="active"]:not(.dark) .bg-white\/80 {
+  background-color: var(--kvo-bg-card);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#F5F7FA\],
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-100\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-100\/80,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-100\/75,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-100,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-50,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-50\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-50\/70,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-200\/70,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-200\/60,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-200 {
+  background-color: var(--kvo-bg-sub);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-50:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-50\/90:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-100\/90:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-100\/80:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-200\/80:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-200\/60:hover {
+  background-color: var(--kvo-bg-sub-hover);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .focus\:bg-white:focus {
+  background-color: var(--kvo-bg-card);
+}
+
+/* Monochrome inverted dark buttons in light mode */
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-800,
+html[data-kvo-theme="active"]:not(.dark) .bg-slate-900 {
+  background-color: var(--kvo-bg-inverted);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-700:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-slate-800:hover {
+  background-color: var(--kvo-bg-inverted-hover);
+}
+
+/* Light mode borders & dividers */
+html[data-kvo-theme="active"]:not(.dark) .border-slate-200\/90,
+html[data-kvo-theme="active"]:not(.dark) .border-slate-200\/80,
+html[data-kvo-theme="active"]:not(.dark) .border-slate-200\/70,
+html[data-kvo-theme="active"]:not(.dark) .border-slate-200,
+html[data-kvo-theme="active"]:not(.dark) .border-slate-300,
+html[data-kvo-theme="active"]:not(.dark) .border-slate-300\/90 {
+  border-color: var(--kvo-border-card);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .divide-slate-200\/90 > :not(:last-child),
+html[data-kvo-theme="active"]:not(.dark) .divide-slate-200\/70 > :not(:last-child),
+html[data-kvo-theme="active"]:not(.dark) .divide-slate-200 > :not(:last-child),
+html[data-kvo-theme="active"]:not(.dark) .divide-slate-100 > :not(:last-child) {
+  border-color: var(--kvo-border-card);
+}
+
+/* Light mode text colors */
+html[data-kvo-theme="active"]:not(.dark) .text-slate-900,
+html[data-kvo-theme="active"]:not(.dark) .text-slate-800,
+html[data-kvo-theme="active"]:not(.dark) .text-slate-700 {
+  color: var(--kvo-text-primary);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .text-slate-600,
+html[data-kvo-theme="active"]:not(.dark) .text-slate-500,
+html[data-kvo-theme="active"]:not(.dark) .text-slate-400 {
+  color: var(--kvo-text-secondary);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .hover\:text-slate-900:hover,
+html[data-kvo-theme="active"]:not(.dark) .hover\:text-slate-800:hover {
+  color: var(--kvo-text-primary);
+}
+
+html[data-kvo-theme="active"]:not(.dark) input::placeholder,
+html[data-kvo-theme="active"]:not(.dark) textarea::placeholder {
+  color: var(--kvo-text-secondary);
+  opacity: 0.72;
+}
+
+/* ============================================================================
+ * Dark Mode Surface, Border & Typography Mapping (No Pure Black / Neutral Grays)
+ * ============================================================================ */
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#000000\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#000000\]\/90,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#000000\]\/85 {
+  background-color: var(--kvo-bg-page);
+}
+
+/* Main Cards, Modals & Dropdown Panels -> #15263F */
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#111113\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#141416\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#111111\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#121212\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#0D0D0F\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#0A0A0C\],
+html.dark[data-kvo-theme="active"] .dark\:bg-zinc-900,
+html.dark[data-kvo-theme="active"] .dark\:bg-neutral-900 {
+  background-color: var(--kvo-bg-card);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#111113\]\/95 {
+  background-color: var(--kvo-bg-card-translucent);
+}
+
+/* Sub-panels, Inner Containers & Inputs -> #1F3554 */
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#1C1C1E\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#18181B\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#161618\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#222225\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#262629\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#1A1A1D\],
+html.dark[data-kvo-theme="active"] .dark\:bg-zinc-800 {
+  background-color: var(--kvo-bg-sub);
+}
+
+/* Slightly elevated nested surfaces & hover states -> #274166 */
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#2C2C2E\],
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#1C1C1E\]:hover,
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#1C1C1E\]\/50:hover,
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#2C2C2E\]:hover,
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#1A1A1D\]:hover,
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-white\/\[0\.07\]:hover,
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-white\/\[0\.06\]:hover,
+html.dark[data-kvo-theme="active"] .dark\:focus\:bg-slate-800:focus {
+  background-color: var(--kvo-bg-sub-hover);
+}
+
+/* Monochrome inverted light buttons in dark mode -> #F1F5F9 bg + #0B192C text */
+html.dark[data-kvo-theme="active"] .dark\:bg-white {
+  background-color: var(--kvo-bg-inverted);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#E5E5EA\]:hover {
+  background-color: var(--kvo-bg-inverted-hover);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#000000\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#111113\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#0B0B0C\] {
+  color: var(--kvo-text-inverted);
+}
+
+/* Dark mode borders & dividers -> #243B5C (cards) / #2D486E (sub-panels) */
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#222225\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#27272A\],
+html.dark[data-kvo-theme="active"] .dark\:border-white\/10,
+html.dark[data-kvo-theme="active"] .dark\:border-white\/5,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#262629\] {
+  border-color: var(--kvo-border-card);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#2C2C2E\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#323236\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#3A3A3C\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#3A3A3E\],
+html.dark[data-kvo-theme="active"] .dark\:border-white\/20 {
+  border-color: var(--kvo-border-sub);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:divide-\[\#222225\] > :not(:last-child),
+html.dark[data-kvo-theme="active"] .dark\:divide-white\/5 > :not(:last-child),
+html.dark[data-kvo-theme="active"] .dark\:divide-white\/10 > :not(:last-child) {
+  border-color: var(--kvo-border-card);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:ring-\[\#000000\] {
+  --tw-ring-color: var(--kvo-bg-page);
+}
+
+/* Dark mode primary & secondary text -> #F1F5F9 / #94A3B8 */
+html.dark[data-kvo-theme="active"] .dark\:text-white,
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#FFFFFF\],
+html.dark[data-kvo-theme="active"] .dark\:text-slate-100,
+html.dark[data-kvo-theme="active"] .dark\:text-slate-200,
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#E5E5EA\] {
+  color: var(--kvo-text-primary);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#8E8E93\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#A1A1AA\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#6E6E73\],
+html.dark[data-kvo-theme="active"] .dark\:text-slate-400,
+html.dark[data-kvo-theme="active"] .dark\:text-slate-300 {
+  color: var(--kvo-text-secondary);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:hover\:text-white:hover {
+  color: var(--kvo-text-primary);
+}
+
+html.dark[data-kvo-theme="active"] input::placeholder,
+html.dark[data-kvo-theme="active"] textarea::placeholder {
+  color: var(--kvo-text-secondary);
+  opacity: 0.72;
+}
+
+/* ============================================================================
+ * 2. Thematic Screen Colors + Rule 1 (12-15% Opacity Tinted Surfaces)
+ * ============================================================================ */
+
+/* --- VALUTAZIONE: Light #0284C7 / Dark #38BDF8 --- */
+html[data-kvo-theme="active"]:not(.dark) .text-blue-700,
+html[data-kvo-theme="active"]:not(.dark) .text-blue-600,
+html[data-kvo-theme="active"]:not(.dark) .text-blue-800,
+html[data-kvo-theme="active"]:not(.dark) .text-sky-700,
+html[data-kvo-theme="active"]:not(.dark) .text-sky-600,
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#3B82F6\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#60A5FA\],
+html.dark[data-kvo-theme="active"] .dark\:text-sky-400,
+html.dark[data-kvo-theme="active"] .dark\:text-sky-300 {
+  color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#2563EB\],
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#3B82F6\],
+html[data-kvo-theme="active"]:not(.dark) .border-blue-300,
+html[data-kvo-theme="active"]:not(.dark) .border-sky-300,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#3B82F6\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#2563EB\] {
+  border-color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#2563EB\]\/30,
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#3B82F6\]\/35,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#3B82F6\]\/35,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#3B82F6\]\/40 {
+  border-color: var(--kvo-accent-valutazione-border);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-blue-50,
+html[data-kvo-theme="active"]:not(.dark) .bg-blue-50\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-sky-50,
+html[data-kvo-theme="active"]:not(.dark) .bg-sky-500\/10,
+html[data-kvo-theme="active"]:not(.dark) .bg-sky-500\/15,
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#2563EB\]\/\[0\.06\],
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#2563EB\]\/10,
+html.dark[data-kvo-theme="active"] .dark\:bg-sky-500\/10,
+html.dark[data-kvo-theme="active"] .dark\:bg-sky-500\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#3B82F6\]\/\[0\.12\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#3B82F6\]\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#3B82F6\]\/10 {
+  background-color: var(--kvo-accent-valutazione-soft);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#2563EB\],
+html[data-kvo-theme="active"]:not(.dark) .bg-blue-600 {
+  background-color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .hover\:bg-\[\#1D4ED8\]:hover {
+  background-color: var(--kvo-accent-valutazione-hover);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#3B82F6\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#2563EB\] {
+  background-color: var(--kvo-accent-valutazione);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#3B82F6\].text-white,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#2563EB\].text-white {
+  color: var(--kvo-on-solid-accent);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#2563EB\]:hover {
+  background-color: var(--kvo-accent-valutazione-hover);
+}
+
+html[data-kvo-theme="active"] .focus\:border-\[\#2563EB\]:focus,
+html.dark[data-kvo-theme="active"] .dark\:focus\:border-\[\#3B82F6\]:focus {
+  border-color: var(--kvo-accent-valutazione);
+}
+
+/* --- ALLENAMENTO: Light #EA580C / Dark #FB923C --- */
+html[data-kvo-theme="active"]:not(.dark) .text-orange-800,
+html[data-kvo-theme="active"]:not(.dark) .text-orange-700,
+html[data-kvo-theme="active"]:not(.dark) .text-orange-600,
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#F97316\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#FB923C\],
+html.dark[data-kvo-theme="active"] .dark\:text-orange-400 {
+  color: var(--kvo-accent-allenamento);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#EA580C\],
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#F97316\],
+html[data-kvo-theme="active"]:not(.dark) .border-orange-300,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#F97316\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#FB923C\] {
+  border-color: var(--kvo-accent-allenamento);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-orange-300,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#F97316\]\/50,
+html.dark[data-kvo-theme="active"] .dark\:border-orange-500\/40 {
+  border-color: var(--kvo-accent-allenamento-border);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-orange-50,
+html[data-kvo-theme="active"]:not(.dark) .bg-orange-50\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-orange-500\/10,
+html[data-kvo-theme="active"]:not(.dark) .bg-orange-500\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#F97316\]\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#F97316\]\/10,
+html.dark[data-kvo-theme="active"] .dark\:bg-orange-500\/15 {
+  background-color: var(--kvo-accent-allenamento-soft);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#EA580C\],
+html[data-kvo-theme="active"]:not(.dark) .bg-orange-600 {
+  background-color: var(--kvo-accent-allenamento);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#F97316\],
+html.dark[data-kvo-theme="active"] .dark\:bg-orange-500 {
+  background-color: var(--kvo-accent-allenamento);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#F97316\].text-white,
+html.dark[data-kvo-theme="active"] .dark\:bg-orange-500.text-white {
+  color: var(--kvo-on-solid-accent);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:hover\:bg-\[\#EA580C\]:hover {
+  background-color: var(--kvo-accent-allenamento-hover);
+}
+
+/* --- NUTRIZIONE: Light #059669 / Dark #34D399 --- */
+html[data-kvo-theme="active"]:not(.dark) .text-emerald-800,
+html[data-kvo-theme="active"]:not(.dark) .text-emerald-700,
+html[data-kvo-theme="active"]:not(.dark) .text-emerald-600,
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#10B981\],
+html.dark[data-kvo-theme="active"] .dark\:text-\[\#34D399\],
+html.dark[data-kvo-theme="active"] .dark\:text-emerald-400,
+html.dark[data-kvo-theme="active"] .dark\:text-emerald-300 {
+  color: var(--kvo-accent-nutrizione);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#059669\],
+html[data-kvo-theme="active"]:not(.dark) .border-\[\#10B981\],
+html[data-kvo-theme="active"]:not(.dark) .border-emerald-500,
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#10B981\],
+html.dark[data-kvo-theme="active"] .dark\:border-\[\#34D399\] {
+  border-color: var(--kvo-accent-nutrizione);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .border-emerald-500\/40,
+html[data-kvo-theme="active"]:not(.dark) .border-emerald-500\/35,
+html[data-kvo-theme="active"]:not(.dark) .border-emerald-500\/30,
+html[data-kvo-theme="active"]:not(.dark) .border-emerald-200\/90,
+html.dark[data-kvo-theme="active"] .dark\:border-emerald-500\/40,
+html.dark[data-kvo-theme="active"] .dark\:border-emerald-500\/35,
+html.dark[data-kvo-theme="active"] .dark\:border-emerald-500\/30 {
+  border-color: var(--kvo-accent-nutrizione-border);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-50,
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-50\/90,
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-500\/10,
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-500\/12,
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-500\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500\/10,
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500\/12,
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500\/15,
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500\/25,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#10B981\]\/15 {
+  background-color: var(--kvo-accent-nutrizione-soft);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#059669\],
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-600,
+html[data-kvo-theme="active"]:not(.dark) .bg-\[\#10B981\],
+html[data-kvo-theme="active"]:not(.dark) .bg-emerald-500 {
+  background-color: var(--kvo-accent-nutrizione);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#10B981\],
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#059669\],
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500 {
+  background-color: var(--kvo-accent-nutrizione);
+}
+
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#10B981\].text-white,
+html.dark[data-kvo-theme="active"] .dark\:bg-\[\#059669\].text-white,
+html.dark[data-kvo-theme="active"] .dark\:bg-emerald-500.text-white,
+html.dark[data-kvo-theme="active"] .bg-\[\#059669\].text-white,
+html.dark[data-kvo-theme="active"] .bg-emerald-600.text-white {
+  color: var(--kvo-on-solid-accent);
+}
+
+/* ============================================================================
+ * Reusable KVO Utility Classes (Thematic 14% Soft Badges & Highlight Sub-Cards)
+ * ============================================================================ */
+html[data-kvo-theme="active"] .kvo-badge-valutazione {
+  background-color: var(--kvo-accent-valutazione-soft);
+  border-color: var(--kvo-accent-valutazione);
+  color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"] .kvo-badge-allenamento {
+  background-color: var(--kvo-accent-allenamento-soft);
+  border-color: var(--kvo-accent-allenamento);
+  color: var(--kvo-accent-allenamento);
+}
+
+html[data-kvo-theme="active"] .kvo-badge-nutrizione {
+  background-color: var(--kvo-accent-nutrizione-soft);
+  border-color: var(--kvo-accent-nutrizione);
+  color: var(--kvo-accent-nutrizione);
+}
+
+/* ============================================================================
+ * Native Form Controls inside KVO (Inputs, Textareas, Selects)
+ * ============================================================================ */
+html[data-kvo-theme="active"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-kvo-theme="active"] textarea,
+html[data-kvo-theme="active"] select {
+  background-color: var(--kvo-bg-sub);
+  color: var(--kvo-text-primary);
+  border-color: var(--kvo-border-sub);
+}
+
+html[data-kvo-theme="active"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html[data-kvo-theme="active"] textarea:focus,
+html[data-kvo-theme="active"] select:focus {
+  border-color: var(--kvo-section-accent);
+}
+
+/* ============================================================================
+ * Page Shell & Sticky Bars (Must outrank generic surface utility mappings)
+ * ============================================================================ */
+html[data-kvo-theme="active"]:not(.dark) .kvo-page-shell,
+html.dark[data-kvo-theme="active"] .kvo-page-shell {
+  background-color: var(--kvo-bg-page);
+  color: var(--kvo-text-primary);
+}
+
+html[data-kvo-theme="active"]:not(.dark) .kvo-sticky-bar,
+html.dark[data-kvo-theme="active"] .kvo-sticky-bar {
+  background-color: var(--kvo-bg-page-translucent);
+  border-color: var(--kvo-border-card);
+}
+
+/* ============================================================================
+ * Nutrition Module Surface Hierarchy Alignment (Dark Mode)
+ * OperatorNutritionSection & ClientFoodDiarySection use #1C1C1E for outer cards
+ * and #141416 for inner sub-panels — align them to Card (#15263F) & Sub (#1F3554).
+ * ============================================================================ */
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:bg-\[\#1C1C1E\] {
+  background-color: var(--kvo-bg-card);
+}
+
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:bg-\[\#141416\],
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:bg-\[\#141416\]\/70 {
+  background-color: var(--kvo-bg-sub);
+}
+
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:bg-\[\#1C1C1E\].rounded-2xl {
+  border-color: var(--kvo-border-card);
+}
+
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:hover\:bg-\[\#232326\]:hover,
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:hover\:bg-\[\#232326\]\/60:hover,
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:hover\:bg-\[\#242428\]:hover,
+html.dark[data-kvo-theme="active"] .kvo-nutrition-surface .dark\:hover\:bg-\[\#2A2A2E\]:hover {
+  background-color: var(--kvo-bg-sub-hover);
+}
+
+/* ============================================================================
+ * Valutazione Scope inside Nutrition Tab 1 (Dispendio Energetico & LAF/Fattoriale)
+ * Maps accents to Valutazione Sky (#38BDF8 dark) / Sapphire (#0284C7 light)
+ * with 14% opacity soft tint backgrounds.
+ * ============================================================================ */
+html[data-kvo-theme="active"] .kvo-valutazione-scope .text-emerald-600,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .text-emerald-700,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .text-emerald-800,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .text-emerald-900,
+html.dark[data-kvo-theme="active"] .kvo-valutazione-scope .dark\:text-emerald-400,
+html.dark[data-kvo-theme="active"] .kvo-valutazione-scope .dark\:text-emerald-300,
+html.dark[data-kvo-theme="active"] .kvo-valutazione-scope .dark\:text-emerald-200 {
+  color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"] .kvo-valutazione-scope .border-emerald-500,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .border-emerald-500\/40,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .border-emerald-500\/35 {
+  border-color: var(--kvo-accent-valutazione);
+}
+
+html[data-kvo-theme="active"] .kvo-valutazione-scope .bg-emerald-500\/10,
+html[data-kvo-theme="active"] .kvo-valutazione-scope .bg-emerald-500\/15,
+html.dark[data-kvo-theme="active"] .kvo-valutazione-scope .dark\:bg-emerald-500\/15 {
+  background-color: var(--kvo-accent-valutazione-soft);
+}
+
+html[data-kvo-theme="active"] .kvo-valutazione-scope .bg-emerald-600 {
+  background-color: var(--kvo-accent-valutazione);
+  color: var(--kvo-on-solid-accent);
+}
+
+html[data-kvo-theme="active"] .kvo-valutazione-scope .ring-emerald-500\/30 {
+  --tw-ring-color: var(--kvo-accent-valutazione-border);
+}

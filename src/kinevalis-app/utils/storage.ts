@@ -33,6 +33,7 @@ import {
   isValidOperatorCode,
   normalizeClientCode,
   normalizeOperatorCode,
+  sanitizeOperatorPin,
 } from './authCodes';
 import { isValidBirthDateIso } from './birthDate';
 import { calculateMetrics, getTodayIsoDate } from './calculations';
@@ -278,7 +279,12 @@ export function createOperatorProfile(
   overrides?: Partial<
     Pick<
       OperatorProfile,
-      'id' | 'operatorCode' | 'qualification' | 'privatePassword' | 'personalClientId'
+      | 'id'
+      | 'operatorCode'
+      | 'qualification'
+      | 'privatePassword'
+      | 'pin'
+      | 'personalClientId'
     >
   >
 ): OperatorProfile {
@@ -292,6 +298,7 @@ export function createOperatorProfile(
       ? overrides.qualification.trim()
       : undefined;
   const privatePassword = sanitizePrivatePassword(overrides?.privatePassword);
+  const pin = sanitizeOperatorPin(overrides?.pin);
   const personalClientId =
     typeof overrides?.personalClientId === 'string' && overrides.personalClientId.trim()
       ? overrides.personalClientId.trim()
@@ -307,6 +314,7 @@ export function createOperatorProfile(
     lastName: lastName.trim(),
     ...(qualification ? { qualification } : {}),
     ...(privatePassword ? { privatePassword } : {}),
+    ...(pin ? { pin } : {}),
     ...(personalClientId ? { personalClientId } : {}),
     createdAt: now,
     updatedAt: now,
@@ -327,6 +335,7 @@ export function sanitizeOperator(raw: unknown): OperatorProfile | null {
       ? o.qualification.trim()
       : undefined;
   const privatePassword = sanitizePrivatePassword(o.privatePassword);
+  const pin = sanitizeOperatorPin(o.pin);
   const personalClientId =
     typeof o.personalClientId === 'string' && o.personalClientId.trim()
       ? o.personalClientId.trim()
@@ -339,6 +348,7 @@ export function sanitizeOperator(raw: unknown): OperatorProfile | null {
     lastName,
     ...(qualification ? { qualification } : {}),
     ...(privatePassword ? { privatePassword } : {}),
+    ...(pin ? { pin } : {}),
     ...(personalClientId ? { personalClientId } : {}),
     createdAt: typeof o.createdAt === 'string' ? o.createdAt : new Date().toISOString(),
     ...(typeof o.updatedAt === 'string' ? { updatedAt: o.updatedAt } : {}),

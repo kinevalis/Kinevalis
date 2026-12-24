@@ -28,6 +28,8 @@ export interface OperatorProfile {
   qualification?: string;
   /** Optional private password for recovery login by Full Name + Password */
   privatePassword?: string;
+  /** Personal numeric Operator access PIN (4–8 digits) */
+  pin?: string;
   /** Dedicated personal self-tracking profile ID belonging to this Operator */
   personalClientId?: string;
   createdAt: string;

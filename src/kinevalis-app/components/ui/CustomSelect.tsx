@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
+import { useKvoTheme } from '../../context/KvoThemeContext';
 
 export interface CustomSelectOption<T extends string = string> {
   value: T;
@@ -59,6 +60,7 @@ export function CustomSelect<T extends string = string>({
   minMenuWidth = 0,
   triggerLabel,
 }: CustomSelectProps<T>) {
+  const { isKvoTheme, activeSection, palette } = useKvoTheme();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<FloatingPosition | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -68,6 +70,16 @@ export function CustomSelect<T extends string = string>({
     () => options.find((opt) => opt.value === value) ?? null,
     [options, value]
   );
+
+  const kvoSectionAccent = useMemo(() => {
+    if (activeSection === 'allenamento') {
+      return { color: palette.allenamento, soft: palette.allenamentoSoft };
+    }
+    if (activeSection === 'nutrizione') {
+      return { color: palette.nutrizione, soft: palette.nutrizioneSoft };
+    }
+    return { color: palette.valutazione, soft: palette.valutazioneSoft };
+  }, [activeSection, palette]);
 
   const updatePosition = useCallback(() => {
     const triggerEl = triggerRef.current;
@@ -181,6 +193,34 @@ export function CustomSelect<T extends string = string>({
       ? 'bg-slate-800 dark:bg-white border border-slate-800 dark:border-white text-white dark:text-[#000000]'
       : 'bg-white dark:bg-[#121212] border border-slate-200/90 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#1A1A1D]';
 
+  const kvoTriggerStyle: React.CSSProperties | undefined = useMemo(() => {
+    if (!isKvoTheme) return undefined;
+    if (tone === 'error') {
+      return {
+        backgroundColor: palette.subBg,
+      };
+    }
+    if (tone === 'active-orange') {
+      return {
+        backgroundColor: palette.allenamentoSoft,
+        borderColor: palette.allenamento,
+        color: palette.allenamento,
+      };
+    }
+    if (tone === 'active-solid') {
+      return {
+        backgroundColor: palette.textPrimary,
+        borderColor: palette.textPrimary,
+        color: palette.pageBg,
+      };
+    }
+    return {
+      backgroundColor: palette.subBg,
+      borderColor: palette.subBorder,
+      color: palette.textPrimary,
+    };
+  }, [isKvoTheme, tone, palette]);
+
   const displayText = triggerLabel ?? selectedOption?.label ?? placeholder;
   const isShowingPlaceholder = !triggerLabel && !selectedOption;
 
@@ -195,6 +235,14 @@ export function CustomSelect<T extends string = string>({
         elements.push(
           <div
             key={`grp_${opt.group}_${idx}`}
+            style={
+              isKvoTheme
+                ? {
+                    backgroundColor: palette.subBg,
+                    color: palette.textSecondary,
+                  }
+                : undefined
+            }
             className="px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#8E8E93] bg-slate-50 dark:bg-[#18181B] select-none"
           >
             {opt.group}
@@ -215,6 +263,20 @@ export function CustomSelect<T extends string = string>({
             onChange(opt.value);
             setOpen(false);
           }}
+          style={
+            isKvoTheme
+              ? opt.disabled
+                ? { color: palette.textSecondary }
+                : isSelected
+                ? {
+                    backgroundColor: kvoSectionAccent.soft,
+                    color: kvoSectionAccent.color,
+                  }
+                : {
+                    color: palette.textPrimary,
+                  }
+              : undefined
+          }
           className={`w-full px-3.5 py-2.5 text-left text-[12.5px] flex items-center justify-between gap-2.5 transition-colors ${
             opt.disabled
               ? 'opacity-40 cursor-not-allowed text-slate-400 dark:text-[#8E8E93]'
@@ -235,6 +297,7 @@ export function CustomSelect<T extends string = string>({
           </span>
           {isSelected && (
             <Check
+              style={isKvoTheme ? { color: kvoSectionAccent.color } : undefined}
               className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981] shrink-0"
               strokeWidth={2.25}
               aria-hidden="true"
@@ -245,7 +308,7 @@ export function CustomSelect<T extends string = string>({
     });
 
     return elements;
-  }, [options, value, onChange]);
+  }, [options, value, onChange, isKvoTheme, palette, kvoSectionAccent]);
 
   return (
     <div className={`relative min-w-0 ${className}`}>
@@ -261,6 +324,7 @@ export function CustomSelect<T extends string = string>({
           if (disabled) return;
           setOpen((prev) => !prev);
         }}
+        style={kvoTriggerStyle}
         className={`w-full flex items-center justify-between font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/25 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${sizeClasses} ${toneClasses}`}
       >
         <span className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -272,6 +336,11 @@ export function CustomSelect<T extends string = string>({
             />
           )}
           <span
+            style={
+              isKvoTheme && isShowingPlaceholder
+                ? { color: palette.textSecondary }
+                : undefined
+            }
             className={`truncate text-left ${
               isShowingPlaceholder
                 ? 'text-slate-500/80 dark:text-[#8E8E93]/70 font-normal'
@@ -284,6 +353,18 @@ export function CustomSelect<T extends string = string>({
         <ChevronDown
           strokeWidth={2}
           aria-hidden="true"
+          style={
+            isKvoTheme
+              ? {
+                  color:
+                    tone === 'active-solid'
+                      ? palette.pageBg
+                      : tone === 'active-orange'
+                      ? palette.allenamento
+                      : palette.textSecondary,
+                }
+              : undefined
+          }
           className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
             tone === 'active-solid'
               ? 'text-white/80 dark:text-[#000000]/75'
@@ -306,17 +387,29 @@ export function CustomSelect<T extends string = string>({
               width: pos.width,
               ...(pos.top !== undefined ? { top: pos.top } : {}),
               ...(pos.bottom !== undefined ? { bottom: pos.bottom } : {}),
+              ...(isKvoTheme
+                ? {
+                    backgroundColor: palette.cardBg,
+                    borderColor: palette.cardBorder,
+                  }
+                : {}),
             }}
             className="z-[80] rounded-xl bg-white dark:bg-[#111111] border border-slate-200/90 dark:border-white/10 shadow-lg dark:shadow-2xl overflow-hidden"
           >
             <div
-              style={{ maxHeight: pos.maxHeight }}
+              style={{
+                maxHeight: pos.maxHeight,
+                ...(isKvoTheme ? { borderColor: palette.cardBorder } : {}),
+              }}
               className="overflow-y-auto no-scrollbar divide-y divide-slate-200/70 dark:divide-white/5"
             >
               {renderedRows.length > 0 ? (
                 renderedRows
               ) : (
-                <div className="px-3.5 py-3 text-[12px] text-slate-500 dark:text-[#8E8E93]">
+                <div
+                  style={isKvoTheme ? { color: palette.textSecondary } : undefined}
+                  className="px-3.5 py-3 text-[12px] text-slate-500 dark:text-[#8E8E93]"
+                >
                   Nessuna opzione disponibile
                 </div>
               )}

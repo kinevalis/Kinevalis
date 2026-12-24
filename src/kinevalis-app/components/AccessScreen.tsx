@@ -29,6 +29,7 @@ import {
   isValidClientCode,
   isValidFourDigitPin,
   isValidOperatorCode,
+  isValidOperatorPin,
   normalizeClientCode,
   normalizeOperatorCode,
   sanitizeFourDigitPinInput,
@@ -52,17 +53,20 @@ import { MIN_PRIVATE_PASSWORD_LENGTH } from '../utils/storage';
 import { BirthDateSelector } from './ui/BirthDateSelector';
 import { ClientAvatar } from './ui/ClientAvatar';
 import { KinevalisWordmark } from './ui/KinevalisLogo';
+import { OperatorPinField } from './ui/OperatorPinField';
 import { PrivatePasswordField } from './ui/PrivatePasswordField';
 
 export interface OperatorRegistrationPayload {
   firstName: string;
   lastName: string;
   privatePassword: string;
+  pin: string;
   qualification?: string;
 }
 
 export type OperatorAuthResult =
   | { status: 'ok'; operator: OperatorProfile; migratedClientsCount?: number }
+  | { status: 'needs_pin_setup'; operator: OperatorProfile }
   | { status: 'error'; message: string };
 
 export interface ClientSelfRegistrationPayload {
@@ -97,7 +101,14 @@ interface AccessScreenProps {
   onReturnToSite?: () => void;
   onToggleTheme: () => void;
   onForgetSavedAccess: () => void;
-  onOperatorLoginByCode: (operatorCode: string) => Promise<OperatorAuthResult>;
+  onOperatorLoginByCode: (
+    operatorCode: string,
+    pin: string
+  ) => Promise<OperatorAuthResult>;
+  onOperatorSetupLegacyPin: (
+    operator: OperatorProfile,
+    pin: string
+  ) => Promise<OperatorAuthResult>;
   onOperatorRegister: (
     payload: OperatorRegistrationPayload
   ) => Promise<OperatorAuthResult>;
@@ -121,6 +132,7 @@ type AccessView =
   | 'password_recovery'
   | 'operator_register'
   | 'operator_created'
+  | 'operator_pin_setup'
   | 'client_register'
   | 'client_created'
   | 'client_pin_choice';
@@ -152,6 +164,7 @@ export function AccessScreen({
   onToggleTheme,
   onForgetSavedAccess,
   onOperatorLoginByCode,
+  onOperatorSetupLegacyPin,
   onOperatorRegister,
   onEnterOperatorHome,
   onClientLoginByCode,
@@ -162,6 +175,7 @@ export function AccessScreen({
   const [view, setView] = useState<AccessView>('gateway');
 
   // Quick-access saved profile login
+  const [quickOperatorPin, setQuickOperatorPin] = useState('');
   const [quickLoginLoading, setQuickLoginLoading] = useState(false);
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
 
@@ -171,15 +185,25 @@ export function AccessScreen({
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
-  // Gateway: Operator KVO-XXXXXX login
+  // Gateway: Operator KVO-XXXXXX + PIN login
   const [operatorCodeInput, setOperatorCodeInput] = useState('');
+  const [operatorPinInput, setOperatorPinInput] = useState('');
   const [operatorLoginLoading, setOperatorLoginLoading] = useState(false);
   const [operatorLoginError, setOperatorLoginError] = useState<string | null>(null);
+
+  // Backward compatibility: legacy Operator without PIN setup step
+  const [pendingLegacyOperator, setPendingLegacyOperator] =
+    useState<OperatorProfile | null>(null);
+  const [legacyPin, setLegacyPin] = useState('');
+  const [legacyPinConfirm, setLegacyPinConfirm] = useState('');
+  const [legacyPinError, setLegacyPinError] = useState<string | null>(null);
+  const [legacyPinSaving, setLegacyPinSaving] = useState(false);
 
   // Operator registration
   const [opFirstName, setOpFirstName] = useState('');
   const [opLastName, setOpLastName] = useState('');
   const [opPrivatePassword, setOpPrivatePassword] = useState('');
+  const [opPin, setOpPin] = useState('');
   const [opQualification, setOpQualification] = useState('');
   const [opRegLoading, setOpRegLoading] = useState(false);
   const [opRegError, setOpRegError] = useState<string | null>(null);
@@ -237,14 +261,28 @@ export function AccessScreen({
   // Quick-Access & Name + Password Recovery Handlers
   // ---------------------------------------------------------------------------
 
+  const openLegacyOperatorPinSetup = (operator: OperatorProfile) => {
+    setPendingLegacyOperator(operator);
+    setLegacyPin('');
+    setLegacyPinConfirm('');
+    setLegacyPinError(null);
+    setLegacyPinSaving(false);
+    setView('operator_pin_setup');
+  };
+
   const handleQuickSavedLogin = async () => {
     if (!savedDeviceAccess || quickLoginLoading) return;
     setQuickLoginError(null);
     setQuickLoginLoading(true);
     try {
       if (savedDeviceAccess.role === 'operator') {
-        const result = await onOperatorLoginByCode(savedDeviceAccess.code);
-        if (result.status === 'error') {
+        const result = await onOperatorLoginByCode(
+          savedDeviceAccess.code,
+          quickOperatorPin
+        );
+        if (result.status === 'needs_pin_setup') {
+          openLegacyOperatorPinSetup(result.operator);
+        } else if (result.status === 'error') {
           setQuickLoginError(result.message);
         }
       } else {
@@ -322,12 +360,42 @@ export function AccessScreen({
 
     setOperatorLoginLoading(true);
     try {
-      const result = await onOperatorLoginByCode(normalized);
-      if (result.status === 'error') {
+      const result = await onOperatorLoginByCode(normalized, operatorPinInput);
+      if (result.status === 'needs_pin_setup') {
+        openLegacyOperatorPinSetup(result.operator);
+      } else if (result.status === 'error') {
         setOperatorLoginError(result.message);
       }
     } finally {
       setOperatorLoginLoading(false);
+    }
+  };
+
+  const handleLegacyOperatorPinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingLegacyOperator || legacyPinSaving) return;
+    setLegacyPinError(null);
+
+    if (!isValidOperatorPin(legacyPin)) {
+      setLegacyPinError('Inserisci un PIN numerico da 4 a 8 cifre.');
+      return;
+    }
+    if (legacyPin !== legacyPinConfirm) {
+      setLegacyPinError('I due PIN non coincidono.');
+      return;
+    }
+
+    setLegacyPinSaving(true);
+    try {
+      const result = await onOperatorSetupLegacyPin(
+        pendingLegacyOperator,
+        legacyPin
+      );
+      if (result.status === 'error') {
+        setLegacyPinError(result.message);
+      }
+    } finally {
+      setLegacyPinSaving(false);
     }
   };
 
@@ -351,6 +419,12 @@ export function AccessScreen({
       setOpRegError('Inserisci il tuo Cognome.');
       return;
     }
+    if (!isValidOperatorPin(opPin)) {
+      setOpRegError(
+        'Inserisci un PIN Operatore numerico tra 4 e 8 cifre (solo numeri 0–9).'
+      );
+      return;
+    }
     if (cleanedPassword.length < MIN_PRIVATE_PASSWORD_LENGTH) {
       setOpRegError('Inserisci una password privata di almeno 4 caratteri.');
       return;
@@ -362,16 +436,19 @@ export function AccessScreen({
         firstName: cleanedFirst,
         lastName: cleanedLast,
         privatePassword: cleanedPassword,
+        pin: opPin,
         ...(cleanedQualification ? { qualification: cleanedQualification } : {}),
       });
       if (result.status === 'error') {
         setOpRegError(result.message);
         return;
       }
-      setCreatedOperator(result.operator);
-      setMigratedLocalClientsCount(result.migratedClientsCount ?? 0);
-      setCopiedOpCode(false);
-      setView('operator_created');
+      if (result.status === 'ok') {
+        setCreatedOperator(result.operator);
+        setMigratedLocalClientsCount(result.migratedClientsCount ?? 0);
+        setCopiedOpCode(false);
+        setView('operator_created');
+      }
     } finally {
       setOpRegLoading(false);
     }
@@ -555,6 +632,7 @@ export function AccessScreen({
     setOpFirstName('');
     setOpLastName('');
     setOpPrivatePassword('');
+    setOpPin('');
     setOpQualification('');
     setOpRegError(null);
     setView('operator_register');
@@ -630,6 +708,11 @@ export function AccessScreen({
               Profilo Operatore creato
             </p>
           )}
+          {view === 'operator_pin_setup' && (
+            <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
+              Protezione accesso Area Operatore
+            </p>
+          )}
           {view === 'client_register' && (
             <p className="mt-1.5 text-[12px] text-slate-600 dark:text-[#8E8E93]">
               Crea il tuo profilo Cliente
@@ -693,32 +776,76 @@ export function AccessScreen({
                     </button>
                   </div>
 
-                  {quickLoginError && (
-                    <p
-                      role="alert"
-                      className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
+                  {savedDeviceAccess.role === 'operator' ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleQuickSavedLogin();
+                      }}
+                      noValidate
+                      className="space-y-2.5"
                     >
-                      {quickLoginError}
-                    </p>
-                  )}
+                      <OperatorPinField
+                        id="quick-operator-pin"
+                        label="PIN Operatore (4–8 cifre)"
+                        value={quickOperatorPin}
+                        onChange={(val) => {
+                          setQuickOperatorPin(val);
+                          setQuickLoginError(null);
+                        }}
+                        placeholder="Inserisci il tuo PIN per accedere"
+                        disabled={quickLoginLoading}
+                        hasError={Boolean(quickLoginError)}
+                      />
 
-                  <button
-                    type="button"
-                    disabled={quickLoginLoading}
-                    onClick={() => void handleQuickSavedLogin()}
-                    className={`w-full min-h-[44px] px-4 py-2.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 text-center transition-colors cursor-pointer disabled:opacity-60 ${
-                      savedDeviceAccess.role === 'operator'
-                        ? 'bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000]'
-                        : 'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white'
-                    }`}
-                  >
-                    <span className="break-words">
-                      {quickLoginLoading
-                        ? 'Accesso in corso...'
-                        : `Continua come ${savedDeviceAccess.fullName} (${savedDeviceAccess.code})`}
-                    </span>
-                    <ArrowRight strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-                  </button>
+                      {quickLoginError && (
+                        <p
+                          role="alert"
+                          className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
+                        >
+                          {quickLoginError}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={quickLoginLoading}
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 text-center transition-colors cursor-pointer disabled:opacity-60 bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000]"
+                      >
+                        <span className="break-words">
+                          {quickLoginLoading
+                            ? 'Verifica PIN...'
+                            : `Continua come ${savedDeviceAccess.fullName} (${savedDeviceAccess.code})`}
+                        </span>
+                        <ArrowRight strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      {quickLoginError && (
+                        <p
+                          role="alert"
+                          className="text-[12px] font-medium leading-snug text-red-700 dark:text-[#EF4444]"
+                        >
+                          {quickLoginError}
+                        </p>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={quickLoginLoading}
+                        onClick={() => void handleQuickSavedLogin()}
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 text-center transition-colors cursor-pointer disabled:opacity-60 bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white"
+                      >
+                        <span className="break-words">
+                          {quickLoginLoading
+                            ? 'Accesso in corso...'
+                            : `Continua come ${savedDeviceAccess.fullName} (${savedDeviceAccess.code})`}
+                        </span>
+                        <ArrowRight strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </section>
             )}
@@ -771,6 +898,21 @@ export function AccessScreen({
                     />
                   </div>
 
+                  <OperatorPinField
+                    id="access-operator-pin"
+                    label="PIN Operatore (4–8 cifre)"
+                    required
+                    value={operatorPinInput}
+                    onChange={(val) => {
+                      setOperatorPinInput(val);
+                      setOperatorLoginError(null);
+                    }}
+                    placeholder="Inserisci il PIN numerico"
+                    disabled={operatorLoginLoading}
+                    hasError={Boolean(operatorLoginError)}
+                    inputSize="lg"
+                  />
+
                   {operatorLoginError && (
                     <p
                       role="alert"
@@ -786,7 +928,7 @@ export function AccessScreen({
                     className="w-full h-10 sm:h-11 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <span>
-                      {operatorLoginLoading ? 'Verifica codice...' : 'Accedi'}
+                      {operatorLoginLoading ? 'Verifica accesso...' : 'Accedi'}
                     </span>
                     <ArrowRight strokeWidth={1.75} className="w-4 h-4" />
                   </button>
@@ -1099,6 +1241,21 @@ export function AccessScreen({
                 </div>
               </div>
 
+              <OperatorPinField
+                id="op-reg-pin"
+                label="PIN Operatore (4–8 cifre)"
+                required
+                value={opPin}
+                onChange={(val) => {
+                  setOpPin(val);
+                  setOpRegError(null);
+                }}
+                placeholder="Da 4 a 8 cifre numeriche"
+                helperText="Obbligatorio per accedere all'Area Operatore insieme al codice KVO. Puoi modificarlo in qualsiasi momento nelle impostazioni profilo."
+                accent="neutral"
+                disabled={opRegLoading}
+              />
+
               <PrivatePasswordField
                 id="op-reg-password"
                 label="Password privata"
@@ -1109,7 +1266,7 @@ export function AccessScreen({
                   setOpRegError(null);
                 }}
                 placeholder="Almeno 4 caratteri"
-                helperText="Ti permette di recuperare il codice KVO accedendo con Nome, Cognome e Password."
+                helperText="Ti permette di recuperare il codice KVO e l'accesso tramite Nome, Cognome e Password."
                 accent="neutral"
                 disabled={opRegLoading}
               />
@@ -1203,9 +1360,15 @@ export function AccessScreen({
                   className="w-4 h-4 text-orange-800 dark:text-[#F97316] shrink-0 mt-0.5"
                 />
                 <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
-                  Conserva questo codice in un luogo sicuro: ti servirà per accedere
-                  nuovamente o aprire la tua area Operatore da un altro PC. Potrai sempre
-                  rivederlo dal pannello profilo.
+                  Conserva questo codice pubblico{' '}
+                  <span className="font-semibold text-slate-800 dark:text-white">
+                    {createdOperator.operatorCode}
+                  </span>{' '}
+                  (da condividere con i clienti per l&apos;associazione) insieme al tuo{' '}
+                  <span className="font-semibold text-slate-800 dark:text-white">
+                    PIN Operatore personale
+                  </span>
+                  : entrambi serviranno per accedere alla tua area Operatore. Potrai sempre rivederli o modificare il PIN dal pannello profilo.
                 </p>
               </div>
 
@@ -1227,6 +1390,112 @@ export function AccessScreen({
               </button>
             </div>
           </section>
+        )}
+
+        {/* ===================================================================== */}
+        {/* VIEW 3B: LEGACY OPERATOR PIN SETUP (First login without saved PIN)    */}
+        {/* ===================================================================== */}
+        {view === 'operator_pin_setup' && pendingLegacyOperator && (
+          <form
+            onSubmit={handleLegacyOperatorPinSubmit}
+            noValidate
+            className="w-full max-w-md mx-auto rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none overflow-hidden"
+          >
+            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/90 dark:border-[#222225] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-8 w-8 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] flex items-center justify-center text-slate-800 dark:text-white shrink-0">
+                  <ShieldCheck strokeWidth={1.75} className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white truncate">
+                    Imposta il tuo PIN Operatore
+                  </h1>
+                  <p className="text-[11px] text-slate-600 dark:text-[#8E8E93] truncate">
+                    {pendingLegacyOperator.firstName} {pendingLegacyOperator.lastName} ·{' '}
+                    <span className="tabular-nums font-semibold">
+                      {pendingLegacyOperator.operatorCode}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={legacyPinSaving}
+                onClick={() => {
+                  setPendingLegacyOperator(null);
+                  setLegacyPin('');
+                  setLegacyPinConfirm('');
+                  setLegacyPinError(null);
+                  setView('gateway');
+                }}
+                className="h-9 px-3 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
+                <span>Indietro</span>
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3.5">
+              <p className="text-[12px] leading-relaxed text-slate-600 dark:text-[#8E8E93]">
+                Il tuo profilo Operatore non ha ancora un PIN personale configurato. Imposta ora un PIN numerico (4–8 cifre) per proteggere l&apos;accesso al tuo codice{' '}
+                <span className="font-semibold tabular-nums text-slate-800 dark:text-white">
+                  {pendingLegacyOperator.operatorCode}
+                </span>{' '}
+                e accedere subito alla Home.
+              </p>
+
+              {legacyPinError && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#DC2626]/40 dark:border-[#EF4444]/40 px-3.5 py-2.5 text-[12px] font-medium text-red-700 dark:text-[#EF4444]"
+                >
+                  {legacyPinError}
+                </div>
+              )}
+
+              <OperatorPinField
+                id="legacy-op-pin"
+                label="Nuovo PIN Operatore (4–8 cifre)"
+                required
+                autoFocus
+                value={legacyPin}
+                onChange={(val) => {
+                  setLegacyPin(val);
+                  setLegacyPinError(null);
+                }}
+                placeholder="Da 4 a 8 cifre"
+                disabled={legacyPinSaving}
+                hasError={Boolean(legacyPinError)}
+              />
+
+              <OperatorPinField
+                id="legacy-op-pin-confirm"
+                label="Conferma PIN Operatore"
+                required
+                value={legacyPinConfirm}
+                onChange={(val) => {
+                  setLegacyPinConfirm(val);
+                  setLegacyPinError(null);
+                }}
+                placeholder="Ripeti il PIN scelto"
+                disabled={legacyPinSaving}
+                hasError={Boolean(legacyPinError)}
+              />
+
+              <button
+                type="submit"
+                disabled={legacyPinSaving}
+                className="w-full h-11 rounded-[10px] bg-slate-800 hover:bg-slate-700 dark:bg-white dark:hover:bg-[#E5E5EA] text-white dark:text-[#000000] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <KeyRound strokeWidth={1.75} className="w-4 h-4" />
+                <span>
+                  {legacyPinSaving
+                    ? 'Salvataggio PIN...'
+                    : 'Salva PIN ed entra nella Home'}
+                </span>
+              </button>
+            </div>
+          </form>
         )}
 
         {/* ===================================================================== */}

@@ -96,6 +96,15 @@ export function normalizeLafLevel(raw: unknown): LafLevel {
   return 'leggermente_attivo';
 }
 
+export const MIN_CUSTOM_LAF = 1.0;
+export const MAX_CUSTOM_LAF = 3.0;
+
+export function sanitizeCustomLafValue(raw: unknown): number | null {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
+  if (raw < MIN_CUSTOM_LAF || raw > MAX_CUSTOM_LAF) return null;
+  return Number(raw.toFixed(2));
+}
+
 export type { MetIntensityLevel };
 
 export interface MetSportOption {
@@ -710,6 +719,7 @@ export const INITIAL_NUTRITION_TARGET_CONFIG: NutritionTargetConfig = {
   bmrFormula: 'mifflin',
   detMode: 'factorial',
   lafLevel: 'leggermente_attivo',
+  customLafValue: null,
   factorialActivities: [],
   pregnancyStatus: 'none',
   calorieDeltaKcal: 0,
@@ -1371,6 +1381,7 @@ export function computeNutritionCascade(params: {
   energyConfig: EnergyManagementConfig;
   energyExpenditureCompleted: boolean;
   empiricalTdeeKcal?: number | null;
+  isPersonalProfile?: boolean;
 }): NutritionCascadeResult {
   const {
     sex,
@@ -1383,6 +1394,7 @@ export function computeNutritionCascade(params: {
     energyConfig: eCfg,
     energyExpenditureCompleted,
     empiricalTdeeKcal,
+    isPersonalProfile = false,
   } = params;
 
   // Step 1: MB
@@ -1395,22 +1407,31 @@ export function computeNutritionCascade(params: {
   const bmrHourly = bmrKcal !== null ? bmrKcal / 24 : null;
 
   // Step 2: DET / Maintenance
-  const clientEnergyCompleted =
-    energyExpenditureCompleted === true &&
-    cfg.factorialActivities.some((a) => a.hours > 0);
+  const hasFactorialActivities = cfg.factorialActivities.some((a) => a.hours > 0);
+  const customLaf = sanitizeCustomLafValue(cfg.customLafValue);
+  const clientEnergyCompleted = isPersonalProfile
+    ? cfg.detMode === 'laf'
+      ? true
+      : hasFactorialActivities
+    : energyExpenditureCompleted === true && hasFactorialActivities;
 
   const normalizedLaf = normalizeLafLevel(cfg.lafLevel);
   const selectedLafOption =
     LAF_OPTIONS.find((o) => o.id === normalizedLaf) ?? LAF_OPTIONS[1];
 
-  const lafFactor = clientEnergyCompleted ? getLafValue(normalizedLaf, sex) : null;
+  const lafAvailable = isPersonalProfile || clientEnergyCompleted;
+  const lafFactor = lafAvailable
+    ? customLaf ?? getLafValue(normalizedLaf, sex)
+    : null;
   const lafDetKcal =
     bmrKcal !== null && lafFactor !== null && Number.isFinite(lafFactor)
       ? Math.round(bmrKcal * lafFactor)
       : null;
 
   const factorialResult = (() => {
-    if (bmrKcal === null || !clientEnergyCompleted) return null;
+    if (bmrKcal === null) return null;
+    if (!isPersonalProfile && !clientEnergyCompleted) return null;
+    if (!hasFactorialActivities) return null;
     const res = calculateFactorialDet(
       bmrKcal,
       cfg.factorialActivities,
@@ -1476,7 +1497,9 @@ export function computeNutritionCascade(params: {
         ? `Fattoriale 24h (LAF ${activeRealLaf.toFixed(2)})`
         : 'Fattoriale 24h'
       : lafFactor !== null
-      ? `LAF ${lafFactor.toFixed(2)}`
+      ? customLaf !== null
+        ? `LAF ${lafFactor.toFixed(2)} (pers.)`
+        : `LAF ${lafFactor.toFixed(2)}`
       : 'LAF in attesa';
 
   // Step 3: Phase Energy Target
@@ -1968,7 +1991,7 @@ function sanitizeFactorialActivities(rawList: unknown): FactorialActivityEntry[]
     const mappedId = LEGACY_FACTORIAL_ID_MAP[entry.activityId] ?? entry.activityId;
     if (!validIds.has(mappedId)) continue;
     const prevHours = merged.get(mappedId) ?? 0;
-    merged.set(mappedId, Number((prevHours + Math.max(0, entry.hours)).toFixed(2)));
+    merged.set(mappedId, Number((prevHours + Math.max(0, entry.hours)).toFixed(4)));
   }
 
   return Array.from(merged.entries()).map(([activityId, hours]) => ({
@@ -1986,13 +2009,16 @@ export function sanitizeClientNutrition(raw: unknown): ClientNutritionState {
 
   const rawFactorial = sanitizeFactorialActivities(rawTarget.factorialActivities);
   const rawTotalHours = rawFactorial.reduce((sum, item) => sum + item.hours, 0);
+  const customLafValue = sanitizeCustomLafValue(rawTarget.customLafValue);
+  const hasSavedEnergyData =
+    rawTotalHours > 0 || rawTarget.detMode === 'laf' || customLafValue !== null;
 
   let energyExpenditureCompleted: boolean;
   let factorialActivities: FactorialActivityEntry[];
 
   if (typeof obj.energyExpenditureCompleted === 'boolean') {
-    energyExpenditureCompleted = obj.energyExpenditureCompleted && rawTotalHours > 0;
-    factorialActivities = energyExpenditureCompleted ? rawFactorial : [];
+    energyExpenditureCompleted = obj.energyExpenditureCompleted && hasSavedEnergyData;
+    factorialActivities = rawTotalHours > 0 ? rawFactorial : [];
   } else {
     // Retrocompatibility for legacy profiles saved before the flag existed:
     // Keep saved custom activities (or active factorial mode), but trigger one-time
@@ -2014,6 +2040,7 @@ export function sanitizeClientNutrition(raw: unknown): ClientNutritionState {
         ? rawTarget.detMode
         : 'factorial',
     lafLevel: normalizeLafLevel(rawTarget.lafLevel),
+    customLafValue,
     factorialActivities,
     empiricalWindowDays:
       rawTarget.empiricalWindowDays === 14 || rawTarget.empiricalWindowDays === 28

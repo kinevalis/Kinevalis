@@ -50,6 +50,12 @@ import {
   type ExercisePickerContext,
 } from './ExercisePickerModal';
 import { ExerciseThumbnail } from './ExerciseThumbnail';
+import { RunningMetricsEditor } from './RunningMetricsEditor';
+import { AutoResizeTextarea } from '../ui/AutoResizeTextarea';
+import {
+  normalizeRunningFields,
+  parseDurationToSeconds,
+} from '../../utils/runningMetrics';
 
 type PickerTarget =
   | null
@@ -446,11 +452,26 @@ export function RoutineEditorModal({
                   .filter(Boolean),
               }
             : undefined;
-        const cleanRunning =
+        const cleanRunning: RunningConfig | undefined =
           cat === 'corsa'
-            ? {
-                prescription: (ex.runningConfig?.prescription ?? '').trim(),
-              }
+            ? (() => {
+                const norm = normalizeRunningFields(ex.runningConfig);
+                const durSec = parseDurationToSeconds(norm.durationText);
+                return {
+                  prescription: (ex.runningConfig?.prescription ?? '').trim(),
+                  ...(norm.distanceKm ? { distanceKm: norm.distanceKm } : {}),
+                  ...(norm.durationText ? { durationText: norm.durationText } : {}),
+                  ...(durSec ? { durationSeconds: durSec } : {}),
+                  ...(norm.paceMinPerKm ? { paceMinPerKm: norm.paceMinPerKm } : {}),
+                  ...(norm.avgSpeedKmh ? { avgSpeedKmh: norm.avgSpeedKmh } : {}),
+                  ...(norm.avgHrBpm ? { avgHrBpm: norm.avgHrBpm } : {}),
+                  ...(norm.maxHrBpm ? { maxHrBpm: norm.maxHrBpm } : {}),
+                  ...(norm.elevationGainM
+                    ? { elevationGainM: norm.elevationGainM }
+                    : {}),
+                  ...(norm.rpe ? { rpe: norm.rpe } : {}),
+                };
+              })()
             : undefined;
 
         const targetReps = ex.targetReps?.trim() || undefined;
@@ -613,9 +634,9 @@ export function RoutineEditorModal({
             return (
               <div
                 key={ex.id}
-                className={`rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none border-l-[3px] ${catMeta.borderLeftClass} overflow-hidden`}
+                className={`w-full min-w-0 rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none border-l-[3px] ${catMeta.borderLeftClass} overflow-hidden`}
               >
-                <div className="p-4 space-y-3.5">
+                <div className="w-full min-w-0 p-4 space-y-3.5">
                   {/* Top Row: Thumbnail (Forza/Potenza only) + Name + Category Dropdown + Order/Delete */}
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
                     <div className="flex items-start gap-2.5 flex-1 min-w-0">
@@ -1111,23 +1132,51 @@ export function RoutineEditorModal({
                   {/* CATEGORY 3: CORSA / ENDURANCE (FREE-TEXT PRESCRIPTION)  */}
                   {/* ======================================================= */}
                   {cat === 'corsa' && (
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor={`run-prescription-${ex.id}`}
-                        className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
-                      >
-                        Prescrizione della seduta di corsa
-                      </label>
-                      <textarea
-                        id={`run-prescription-${ex.id}`}
-                        rows={4}
-                        value={runningCfg.prescription ?? ''}
-                        onChange={(e) =>
-                          updateRunningConfig(ex, { prescription: e.target.value })
-                        }
-                        placeholder={`Es. "Corsa continua in Z3, 60% HRmax" oppure "10' riscaldamento Z1 + 6x1000m in Z4 rec. 2' jogging + 5' defaticamento"`}
-                        className="w-full min-h-[112px] rounded-xl bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#2563EB] dark:focus:border-[#3B82F6] focus:bg-white dark:focus:bg-slate-800 p-3 text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/50 focus:outline-none resize-y transition-colors"
-                      />
+                    <div className="w-full min-w-0 space-y-3 overflow-x-hidden">
+                      <div className="w-full min-w-0 space-y-1.5">
+                        <label
+                          htmlFor={`run-prescription-${ex.id}`}
+                          className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
+                        >
+                          Prescrizione della seduta di corsa
+                        </label>
+                        <AutoResizeTextarea
+                          id={`run-prescription-${ex.id}`}
+                          minRows={4}
+                          minHeightPx={108}
+                          value={runningCfg.prescription ?? ''}
+                          onChange={(e) =>
+                            updateRunningConfig(ex, { prescription: e.target.value })
+                          }
+                          placeholder={`Es. "Corsa continua in Z3, 60% HRmax" oppure "10' riscaldamento Z1 + 6x1000m in Z4 rec. 2' jogging + 5' defaticamento"`}
+                          className="block rounded-xl bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#059669] dark:focus:border-[#10B981] focus:bg-white dark:focus:bg-slate-800 p-3 text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/50 focus:outline-none transition-colors"
+                        />
+                      </div>
+
+                      <div className="w-full min-w-0 pt-2 border-t border-slate-200/80 dark:border-[#222225] space-y-2">
+                        <div className="text-[11px] font-semibold text-emerald-700 dark:text-[#10B981]">
+                          Target strutturati Corsa (calcolo automatico passo / velocità / durata)
+                        </div>
+                        <RunningMetricsEditor
+                          mode="target"
+                          compact
+                          value={normalizeRunningFields(runningCfg)}
+                          onChange={(nextMetrics) => {
+                            const durSec = parseDurationToSeconds(nextMetrics.durationText);
+                            updateRunningConfig(ex, {
+                              distanceKm: nextMetrics.distanceKm,
+                              durationText: nextMetrics.durationText,
+                              durationSeconds: durSec ?? undefined,
+                              paceMinPerKm: nextMetrics.paceMinPerKm,
+                              avgSpeedKmh: nextMetrics.avgSpeedKmh,
+                              avgHrBpm: nextMetrics.avgHrBpm,
+                              maxHrBpm: nextMetrics.maxHrBpm,
+                              elevationGainM: nextMetrics.elevationGainM,
+                              rpe: nextMetrics.rpe,
+                            });
+                          }}
+                        />
+                      </div>
                     </div>
                   )}
 

@@ -61,6 +61,7 @@ import {
   type LinkClientByCodeResult,
 } from './OperatorProfileModal';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
+import { KvoThemeProvider, type KvoSection } from '../context/KvoThemeContext';
 
 type OperatorTabKey = 'home' | 'anthropometry' | 'training' | 'nutrition';
 
@@ -78,6 +79,7 @@ interface OperatorShellProps {
   onChangeRestAlertMode: (mode: RestTimerAlertMode) => void;
   onLinkClientByCode: (clientCode: string) => Promise<LinkClientByCodeResult>;
   onUpdateOperatorPassword: (newPassword: string) => Promise<void>;
+  onUpdateOperatorPin: (newPin: string) => Promise<void>;
   onSelectClient: (clientId: string) => void;
   onCompleteOnboarding: (payload: OnboardingSubmission) => Promise<void> | void;
   onSaveProfileInfo: (payload: {
@@ -150,6 +152,7 @@ export function OperatorShell({
   onChangeRestAlertMode,
   onLinkClientByCode,
   onUpdateOperatorPassword,
+  onUpdateOperatorPin,
   onSelectClient,
   onCompleteOnboarding,
   onSaveProfileInfo,
@@ -192,6 +195,16 @@ export function OperatorShell({
   const isPersonalProfile = activeClient
     ? isOperatorPersonalClient(activeClient, operator)
     : false;
+  // Apply Navy / Sand-Taupe palette strictly when viewing a KVC Client profile (never on KVO Personal Profile)
+  const isKvoThemeActive = !showOnboarding && activeClient !== null && !isPersonalProfile;
+  const kvoSection: KvoSection =
+    activeTab === 'anthropometry'
+      ? 'valutazione'
+      : activeTab === 'training'
+      ? 'allenamento'
+      : activeTab === 'nutrition'
+      ? 'nutrizione'
+      : 'home';
   const activeClientUnreadCount =
     activeClient && !isPersonalProfile ? unreadByClientId[activeClient.id] ?? 0 : 0;
 
@@ -325,9 +338,22 @@ export function OperatorShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
-      {/* Compact Sticky Operator Header */}
-      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors">
+    <KvoThemeProvider
+      enabled={isKvoThemeActive}
+      activeSection={kvoSection}
+      theme={theme}
+    >
+      <div
+        className={`min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200 ${
+          isKvoThemeActive ? 'kvo-page-shell' : ''
+        }`}
+      >
+        {/* Compact Sticky Operator Header */}
+        <header
+          className={`sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors ${
+            isKvoThemeActive ? 'kvo-sticky-bar' : ''
+          }`}
+        >
         <div className="w-full max-w-[1600px] mx-auto h-full px-2.5 sm:px-6 lg:px-10 flex items-center justify-between gap-1.5 sm:gap-3 overflow-hidden">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             <button
@@ -565,12 +591,56 @@ export function OperatorShell({
       {!showOnboarding && (
         <nav
           aria-label="Navigazione Operatore"
-          className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors"
+          className={`fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors ${
+            isKvoThemeActive ? 'kvo-sticky-bar' : ''
+          }`}
         >
           <div className="w-full max-w-2xl lg:max-w-4xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
             {OPERATOR_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = !isProfileOpen && activeTab === item.key;
+
+              const kvoActiveNavStyle: React.CSSProperties | undefined =
+                isKvoThemeActive && isActive
+                  ? item.key === 'anthropometry'
+                    ? {
+                        color: 'var(--kvo-accent-valutazione)',
+                      }
+                    : item.key === 'training'
+                    ? {
+                        color: 'var(--kvo-accent-allenamento)',
+                      }
+                    : item.key === 'nutrition'
+                    ? {
+                        color: 'var(--kvo-accent-nutrizione)',
+                      }
+                    : {
+                        color: 'var(--kvo-text-primary)',
+                      }
+                  : undefined;
+
+              const kvoActivePillStyle: React.CSSProperties | undefined =
+                isKvoThemeActive && isActive
+                  ? item.key === 'anthropometry'
+                    ? {
+                        backgroundColor: 'var(--kvo-accent-valutazione-soft)',
+                        borderColor: 'var(--kvo-accent-valutazione-border)',
+                      }
+                    : item.key === 'training'
+                    ? {
+                        backgroundColor: 'var(--kvo-accent-allenamento-soft)',
+                        borderColor: 'var(--kvo-accent-allenamento-border)',
+                      }
+                    : item.key === 'nutrition'
+                    ? {
+                        backgroundColor: 'var(--kvo-accent-nutrizione-soft)',
+                        borderColor: 'var(--kvo-accent-nutrizione-border)',
+                      }
+                    : {
+                        backgroundColor: 'var(--kvo-bg-sub)',
+                        borderColor: 'var(--kvo-border-sub)',
+                      }
+                  : undefined;
 
               return (
                 <button
@@ -586,18 +656,28 @@ export function OperatorShell({
                     scrollToTopInstant();
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1.5 px-1 transition-colors cursor-pointer ${
+                  style={kvoActiveNavStyle}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1 px-1 transition-colors cursor-pointer ${
                     isActive
                       ? item.activeClass
                       : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <Icon
-                    strokeWidth={1.75}
-                    className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] shrink-0"
-                  />
-                  <span className="text-[10px] sm:text-[11px] font-medium tracking-tight leading-[1.15] text-center max-w-full whitespace-normal break-words">
-                    {item.label}
+                  <span
+                    style={kvoActivePillStyle}
+                    className={
+                      isKvoThemeActive && isActive
+                        ? 'inline-flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl border transition-colors'
+                        : 'inline-flex flex-col items-center justify-center gap-0.5'
+                    }
+                  >
+                    <Icon
+                      strokeWidth={1.75}
+                      className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] shrink-0"
+                    />
+                    <span className="text-[10px] sm:text-[11px] font-medium tracking-tight leading-[1.15] text-center max-w-full whitespace-normal break-words">
+                      {item.label}
+                    </span>
                   </span>
                 </button>
               );
@@ -622,6 +702,7 @@ export function OperatorShell({
         onClose={() => setOperatorProfileOpen(false)}
         onLinkClientByCode={onLinkClientByCode}
         onUpdateOperatorPassword={onUpdateOperatorPassword}
+        onUpdateOperatorPin={onUpdateOperatorPin}
       />
 
       <LogoutConfirmModal
@@ -645,6 +726,7 @@ export function OperatorShell({
           onClose={() => setChatOpen(false)}
         />
       )}
-    </div>
+      </div>
+    </KvoThemeProvider>
   );
 }

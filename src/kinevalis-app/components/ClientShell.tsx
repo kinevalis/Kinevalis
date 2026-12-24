@@ -50,6 +50,7 @@ import { DailyWellnessGateModal } from './DailyWellnessGateModal';
 import { LogoutConfirmModal } from './LogoutConfirmModal';
 import { ChatScreen } from './ChatScreen';
 import { chatService } from '../services/chatService';
+import { KvoThemeProvider, type KvoSection } from '../context/KvoThemeContext';
 
 type ClientTabKey = 'home' | 'anthropometry' | 'training' | 'nutrition';
 
@@ -155,6 +156,17 @@ export function ClientShell({
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
+  // Activate Navy / Sand-Taupe palette strictly based on profile type (KVC vs KVO personal profile)
+  const isKvcThemeActive = client.isOperatorPersonalProfile !== true;
+  const kvcSection: KvoSection =
+    activeTab === 'anthropometry'
+      ? 'valutazione'
+      : activeTab === 'training'
+      ? 'allenamento'
+      : activeTab === 'nutrition'
+      ? 'nutrizione'
+      : 'home';
+
   // Real-time unread count of messages from linked Operator
   useEffect(() => {
     return chatService.subscribeClientUnreadCount(
@@ -221,9 +233,22 @@ export function ClientShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
-      {/* Compact Sticky Client Header (Zero client switcher, zero operator controls) */}
-      <header className="sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors">
+    <KvoThemeProvider
+      enabled={isKvcThemeActive}
+      activeSection={kvcSection}
+      theme={theme}
+    >
+      <div
+        className={`min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200 ${
+          isKvcThemeActive ? 'kvo-page-shell' : ''
+        }`}
+      >
+        {/* Compact Sticky Client Header (Zero client switcher, zero operator controls) */}
+        <header
+          className={`sticky top-0 z-30 h-[52px] bg-white/85 dark:bg-[#000000]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-[#222225] transition-colors ${
+            isKvcThemeActive ? 'kvo-sticky-bar' : ''
+          }`}
+        >
         <div className="w-full max-w-[1600px] mx-auto h-full px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             <button
@@ -386,12 +411,48 @@ export function ClientShell({
       {/* Client Bottom Navigation */}
       <nav
         aria-label="Navigazione Cliente"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors"
+        className={`fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-md border-t border-slate-200/90 dark:border-[#222225] pb-safe transition-colors ${
+          isKvcThemeActive ? 'kvo-sticky-bar' : ''
+        }`}
       >
         <div className="w-full max-w-2xl lg:max-w-4xl mx-auto grid grid-cols-4 min-h-[60px] sm:h-14">
           {CLIENT_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;
+
+            const kvcActiveNavStyle: React.CSSProperties | undefined =
+              isKvcThemeActive && isActive
+                ? item.key === 'anthropometry'
+                  ? { color: 'var(--kvo-accent-valutazione)' }
+                  : item.key === 'training'
+                  ? { color: 'var(--kvo-accent-allenamento)' }
+                  : item.key === 'nutrition'
+                  ? { color: 'var(--kvo-accent-nutrizione)' }
+                  : { color: 'var(--kvo-text-primary)' }
+                : undefined;
+
+            const kvcActivePillStyle: React.CSSProperties | undefined =
+              isKvcThemeActive && isActive
+                ? item.key === 'anthropometry'
+                  ? {
+                      backgroundColor: 'var(--kvo-accent-valutazione-soft)',
+                      borderColor: 'var(--kvo-accent-valutazione-border)',
+                    }
+                  : item.key === 'training'
+                  ? {
+                      backgroundColor: 'var(--kvo-accent-allenamento-soft)',
+                      borderColor: 'var(--kvo-accent-allenamento-border)',
+                    }
+                  : item.key === 'nutrition'
+                  ? {
+                      backgroundColor: 'var(--kvo-accent-nutrizione-soft)',
+                      borderColor: 'var(--kvo-accent-nutrizione-border)',
+                    }
+                  : {
+                      backgroundColor: 'var(--kvo-bg-sub)',
+                      borderColor: 'var(--kvo-border-sub)',
+                    }
+                : undefined;
 
             return (
               <button
@@ -405,18 +466,28 @@ export function ClientShell({
                   scrollToTopInstant();
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1.5 px-1 transition-colors cursor-pointer ${
+                style={kvcActiveNavStyle}
+                className={`flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-[50px] py-1 px-1 transition-colors cursor-pointer ${
                   isActive
                     ? item.activeClass
                     : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Icon
-                  strokeWidth={1.75}
-                  className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] shrink-0"
-                />
-                <span className="text-[10px] sm:text-[11px] font-medium tracking-tight leading-[1.15] text-center max-w-full whitespace-normal break-words">
-                  {item.label}
+                <span
+                  style={kvcActivePillStyle}
+                  className={
+                    isKvcThemeActive && isActive
+                      ? 'inline-flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl border transition-colors max-w-full'
+                      : 'inline-flex flex-col items-center justify-center gap-0.5 max-w-full'
+                  }
+                >
+                  <Icon
+                    strokeWidth={1.75}
+                    className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px] shrink-0"
+                  />
+                  <span className="text-[10px] sm:text-[11px] font-medium tracking-tight leading-[1.15] text-center max-w-full whitespace-normal break-words">
+                    {item.label}
+                  </span>
                 </span>
               </button>
             );
@@ -467,6 +538,7 @@ export function ClientShell({
         onClose={() => setChatOpen(false)}
         onOpenLinkOperator={() => setAvatarModalOpen(true)}
       />
-    </div>
+      </div>
+    </KvoThemeProvider>
   );
 }

@@ -43,6 +43,12 @@ import {
 import { AccordionCard } from '../ui/AccordionCard';
 import { CustomSelect } from '../ui/CustomSelect';
 import { WorkoutCalendarCard } from './WorkoutCalendarCard';
+import { useKvoTheme } from '../../context/KvoThemeContext';
+import {
+  buildRunningMetricChips,
+  getRunningSourceLabel,
+  normalizeRunningFields,
+} from '../../utils/runningMetrics';
 
 interface TrainingHistorySubTabProps {
   role: AppRole;
@@ -143,17 +149,27 @@ export function TrainingHistorySubTab({
     }
   }, [routines, routineToScheduleId]);
 
+  const { isKvoTheme, palette: kvoPalette } = useKvoTheme();
   const isDark = theme === 'dark';
 
   const chartColors = useMemo(
-    () => ({
-      grid: isDark ? '#222225' : '#E2E8F0',
-      tickText: isDark ? '#8E8E93' : '#475569',
-      dotFill: isDark ? '#111113' : '#FFFFFF',
-      oneRm: isDark ? '#F97316' : '#EA580C',
-      volume: isDark ? '#8E8E93' : '#475569',
-    }),
-    [isDark]
+    () =>
+      isKvoTheme
+        ? {
+            grid: kvoPalette.cardBorder,
+            tickText: kvoPalette.textSecondary,
+            dotFill: kvoPalette.cardBg,
+            oneRm: kvoPalette.allenamento,
+            volume: kvoPalette.textSecondary,
+          }
+        : {
+            grid: isDark ? '#222225' : '#E2E8F0',
+            tickText: isDark ? '#8E8E93' : '#475569',
+            dotFill: isDark ? '#111113' : '#FFFFFF',
+            oneRm: isDark ? '#F97316' : '#EA580C',
+            volume: isDark ? '#8E8E93' : '#475569',
+          },
+    [isDark, isKvoTheme, kvoPalette]
   );
 
   const sortedDesc = useMemo(() => {
@@ -316,24 +332,79 @@ export function TrainingHistorySubTab({
                   <Clock className="w-3 h-3" strokeWidth={1.75} />
                   {formatDurationHuman(sess.durationSeconds)}
                 </span>
-                <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
-                    {sess.summary.totalTonnageKg.toLocaleString('it-IT')}
-                  </strong>{' '}
-                  kg
-                </span>
-                <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
-                    {sess.summary.totalWorkingSets}
-                  </strong>{' '}
-                  serie all.
-                </span>
+                {(() => {
+                  const firstCorsaLog = sess.exercises.find(
+                    (e) => normalizeTrainingCategory(e.category) === 'corsa' && e.runningLog
+                  )?.runningLog;
+                  const runNorm = firstCorsaLog ? normalizeRunningFields(firstCorsaLog) : null;
+                  if (runNorm && (runNorm.distanceKm || runNorm.paceMinPerKm)) {
+                    return (
+                      <>
+                        {runNorm.distanceKm && (
+                          <>
+                            <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span>
+                              <strong className="font-semibold text-emerald-700 dark:text-[#10B981]">
+                                {runNorm.distanceKm}
+                              </strong>{' '}
+                              km
+                            </span>
+                          </>
+                        )}
+                        {runNorm.paceMinPerKm && (
+                          <>
+                            <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span>
+                              <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
+                                {runNorm.paceMinPerKm}
+                              </strong>{' '}
+                              /km
+                            </span>
+                          </>
+                        )}
+                        {runNorm.avgHrBpm && (
+                          <>
+                            <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
+                              ·
+                            </span>
+                            <span>
+                              <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
+                                {runNorm.avgHrBpm}
+                              </strong>{' '}
+                              bpm
+                            </span>
+                          </>
+                        )}
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>
+                        <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
+                          {sess.summary.totalTonnageKg.toLocaleString('it-IT')}
+                        </strong>{' '}
+                        kg
+                      </span>
+                      <span className="text-[#E5E5EA] dark:text-[#222225]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>
+                        <strong className="font-semibold text-slate-800 dark:text-[#FFFFFF]">
+                          {sess.summary.totalWorkingSets}
+                        </strong>{' '}
+                        serie all.
+                      </span>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -465,55 +536,60 @@ export function TrainingHistorySubTab({
                         </div>
                       )}
                     </div>
-                  ) : cat === 'corsa' ? (
-                    <div className="space-y-2">
-                      {getRunningPrescriptionText(ex.runningConfig) && (
-                        <div className="rounded-lg bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-3 py-2 text-[12px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line">
-                          {getRunningPrescriptionText(ex.runningConfig)}
-                        </div>
-                      )}
-                      {ex.runningLog &&
-                        (ex.runningLog.distanceValue ||
-                          ex.runningLog.durationMinutes ||
-                          ex.runningLog.pace ||
-                          ex.runningLog.hrZoneOrRpe) && (
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
-                            {ex.runningLog.distanceValue && (
-                              <span>
-                                Distanza:{' '}
-                                <strong className="text-slate-800 dark:text-[#FFFFFF]">
-                                  {ex.runningLog.distanceValue} {ex.runningLog.distanceUnit}
-                                </strong>
-                              </span>
-                            )}
-                            {ex.runningLog.durationMinutes && (
-                              <span>
-                                Durata:{' '}
-                                <strong className="text-slate-800 dark:text-[#FFFFFF]">
-                                  {ex.runningLog.durationMinutes} min
-                                </strong>
-                              </span>
-                            )}
-                            {ex.runningLog.pace && (
-                              <span>
-                                Ritmo:{' '}
-                                <strong className="text-slate-800 dark:text-[#FFFFFF]">
-                                  {ex.runningLog.pace}/km
-                                </strong>
-                              </span>
-                            )}
-                            {ex.runningLog.hrZoneOrRpe && (
-                              <span>
-                                Intensità:{' '}
-                                <strong className="text-slate-800 dark:text-[#FFFFFF]">
-                                  {ex.runningLog.hrZoneOrRpe}
-                                </strong>
-                              </span>
-                            )}
+                  ) : cat === 'corsa' ? (() => {
+                    const logChips = buildRunningMetricChips(ex.runningLog);
+                    const targetChips = buildRunningMetricChips(ex.runningConfig);
+                    const sourceLabel = getRunningSourceLabel(ex.runningLog?.source);
+                    return (
+                      <div className="space-y-2">
+                        {getRunningPrescriptionText(ex.runningConfig) && (
+                          <div className="rounded-lg bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none px-3 py-2 text-[12px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line">
+                            {getRunningPrescriptionText(ex.runningConfig)}
                           </div>
                         )}
-                    </div>
-                  ) : cat === 'mobilita' ? (
+                        {targetChips.length > 0 && logChips.length === 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {targetChips.map((chip) => (
+                              <span
+                                key={`t-${chip.label}`}
+                                className="inline-flex items-center gap-1 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/80 dark:border-[#2C2C2E] px-2 py-0.5 text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]"
+                              >
+                                <span>Target {chip.label}:</span>
+                                <strong className="font-semibold text-slate-800 dark:text-white">
+                                  {chip.value}
+                                </strong>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {logChips.length > 0 && (
+                          <div className="rounded-lg bg-white dark:bg-[#111113] border border-emerald-200/80 dark:border-[#10B981]/25 p-2.5 space-y-2">
+                            {sourceLabel && (
+                              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-[#10B981]">
+                                {sourceLabel}
+                                {ex.runningLog?.sourceActivityName
+                                  ? ` · ${ex.runningLog.sourceActivityName}`
+                                  : ''}
+                              </div>
+                            )}
+                            <div className="flex flex-wrap gap-1.5">
+                              {logChips.map((chip) => (
+                                <span
+                                  key={chip.label}
+                                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/80 dark:border-[#2C2C2E] px-2 py-1 text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]"
+                                >
+                                  <span>{chip.label}:</span>
+                                  <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {chip.value}
+                                  </strong>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })() : cat === 'mobilita' ? (
                     <div className="text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF]">
                       Serie completate: <strong>{completedRoundsCount}/{ex.sets.length}</strong>
                     </div>

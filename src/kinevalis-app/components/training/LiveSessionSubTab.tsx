@@ -1,10 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   Calendar,
   Check,
   Clock,
   Dumbbell,
+  FileUp,
   Flag,
+  Info,
+  Navigation,
   Play,
   Plus,
   StickyNote,
@@ -21,6 +25,7 @@ import type {
   ExerciseImageMap,
   MuscleGroup,
   RestTimerAlertMode,
+  RunningLog,
   SetType,
   TrainingCategory,
   WorkoutExerciseLog,
@@ -60,6 +65,16 @@ import {
   type CircuitTimerConfig,
   type RestTimerState,
 } from './RestTimerBar';
+import { RunningMetricsEditor } from './RunningMetricsEditor';
+import { LiveRunningModal } from './LiveRunningModal';
+import { AutoResizeTextarea } from '../ui/AutoResizeTextarea';
+import {
+  buildRunningMetricChips,
+  getRunningSourceLabel,
+  normalizeRunningFields,
+  parseDurationToSeconds,
+  parseRunningXmlFile,
+} from '../../utils/runningMetrics';
 
 interface LiveSessionSubTabProps {
   role: AppRole;
@@ -133,6 +148,14 @@ export function LiveSessionSubTab({
   const [saveFreeAsRoutine, setSaveFreeAsRoutine] = useState(false);
   const [newRoutineName, setNewRoutineName] = useState('');
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
+
+  // Corsa Live GPS+BLE and GPX/TCX import state
+  const [liveRunExerciseId, setLiveRunExerciseId] = useState<string | null>(null);
+  const [runningFeedbackByExId, setRunningFeedbackByExId] = useState<
+    Record<string, { kind: 'ok' | 'info' | 'error'; text: string }>
+  >({});
+  const gpxInputRef = useRef<HTMLInputElement>(null);
+  const gpxTargetExIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeWorkout) {
@@ -647,7 +670,7 @@ export function LiveSessionSubTab({
             return (
               <section
                 key={ex.id}
-                className={`rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none border-l-[3px] ${catMeta.borderLeftClass} overflow-hidden`}
+                className={`w-full min-w-0 rounded-xl bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none border-l-[3px] ${catMeta.borderLeftClass} overflow-hidden`}
               >
                 {/* Exercise Header */}
                 <div className="p-4 border-b border-slate-200/90 dark:border-[#222225] flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -823,12 +846,13 @@ export function LiveSessionSubTab({
                 {(notesOpen || Boolean(ex.notes.trim())) && (
                   <div className="px-3.5 sm:px-4 py-2 border-b border-slate-200/90 dark:border-[#222225]">
                     {notesOpen ? (
-                      <textarea
-                        rows={2}
+                      <AutoResizeTextarea
+                        minRows={2}
+                        minHeightPx={56}
                         value={ex.notes}
                         onChange={(e) => updateExercise(ex.id, { notes: e.target.value })}
                         placeholder='Note tecniche (es. Fermo 1" al petto, gomiti a 45°)...'
-                        className="w-full bg-transparent text-[12px] text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none resize-none"
+                        className="bg-transparent text-[12px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none"
                       />
                     ) : isClient ? (
                       <p className="text-[12px] text-slate-600 dark:text-[#8E8E93] leading-relaxed">
@@ -936,67 +960,242 @@ export function LiveSessionSubTab({
                 )}
 
                 {/* ========================================================= */}
-                {/* ADAPTIVE BODY 2: CORSA / ENDURANCE (FREE-TEXT BOX)        */}
+                {/* ADAPTIVE BODY 2: CORSA / ENDURANCE (FULL CARDIO & GPS)    */}
                 {/* ========================================================= */}
-                {cat === 'corsa' && (
-                  <div className="p-3.5 sm:p-4 space-y-3">
-                    {isClient ? (
-                      <div className="rounded-xl bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] p-3.5 space-y-1.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-[#60A5FA]">
-                          Prescrizione seduta
+                {cat === 'corsa' && (() => {
+                  const targetChips = buildRunningMetricChips(ex.runningConfig);
+                  const currentLogMetrics = normalizeRunningFields(ex.runningLog);
+                  const sourceLabel = getRunningSourceLabel(ex.runningLog?.source);
+                  const feedback = runningFeedbackByExId[ex.id];
+
+                  const applyRunningLogAndComplete = (
+                    nextLog: RunningLog,
+                    feedbackText?: string
+                  ) => {
+                    onChangeActiveWorkout({
+                      ...activeWorkout,
+                      exercises: activeWorkout.exercises.map((item) => {
+                        if (item.id !== ex.id) return item;
+                        const updatedSets =
+                          item.sets.length > 0
+                            ? item.sets.map((s, idx) =>
+                                idx === 0 ? { ...s, completed: true } : s
+                              )
+                            : [{ ...createEmptySetLog('working'), completed: true }];
+                        return {
+                          ...item,
+                          runningLog: nextLog,
+                          sets: updatedSets,
+                        };
+                      }),
+                    });
+                    if (feedbackText) {
+                      setRunningFeedbackByExId((prev) => ({
+                        ...prev,
+                        [ex.id]: { kind: 'ok', text: feedbackText },
+                      }));
+                    }
+                  };
+
+                  return (
+                    <div className="w-full min-w-0 p-3.5 sm:p-4 space-y-3.5 overflow-x-hidden">
+                      {/* Target / Prescription */}
+                      {isClient ? (
+                        <div className="w-full min-w-0 rounded-xl bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] p-3.5 space-y-2">
+                          <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-[#10B981]">
+                            Target & Prescrizione seduta
+                          </div>
+                          {targetChips.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {targetChips.map((chip) => (
+                                <span
+                                  key={chip.label}
+                                  className="inline-flex items-center gap-1 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/80 dark:border-[#2C2C2E] px-2 py-0.5 text-[11px] tabular-nums text-slate-700 dark:text-[#E5E5EA]"
+                                >
+                                  <span className="text-slate-500 dark:text-[#8E8E93]">
+                                    {chip.label}:
+                                  </span>
+                                  <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {chip.value}
+                                  </strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <p className="text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line break-words">
+                            {runningPrescription ||
+                              (targetChips.length === 0
+                                ? 'Nessuna indicazione specifica inserita per questa seduta di corsa.'
+                                : '')}
+                          </p>
                         </div>
-                        <p className="text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line">
-                          {runningPrescription ||
-                            'Nessuna indicazione specifica inserita per questa seduta di corsa.'}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor={`live-run-rx-${ex.id}`}
-                          className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
+                      ) : (
+                        <div className="w-full min-w-0 space-y-2">
+                          {targetChips.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {targetChips.map((chip) => (
+                                <span
+                                  key={chip.label}
+                                  className="inline-flex items-center gap-1 rounded-[6px] bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/80 dark:border-[#2C2C2E] px-2 py-0.5 text-[11px] tabular-nums text-slate-700 dark:text-[#E5E5EA]"
+                                >
+                                  <span className="text-slate-500 dark:text-[#8E8E93]">
+                                    Target {chip.label}:
+                                  </span>
+                                  <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {chip.value}
+                                  </strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <label
+                            htmlFor={`live-run-rx-${ex.id}`}
+                            className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]"
+                          >
+                            Prescrizione della seduta di corsa
+                          </label>
+                          <AutoResizeTextarea
+                            id={`live-run-rx-${ex.id}`}
+                            minRows={4}
+                            minHeightPx={108}
+                            value={ex.runningConfig?.prescription ?? runningPrescription}
+                            onChange={(e) =>
+                              updateExercise(ex.id, {
+                                runningConfig: {
+                                  ...(ex.runningConfig ?? createDefaultRunningConfig()),
+                                  prescription: e.target.value,
+                                },
+                              })
+                            }
+                            placeholder={`Es. "Corsa continua in Z3, 60% HRmax" oppure "10' riscaldamento Z1 + 6x1000m in Z4"`}
+                            className="block rounded-xl bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] focus:border-[#059669] dark:focus:border-[#10B981] p-3 text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/50 focus:outline-none transition-colors"
+                          />
+                        </div>
+                      )}
+
+                      {/* Corsa Live GPS + GPX/TCX Import Actions */}
+                      <div className="w-full min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setLiveRunExerciseId(ex.id)}
+                          className="w-full min-w-0 h-10 px-3 rounded-[10px] bg-[#059669] hover:bg-[#047857] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#000000] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          Prescrizione della seduta di corsa
-                        </label>
-                        <textarea
-                          id={`live-run-rx-${ex.id}`}
-                          rows={3}
-                          value={ex.runningConfig?.prescription ?? runningPrescription}
-                          onChange={(e) =>
+                          <Navigation strokeWidth={2} className="w-3.5 h-3.5 shrink-0" />
+                          <span>Avvia Corsa Live</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gpxTargetExIdRef.current = ex.id;
+                            gpxInputRef.current?.click();
+                          }}
+                          className="w-full min-w-0 h-10 px-3 rounded-[10px] bg-[#F5F7FA] hover:bg-slate-200/80 dark:bg-[#1C1C1E] dark:hover:bg-[#2C2C2E] border border-slate-200/90 dark:border-[#2C2C2E] text-slate-800 dark:text-white text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <FileUp strokeWidth={1.9} className="w-3.5 h-3.5 shrink-0 text-emerald-700 dark:text-[#10B981]" />
+                          <span>Importa .GPX / .TCX</span>
+                        </button>
+                      </div>
+
+                      {feedback && (
+                        <div
+                          role={feedback.kind === 'error' ? 'alert' : 'status'}
+                          className={`w-full min-w-0 rounded-[10px] border px-3 py-2 text-[12px] flex items-start gap-2 leading-snug ${
+                            feedback.kind === 'ok'
+                              ? 'bg-emerald-50/80 dark:bg-[#10B981]/10 border-emerald-200/90 dark:border-[#10B981]/30 text-emerald-800 dark:text-[#10B981]'
+                              : feedback.kind === 'error'
+                              ? 'bg-red-50/80 dark:bg-[#EF4444]/10 border-red-200/90 dark:border-[#EF4444]/30 text-red-700 dark:text-[#EF4444]'
+                              : 'bg-blue-50/70 dark:bg-[#3B82F6]/10 border-blue-200/90 dark:border-[#3B82F6]/30 text-slate-700 dark:text-[#D4D4D8]'
+                          }`}
+                        >
+                          <Info strokeWidth={1.8} className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span className="min-w-0 break-words">{feedback.text}</span>
+                        </div>
+                      )}
+
+                      {/* Structured Running Log Metrics (Manual / Post-GPS / Post-Import) */}
+                      <div className="w-full min-w-0 pt-2 border-t border-slate-200/80 dark:border-[#222225] space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-700 dark:text-[#D4D4D8]">
+                            Dati Corsa rilevati o manuali (es. tapis roulant / outdoor)
+                          </span>
+                          {sourceLabel && (
+                            <span className="inline-flex items-center gap-1 rounded-[6px] bg-emerald-50 dark:bg-[#10B981]/15 border border-emerald-200/90 dark:border-[#10B981]/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-[#10B981]">
+                              {sourceLabel}
+                              {ex.runningLog?.sourceActivityName
+                                ? ` · ${ex.runningLog.sourceActivityName}`
+                                : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        <RunningMetricsEditor
+                          mode="log"
+                          value={currentLogMetrics}
+                          onChange={(nextMetrics) => {
+                            const durSec = parseDurationToSeconds(nextMetrics.durationText);
                             updateExercise(ex.id, {
-                              runningConfig: {
-                                ...(ex.runningConfig ?? createDefaultRunningConfig()),
-                                prescription: e.target.value,
+                              runningLog: {
+                                ...(ex.runningLog ?? {}),
+                                distanceKm: nextMetrics.distanceKm,
+                                durationText: nextMetrics.durationText,
+                                durationSeconds: durSec ?? undefined,
+                                paceMinPerKm: nextMetrics.paceMinPerKm,
+                                avgSpeedKmh: nextMetrics.avgSpeedKmh,
+                                avgHrBpm: nextMetrics.avgHrBpm,
+                                maxHrBpm: nextMetrics.maxHrBpm,
+                                elevationGainM: nextMetrics.elevationGainM,
+                                rpe: nextMetrics.rpe,
+                                source: ex.runningLog?.source ?? 'manual',
                               },
-                            })
-                          }
-                          placeholder={`Es. "Corsa continua in Z3, 60% HRmax" oppure "10' riscaldamento Z1 + 6x1000m in Z4 rec. 2' jogging + 5' defaticamento"`}
-                          className="w-full min-h-[96px] rounded-xl bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] focus:border-[#2563EB] dark:focus:border-[#3B82F6] p-3 text-[13px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/50 focus:outline-none resize-y transition-colors"
+                            });
+                          }}
                         />
                       </div>
-                    )}
 
-                    {ex.sets[0] && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSetComplete(ex, ex.sets[0])}
-                        aria-pressed={ex.sets[0].completed}
-                        className={`w-full h-11 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                          ex.sets[0].completed
-                            ? 'bg-[#10B981] text-white'
-                            : 'bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E]'
-                        }`}
-                      >
-                        <Check className="w-4 h-4" strokeWidth={2.25} />
-                        <span>
-                          {ex.sets[0].completed
-                            ? 'Corsa completata'
-                            : 'Segna sessione corsa completata'}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
+                      {ex.sets[0] && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSetComplete(ex, ex.sets[0])}
+                          aria-pressed={ex.sets[0].completed}
+                          className={`w-full h-11 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                            ex.sets[0].completed
+                              ? 'bg-[#10B981] text-white'
+                              : 'bg-slate-100/90 dark:bg-[#1C1C1E] text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-200/80 dark:hover:bg-[#2C2C2E]'
+                          }`}
+                        >
+                          <Check className="w-4 h-4" strokeWidth={2.25} />
+                          <span>
+                            {ex.sets[0].completed
+                              ? 'Corsa completata'
+                              : 'Segna sessione corsa completata'}
+                          </span>
+                        </button>
+                      )}
+
+                      {/* Bind modal handlers cleanly via outer modals below */}
+                      {liveRunExerciseId === ex.id && (
+                        <LiveRunningModal
+                          open
+                          sessionTitle={ex.name}
+                          targetSummary={
+                            targetChips.length > 0
+                              ? targetChips.map((c) => `${c.value}`).join(' · ')
+                              : runningPrescription || undefined
+                          }
+                          onClose={() => setLiveRunExerciseId(null)}
+                          onSaveRun={(runLog) => {
+                            applyRunningLogAndComplete(
+                              runLog,
+                              'Corsa Live salvata con successo nei parametri della seduta.'
+                            );
+                            setLiveRunExerciseId(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* ========================================================= */}
                 {/* ADAPTIVE BODY 3: POTENZA / PLIOMETRIA                     */}
@@ -1626,6 +1825,87 @@ export function LiveSessionSubTab({
           </div>
         </div>
       )}
+      {/* Hidden .GPX / .TCX File Picker for Corsa sessions */}
+      <input
+        ref={gpxInputRef}
+        type="file"
+        accept=".gpx,.tcx,.xml,application/gpx+xml,application/xml,text/xml"
+        aria-label="Importa file GPX o TCX"
+        className="sr-only"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          const targetExId = gpxTargetExIdRef.current;
+          e.target.value = '';
+          if (!file || !targetExId || !activeWorkout) return;
+
+          if (file.size > 15 * 1024 * 1024) {
+            setRunningFeedbackByExId((prev) => ({
+              ...prev,
+              [targetExId]: {
+                kind: 'error',
+                text: 'Il file selezionato supera i 15 MB massimi supportati.',
+              },
+            }));
+            return;
+          }
+
+          try {
+            const text = await file.text();
+            const parsed = parseRunningXmlFile(text, file.name);
+            const nextLog: RunningLog = {
+              distanceKm: parsed.distanceKm,
+              durationSeconds: parsed.durationSeconds,
+              durationText: parsed.durationText,
+              paceMinPerKm: parsed.paceMinPerKm,
+              avgSpeedKmh: parsed.avgSpeedKmh,
+              elevationGainM: parsed.elevationGainM,
+              avgHrBpm: parsed.avgHrBpm,
+              maxHrBpm: parsed.maxHrBpm,
+              source: parsed.source,
+              ...(parsed.activityName ? { sourceActivityName: parsed.activityName } : {}),
+            };
+
+            onChangeActiveWorkout({
+              ...activeWorkout,
+              exercises: activeWorkout.exercises.map((item) => {
+                if (item.id !== targetExId) return item;
+                const updatedSets =
+                  item.sets.length > 0
+                    ? item.sets.map((s, idx) =>
+                        idx === 0 ? { ...s, completed: true } : s
+                      )
+                    : [{ ...createEmptySetLog('working'), completed: true }];
+                return {
+                  ...item,
+                  runningLog: nextLog,
+                  sets: updatedSets,
+                };
+              }),
+            });
+
+            setRunningFeedbackByExId((prev) => ({
+              ...prev,
+              [targetExId]: {
+                kind: 'ok',
+                text: `File .${parsed.source.toUpperCase()} importato (${parsed.distanceKm || '0'} km${
+                  parsed.durationText ? ` · ${parsed.durationText}` : ''
+                }${parsed.avgHrBpm ? ` · FC media ${parsed.avgHrBpm} bpm` : ''}).`,
+              },
+            }));
+          } catch (err) {
+            setRunningFeedbackByExId((prev) => ({
+              ...prev,
+              [targetExId]: {
+                kind: 'error',
+                text:
+                  err instanceof Error
+                    ? err.message
+                    : 'Errore durante la lettura del file .GPX / .TCX.',
+              },
+            }));
+          }
+        }}
+      />
     </div>
   );
 }

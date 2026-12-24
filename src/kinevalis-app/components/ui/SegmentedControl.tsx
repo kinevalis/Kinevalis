@@ -1,4 +1,5 @@
 import React from 'react';
+import { useKvoTheme } from '../../context/KvoThemeContext';
 
 export type SectionAccent = 'neutral' | 'blue' | 'orange' | 'emerald';
 
@@ -48,14 +49,50 @@ export function SegmentedControl<T extends string>({
   accent = 'neutral',
   ariaLabel,
 }: SegmentedControlProps<T>) {
+  const { isKvoTheme, palette } = useKvoTheme();
   const colsClass = GRID_COLS_CLASS[items.length] ?? 'grid-cols-3';
   const activeTextClass = ACTIVE_TEXT_BY_ACCENT[accent];
   const indicatorBgClass = INDICATOR_BG_BY_ACCENT[accent];
+
+  const kvoAccentColor =
+    accent === 'blue'
+      ? palette.valutazione
+      : accent === 'orange'
+      ? palette.allenamento
+      : accent === 'emerald'
+      ? palette.nutrizione
+      : palette.textPrimary;
+
+  const kvoAccentSoft =
+    accent === 'blue'
+      ? palette.valutazioneSoft
+      : accent === 'orange'
+      ? palette.allenamentoSoft
+      : accent === 'emerald'
+      ? palette.nutrizioneSoft
+      : palette.cardBg;
+
+  const kvoAccentBorder =
+    accent === 'blue'
+      ? palette.valutazione
+      : accent === 'orange'
+      ? palette.allenamento
+      : accent === 'emerald'
+      ? palette.nutrizione
+      : palette.cardBorder;
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
+      style={
+        isKvoTheme
+          ? {
+              backgroundColor: palette.subBg,
+              borderColor: palette.cardBorder,
+            }
+          : undefined
+      }
       className={`grid ${colsClass} gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225]`}
     >
       {items.map((item) => {
@@ -67,8 +104,26 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
+            style={
+              isKvoTheme
+                ? active
+                  ? {
+                      backgroundColor: kvoAccentSoft,
+                      borderColor: kvoAccentBorder,
+                      color: kvoAccentColor,
+                    }
+                  : {
+                      color: palette.textSecondary,
+                      borderColor: 'transparent',
+                    }
+                : undefined
+            }
             className={`min-h-[40px] px-2 rounded-[9px] text-xs sm:text-[13px] inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap truncate cursor-pointer ${
-              active
+              isKvoTheme
+                ? active
+                  ? 'border font-semibold'
+                  : 'border border-transparent font-medium hover:opacity-90'
+                : active
                 ? `bg-white dark:bg-[#1C1C1E] shadow-sm dark:shadow-none ${activeTextClass} font-semibold`
                 : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white font-medium'
             }`}
@@ -83,6 +138,7 @@ export function SegmentedControl<T extends string>({
             )}
             {item.indicator && !active && (
               <span
+                style={isKvoTheme ? { backgroundColor: kvoAccentColor } : undefined}
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${indicatorBgClass}`}
                 aria-hidden="true"
               />

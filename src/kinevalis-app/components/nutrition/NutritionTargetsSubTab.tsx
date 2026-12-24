@@ -4,8 +4,13 @@ import {
   Check,
   Clock,
   Lock,
+  Plus,
   RotateCcw,
+  Search,
   ShieldAlert,
+  Sparkles,
+  Trash2,
+  X,
 } from 'lucide-react';
 import type { ClientProfile } from '../../types/anthropometry';
 import type {
@@ -17,7 +22,9 @@ import type {
   EmpiricalWindowDays,
   EnergyManagementConfig,
   EnergyPhase,
+  FactorialActivityEntry,
   FatTargetMode,
+  LafLevel,
   NutritionTargetConfig,
   PregnancyStatus,
   SubjectLevel,
@@ -42,14 +49,18 @@ import {
   calculateMetSessionKcal,
   cleanSportActivityLabel,
   computeNutritionCascade,
+  DEFAULT_FACTORIAL_ACTIVITIES,
   evaluateBmrReliability,
   FACTORIAL_ACTIVITIES,
   FAO_FEMALE_FALLBACK_NOTE,
   getEffectiveWaterTargetMl,
   getLatestClientBiometrics,
   LAF_OPTIONS,
+  MAX_CUSTOM_LAF,
+  MIN_CUSTOM_LAF,
   PREGNANCY_STATUS_OPTIONS,
   PREGNANCY_WEIGHT_GAIN_RANGES,
+  sanitizeCustomLafValue,
   type NutritionCascadeResult,
 } from '../../utils/nutrition';
 import {
@@ -63,6 +74,7 @@ import { EmpiricalTdeeCard } from './EmpiricalTdeeCard';
 
 interface NutritionTargetsSubTabProps {
   client: ClientProfile;
+  isPersonalProfile?: boolean;
   safetyEval: SafetyEvaluation;
   onUpdateNutrition: (updater: (prev: ClientNutritionState) => ClientNutritionState) => void;
   onGoToWellness: () => void;
@@ -99,12 +111,29 @@ function formatDecimalDraft(val: number, maxDecimals = 2): string {
   return String(rounded);
 }
 
+function splitHoursToHm(hours: number): { h: number; m: number } {
+  const totalMin = Math.max(0, Math.min(1440, Math.round(hours * 60)));
+  return {
+    h: Math.floor(totalMin / 60),
+    m: totalMin % 60,
+  };
+}
+
+function formatTotalMinutesAsHm(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 export function NutritionTargetsSubTab({
   client,
+  isPersonalProfile = false,
   safetyEval,
   onUpdateNutrition,
   onGoToWellness,
 }: NutritionTargetsSubTabProps) {
+  const isPersonal = Boolean(isPersonalProfile || client.isOperatorPersonalProfile);
   const cfg = client.nutrition.targetConfig;
   const eCfg = client.nutrition.energySafety.config;
   const biometrics = useMemo(() => getLatestClientBiometrics(client), [client]);
@@ -115,6 +144,18 @@ export function NutritionTargetsSubTab({
   const [fallbackAge, setFallbackAge] = useState<string>('30');
 
   const [pendingSedentaryBulk, setPendingSedentaryBulk] = useState<boolean>(false);
+
+  // Operator Personal Profile direct DET editing states (Custom LAF + 24h Factorial picker)
+  const [customLafDraft, setCustomLafDraft] = useState<string>(() =>
+    cfg.customLafValue != null ? formatDecimalDraft(cfg.customLafValue, 2) : ''
+  );
+  const [customLafError, setCustomLafError] = useState<string | null>(null);
+  const [personalFactorialPickerOpen, setPersonalFactorialPickerOpen] =
+    useState<boolean>(false);
+  const [personalFactorialSearch, setPersonalFactorialSearch] = useState<string>('');
+  const [personalFactorialCategory, setPersonalFactorialCategory] = useState<
+    'Tutte' | 'Quotidiane' | 'Sport'
+  >('Tutte');
 
   // Smooth decimal draft inputs for macro parameters
   const [larnProteinDraft, setLarnProteinDraft] = useState<string>(() =>
@@ -136,6 +177,13 @@ export function NutritionTargetsSubTab({
     setAthleteFatGPerKgDraft(formatDecimalDraft(cfg.athleteFatGPerKg, 2));
     setAthleteFatPctDraft(String(Math.round(cfg.athleteFatPercent)));
   }, [client.id]);
+
+  useEffect(() => {
+    setCustomLafDraft(
+      cfg.customLafValue != null ? formatDecimalDraft(cfg.customLafValue, 2) : ''
+    );
+    setCustomLafError(null);
+  }, [client.id, cfg.customLafValue]);
 
   const fallbackWeightExceedsMax = exceedsNumericLimit(
     fallbackWeight,
@@ -232,6 +280,7 @@ export function NutritionTargetsSubTab({
         targetConfig: cfg,
         energyConfig: eCfg,
         energyExpenditureCompleted: client.nutrition.energyExpenditureCompleted === true,
+        isPersonalProfile: isPersonal,
         empiricalTdeeKcal: resolvedEmpiricalTdeeKcal,
       }),
     [
@@ -244,6 +293,7 @@ export function NutritionTargetsSubTab({
       cfg,
       eCfg,
       client.nutrition.energyExpenditureCompleted,
+      isPersonal,
       resolvedEmpiricalTdeeKcal,
     ]
   );
@@ -464,7 +514,11 @@ export function NutritionTargetsSubTab({
     energyPatch?: Partial<EnergyManagementConfig>,
     extraEnergySafetyUpdater?: (
       prevEs: ClientNutritionState['energySafety']
-    ) => ClientNutritionState['energySafety']
+    ) => ClientNutritionState['energySafety'],
+    energyMeta?: {
+      energyExpenditureCompleted: boolean;
+      energyExpenditureUpdatedAt: string;
+    }
   ) => {
     const nowIso = new Date().toISOString();
     onUpdateNutrition((prev) => {
@@ -483,6 +537,9 @@ export function NutritionTargetsSubTab({
           : prev.energySafety),
         config: nextEnergyBase,
       };
+      const nextEnergyCompleted = energyMeta
+        ? energyMeta.energyExpenditureCompleted
+        : prev.energyExpenditureCompleted === true;
 
       const nextCascade = computeNutritionCascade({
         sex: biometrics.sex,
@@ -493,7 +550,8 @@ export function NutritionTargetsSubTab({
         ffmKg: biometrics.ffmKg,
         targetConfig: nextTargetBase,
         energyConfig: nextEnergyBase,
-        energyExpenditureCompleted: prev.energyExpenditureCompleted === true,
+        energyExpenditureCompleted: nextEnergyCompleted,
+        isPersonalProfile: isPersonal,
         empiricalTdeeKcal:
           nextTargetBase.empiricalTdeeKcal ?? resolvedEmpiricalTdeeKcal,
       });
@@ -517,6 +575,7 @@ export function NutritionTargetsSubTab({
 
       return {
         ...prev,
+        ...(energyMeta ?? {}),
         targetConfig: finalTargetConfig,
         energySafety: nextEsBase,
       };
@@ -593,7 +652,232 @@ export function NutritionTargetsSubTab({
       }
       return;
     }
+    if (isPersonal && nextMode === 'laf') {
+      commitWithCascade(
+        { detMode: 'laf' },
+        undefined,
+        undefined,
+        {
+          energyExpenditureCompleted: true,
+          energyExpenditureUpdatedAt: new Date().toISOString(),
+        }
+      );
+      return;
+    }
     commitWithCascade({ detMode: nextMode });
+  };
+
+  // Operator Personal Profile direct LAF & Factorial 24h handlers
+  const personalFactorialTotalMinutes = useMemo(
+    () =>
+      cfg.factorialActivities.reduce(
+        (sum, entry) => sum + Math.max(0, Math.round(entry.hours * 60)),
+        0
+      ),
+    [cfg.factorialActivities]
+  );
+
+  const personalFactorialRemainingMinutes = 1440 - personalFactorialTotalMinutes;
+
+  const personalCustomLafPreview = useMemo(() => {
+    const raw = customLafDraft.trim().replace(',', '.');
+    if (!raw) return null;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return null;
+    return sanitizeCustomLafValue(parsed);
+  }, [customLafDraft]);
+
+  const personalAvailableActivities = useMemo(() => {
+    const existingIds = new Set(cfg.factorialActivities.map((e) => e.activityId));
+    const q = personalFactorialSearch.trim().toLowerCase();
+    return FACTORIAL_ACTIVITIES.filter((act) => {
+      if (existingIds.has(act.id)) return false;
+      if (
+        personalFactorialCategory !== 'Tutte' &&
+        act.category !== personalFactorialCategory
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        act.label.toLowerCase().includes(q) ||
+        act.category.toLowerCase().includes(q)
+      );
+    });
+  }, [
+    cfg.factorialActivities,
+    personalFactorialCategory,
+    personalFactorialSearch,
+  ]);
+
+  const handlePersonalSelectLaf = (level: LafLevel) => {
+    if (!isPersonal) return;
+    setCustomLafError(null);
+    setCustomLafDraft('');
+    commitWithCascade(
+      {
+        detMode: 'laf',
+        lafLevel: level,
+        customLafValue: null,
+      },
+      undefined,
+      undefined,
+      {
+        energyExpenditureCompleted: true,
+        energyExpenditureUpdatedAt: new Date().toISOString(),
+      }
+    );
+  };
+
+  const handlePersonalApplyCustomLaf = () => {
+    if (!isPersonal) return;
+    const normalized = customLafDraft.trim().replace(',', '.');
+    if (!normalized) {
+      setCustomLafError(
+        `Inserisci un valore numerico tra ${MIN_CUSTOM_LAF.toFixed(2).replace('.', ',')} e ${MAX_CUSTOM_LAF.toFixed(2).replace('.', ',')}.`
+      );
+      return;
+    }
+    const parsed = Number(normalized);
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < MIN_CUSTOM_LAF ||
+      parsed > MAX_CUSTOM_LAF
+    ) {
+      setCustomLafError(
+        `Il valore LAF deve essere compreso tra ${MIN_CUSTOM_LAF.toFixed(2).replace('.', ',')} e ${MAX_CUSTOM_LAF.toFixed(2).replace('.', ',')}.`
+      );
+      return;
+    }
+    const cleanVal = Number(parsed.toFixed(2));
+    setCustomLafError(null);
+    setCustomLafDraft(formatDecimalDraft(cleanVal, 2));
+    commitWithCascade(
+      {
+        detMode: 'laf',
+        customLafValue: cleanVal,
+      },
+      undefined,
+      undefined,
+      {
+        energyExpenditureCompleted: true,
+        energyExpenditureUpdatedAt: new Date().toISOString(),
+      }
+    );
+  };
+
+  const handlePersonalClearCustomLaf = () => {
+    if (!isPersonal) return;
+    setCustomLafError(null);
+    setCustomLafDraft('');
+    commitWithCascade(
+      {
+        detMode: 'laf',
+        customLafValue: null,
+      },
+      undefined,
+      undefined,
+      {
+        energyExpenditureCompleted: true,
+        energyExpenditureUpdatedAt: new Date().toISOString(),
+      }
+    );
+  };
+
+  const commitPersonalFactorialActivities = (
+    nextList: FactorialActivityEntry[]
+  ) => {
+    if (!isPersonal) return;
+    const totalMin = nextList.reduce(
+      (sum, entry) => sum + Math.max(0, Math.round(entry.hours * 60)),
+      0
+    );
+    commitWithCascade(
+      {
+        detMode: 'factorial',
+        factorialActivities: nextList,
+      },
+      undefined,
+      undefined,
+      {
+        energyExpenditureCompleted: totalMin > 0,
+        energyExpenditureUpdatedAt: new Date().toISOString(),
+      }
+    );
+  };
+
+  const handlePersonalFactorialTimeChange = (
+    activityId: string,
+    rawH: number,
+    rawM: number
+  ) => {
+    if (!isPersonal) return;
+    const h = Math.max(0, Math.min(24, Math.floor(Number.isFinite(rawH) ? rawH : 0)));
+    const m =
+      h === 24
+        ? 0
+        : Math.max(0, Math.min(59, Math.floor(Number.isFinite(rawM) ? rawM : 0)));
+    const nextHours = Number((h + m / 60).toFixed(4));
+    const nextList = cfg.factorialActivities.map((entry) =>
+      entry.activityId === activityId ? { ...entry, hours: nextHours } : entry
+    );
+    commitPersonalFactorialActivities(nextList);
+  };
+
+  const handlePersonalAddFactorialActivity = (activityId: string) => {
+    if (!isPersonal) return;
+    if (cfg.factorialActivities.some((e) => e.activityId === activityId)) return;
+    const remaining = Math.max(0, 1440 - personalFactorialTotalMinutes);
+    const defaultMinutes = remaining > 0 ? Math.min(remaining, 60) : 30;
+    const nextHours = Number((defaultMinutes / 60).toFixed(4));
+    commitPersonalFactorialActivities([
+      ...cfg.factorialActivities,
+      { activityId, hours: nextHours },
+    ]);
+  };
+
+  const handlePersonalRemoveFactorialActivity = (activityId: string) => {
+    if (!isPersonal) return;
+    commitPersonalFactorialActivities(
+      cfg.factorialActivities.filter((entry) => entry.activityId !== activityId)
+    );
+  };
+
+  const handlePersonalCompleteTo24h = () => {
+    if (!isPersonal || personalFactorialRemainingMinutes <= 0) return;
+    const addHours = personalFactorialRemainingMinutes / 60;
+    const targetId = 'seduto';
+    const existingIdx = cfg.factorialActivities.findIndex(
+      (e) => e.activityId === targetId
+    );
+    if (existingIdx >= 0) {
+      const nextList = cfg.factorialActivities.map((entry, idx) =>
+        idx === existingIdx
+          ? {
+              ...entry,
+              hours: Number(
+                Math.min(24, entry.hours + addHours).toFixed(4)
+              ),
+            }
+          : entry
+      );
+      commitPersonalFactorialActivities(nextList);
+    } else {
+      commitPersonalFactorialActivities([
+        ...cfg.factorialActivities,
+        {
+          activityId: targetId,
+          hours: Number(Math.min(24, addHours).toFixed(4)),
+        },
+      ]);
+    }
+  };
+
+  const handlePersonalLoadDefaultDay = () => {
+    if (!isPersonal) return;
+    commitPersonalFactorialActivities(
+      DEFAULT_FACTORIAL_ACTIVITIES.map((item) => ({ ...item }))
+    );
   };
 
   const handleSelectPregnancyStatus = (nextStatus: PregnancyStatus) => {
@@ -1265,63 +1549,58 @@ export function NutritionTargetsSubTab({
             </span>
           </div>
         ) : cfg.detMode === 'laf' ? (
-          <div>
-            <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
-                {clientEnergyCompleted && lafFactor !== null ? (
-                  <>
-                    LAF scelto:{' '}
-                    <span className="font-semibold text-slate-800 dark:text-white">
-                      {selectedLafOption.label}
-                    </span>{' '}
-                    <span className="font-mono font-semibold text-emerald-800 dark:text-[#10B981]">
-                      ({lafFactor.toFixed(2)})
-                    </span>
-                    {clientEnergyUpdatedLabel && (
-                      <span> · Aggiornato il {clientEnergyUpdatedLabel}</span>
-                    )}
-                  </>
-                ) : (
-                  <span>Livello di Attività Fisica (LAF · 5 livelli LARN)</span>
-                )}
-              </div>
-
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
-                <Lock strokeWidth={1.75} className="w-3 h-3" />
-                <span>Sincronizzato dal cliente</span>
-              </span>
-            </div>
-
-            {!clientEnergyCompleted ? (
-              <div className="px-4 py-6 text-center space-y-1.5">
-                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-slate-600 dark:text-[#8E8E93] mx-auto">
-                  <Clock strokeWidth={1.75} className="w-4 h-4" />
+          isPersonal ? (
+            <div>
+              <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
+                  {lafFactor !== null ? (
+                    <>
+                      LAF attivo:{' '}
+                      <span className="font-semibold text-slate-800 dark:text-white">
+                        {cfg.customLafValue != null
+                          ? 'Personalizzato'
+                          : selectedLafOption.label}
+                      </span>{' '}
+                      <span className="font-mono font-semibold text-emerald-800 dark:text-[#10B981]">
+                        ({lafFactor.toFixed(2)})
+                      </span>
+                      {clientEnergyUpdatedLabel && (
+                        <span> · Salvato il {clientEnergyUpdatedLabel}</span>
+                      )}
+                    </>
+                  ) : (
+                    <span>Livello di Attività Fisica (LAF · 5 livelli LARN)</span>
+                  )}
                 </div>
-                <p className="text-[13px] font-medium text-slate-800 dark:text-white">
-                  In attesa della compilazione del Livello di Attività Fisica (LAF) da parte del
-                  cliente in Diario alimentare.
-                </p>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] max-w-md mx-auto">
-                  Appena il cliente selezionerà il proprio livello abituale e salverà le 24 ore
-                  tipo, il livello LAF e il corrispondente indice numerico compariranno qui in
-                  sola lettura.
-                </p>
+
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-emerald-50 dark:bg-[#10B981]/10 border border-emerald-200/90 dark:border-[#10B981]/25 text-[10px] font-semibold text-emerald-800 dark:text-[#10B981] shrink-0">
+                  <Sparkles strokeWidth={1.75} className="w-3 h-3" />
+                  <span>Modifica diretta</span>
+                </span>
               </div>
-            ) : (
+
+              {/* 5 LARN LAF Interactive Levels */}
               <div
-                aria-label="Livello di Attività Fisica sincronizzato dal cliente (sola lettura)"
-                className="divide-y divide-slate-200/80 dark:divide-[#222225] select-none"
+                role="radiogroup"
+                aria-label="Seleziona Livello di Attività Fisica (LAF)"
+                className="divide-y divide-slate-200/80 dark:divide-[#222225]"
               >
                 {LAF_OPTIONS.map((opt) => {
-                  const selected = selectedLafOption.id === opt.id;
+                  const selected =
+                    cfg.customLafValue == null && selectedLafOption.id === opt.id;
                   const val = biometrics.sex === 'M' ? opt.male : opt.female;
                   const estDet = bmrKcal ? Math.round(bmrKcal * val) : null;
                   return (
-                    <div
+                    <button
                       key={opt.id}
-                      aria-disabled="true"
-                      className={`w-full px-4 py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between cursor-not-allowed ${
-                        selected ? 'bg-[#F5F7FA] dark:bg-[#1C1C1E]' : 'opacity-45'
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => handlePersonalSelectLaf(opt.id)}
+                      className={`w-full text-left px-4 py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-emerald-50/60 dark:bg-[#10B981]/[0.08]'
+                          : 'hover:bg-[#F5F7FA] dark:hover:bg-[#1C1C1E]/60'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -1329,8 +1608,8 @@ export function NutritionTargetsSubTab({
                           <span
                             className={`text-sm font-semibold leading-snug ${
                               selected
-                                ? 'text-slate-800 dark:text-white'
-                                : 'text-slate-600 dark:text-[#8E8E93]'
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-700 dark:text-[#D1D1D6]'
                             }`}
                           >
                             {opt.label}
@@ -1349,22 +1628,562 @@ export function NutritionTargetsSubTab({
                           {opt.description}
                         </div>
                       </div>
-                      {selected && (
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
-                            {estDet !== null ? `${estDet.toLocaleString('it-IT')} kcal` : '—'}
-                          </span>
-                          <Check
-                            strokeWidth={2}
-                            className="w-4 h-4 text-emerald-800 dark:text-[#10B981]"
-                          />
-                        </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`text-sm font-semibold tabular-nums ${
+                            selected
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-slate-600 dark:text-[#8E8E93]'
+                          }`}
+                        >
+                          {estDet !== null ? `${estDet.toLocaleString('it-IT')} kcal` : '—'}
+                        </span>
+                        <span
+                          className={`inline-flex items-center justify-center w-5 h-5 rounded-full border transition-colors ${
+                            selected
+                              ? 'bg-[#059669] dark:bg-[#10B981] border-[#059669] dark:border-[#10B981] text-white dark:text-[#0B0B0C]'
+                              : 'border-slate-300 dark:border-[#3A3A3C]'
+                          }`}
+                        >
+                          {selected && <Check strokeWidth={2.5} className="w-3 h-3" />}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Custom Numeric LAF Input */}
+              <div className="px-4 py-3.5 border-t border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#161618] space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-white">
+                      Valore LAF personalizzato
+                    </div>
+                    <div className="text-[11px] text-slate-600 dark:text-[#8E8E93]">
+                      Inserisci un coefficiente manuale tra{' '}
+                      {MIN_CUSTOM_LAF.toFixed(2).replace('.', ',')} e{' '}
+                      {MAX_CUSTOM_LAF.toFixed(2).replace('.', ',')} (es. 1,68)
+                    </div>
+                  </div>
+                  {cfg.customLafValue != null && (
+                    <button
+                      type="button"
+                      onClick={handlePersonalClearCustomLaf}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    >
+                      <RotateCcw strokeWidth={1.75} className="w-3 h-3" />
+                      <span>Usa livelli LARN</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[140px] max-w-[200px]">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={customLafDraft}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handlePersonalApplyCustomLaf();
+                          return;
+                        }
+                        blockInvalidNumericKeyDown(e, true);
+                      }}
+                      onChange={(e) => {
+                        setCustomLafError(null);
+                        setCustomLafDraft(sanitizeDecimalInput(e.target.value));
+                      }}
+                      placeholder={
+                        lafFactor !== null ? lafFactor.toFixed(2) : '1.60'
+                      }
+                      aria-label="Valore LAF personalizzato"
+                      className={`w-full h-9 px-3 rounded-[8px] bg-white dark:bg-[#111113] border text-sm font-semibold tabular-nums text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#636366] focus:outline-none ${
+                        customLafError
+                          ? 'border-[#DC2626] dark:border-[#EF4444]'
+                          : 'border-slate-200/90 dark:border-[#2C2C2E] focus:border-[#059669] dark:focus:border-[#10B981]'
+                      }`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePersonalApplyCustomLaf}
+                    className="h-9 px-3.5 rounded-[8px] bg-[#059669] dark:bg-[#10B981] hover:bg-[#047857] dark:hover:bg-[#34D399] text-white dark:text-[#0B0B0C] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Applica LAF
+                  </button>
+                  {personalCustomLafPreview !== null && bmrKcal !== null && (
+                    <span className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93]">
+                      Anteprima:{' '}
+                      <strong className="text-emerald-800 dark:text-[#10B981]">
+                        {Math.round(
+                          bmrKcal * personalCustomLafPreview
+                        ).toLocaleString('it-IT')}{' '}
+                        kcal/die
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                {customLafError && (
+                  <p
+                    role="alert"
+                    className="text-[11px] font-medium text-red-700 dark:text-[#EF4444]"
+                  >
+                    {customLafError}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
+                  {clientEnergyCompleted && lafFactor !== null ? (
+                    <>
+                      LAF scelto:{' '}
+                      <span className="font-semibold text-slate-800 dark:text-white">
+                        {selectedLafOption.label}
+                      </span>{' '}
+                      <span className="font-mono font-semibold text-emerald-800 dark:text-[#10B981]">
+                        ({lafFactor.toFixed(2)})
+                      </span>
+                      {clientEnergyUpdatedLabel && (
+                        <span> · Aggiornato il {clientEnergyUpdatedLabel}</span>
                       )}
+                    </>
+                  ) : (
+                    <span>Livello di Attività Fisica (LAF · 5 livelli LARN)</span>
+                  )}
+                </div>
+
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#222225] shadow-sm dark:shadow-none text-[10px] font-semibold text-slate-600 dark:text-[#8E8E93] shrink-0">
+                  <Lock strokeWidth={1.75} className="w-3 h-3" />
+                  <span>Sincronizzato dal cliente</span>
+                </span>
+              </div>
+
+              {!clientEnergyCompleted ? (
+                <div className="px-4 py-6 text-center space-y-1.5">
+                  <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-slate-600 dark:text-[#8E8E93] mx-auto">
+                    <Clock strokeWidth={1.75} className="w-4 h-4" />
+                  </div>
+                  <p className="text-[13px] font-medium text-slate-800 dark:text-white">
+                    In attesa della compilazione del Livello di Attività Fisica (LAF) da parte del
+                    cliente in Diario alimentare.
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] max-w-md mx-auto">
+                    Appena il cliente selezionerà il proprio livello abituale e salverà le 24 ore
+                    tipo, il livello LAF e il corrispondente indice numerico compariranno qui in
+                    sola lettura.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  aria-label="Livello di Attività Fisica sincronizzato dal cliente (sola lettura)"
+                  className="divide-y divide-slate-200/80 dark:divide-[#222225] select-none"
+                >
+                  {LAF_OPTIONS.map((opt) => {
+                    const selected = selectedLafOption.id === opt.id;
+                    const val = biometrics.sex === 'M' ? opt.male : opt.female;
+                    const estDet = bmrKcal ? Math.round(bmrKcal * val) : null;
+                    return (
+                      <div
+                        key={opt.id}
+                        aria-disabled="true"
+                        className={`w-full px-4 py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between cursor-not-allowed ${
+                          selected ? 'bg-[#F5F7FA] dark:bg-[#1C1C1E]' : 'opacity-45'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span
+                              className={`text-sm font-semibold leading-snug ${
+                                selected
+                                  ? 'text-slate-800 dark:text-white'
+                                  : 'text-slate-600 dark:text-[#8E8E93]'
+                              }`}
+                            >
+                              {opt.label}
+                            </span>
+                            <span
+                              className={`text-xs font-mono tabular-nums shrink-0 ${
+                                selected
+                                  ? 'text-emerald-800 dark:text-[#10B981] font-semibold'
+                                  : 'text-slate-600 dark:text-[#8E8E93]'
+                              }`}
+                            >
+                              LAF {val.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="text-xs text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-1 break-words">
+                            {opt.description}
+                          </div>
+                        </div>
+                        {selected && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-sm font-semibold tabular-nums text-slate-800 dark:text-white">
+                              {estDet !== null ? `${estDet.toLocaleString('it-IT')} kcal` : '—'}
+                            </span>
+                            <Check
+                              strokeWidth={2}
+                              className="w-4 h-4 text-emerald-800 dark:text-[#10B981]"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        ) : isPersonal ? (
+          <div>
+            {/* Personal Profile 24h Factorial Header */}
+            <div className="px-4 py-2.5 bg-slate-100/75 dark:bg-[#1C1C1E]/50 border-b border-slate-200/90 dark:border-[#222225] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-[#8E8E93] tabular-nums">
+                <span>
+                  Tempo assegnato:{' '}
+                  <strong
+                    className={
+                      personalFactorialTotalMinutes === 1440
+                        ? 'text-emerald-800 dark:text-[#10B981]'
+                        : personalFactorialTotalMinutes > 1440
+                        ? 'text-red-700 dark:text-[#EF4444]'
+                        : 'text-[#D97706] dark:text-[#FBBF24]'
+                    }
+                  >
+                    {formatTotalMinutesAsHm(personalFactorialTotalMinutes)} / 24:00
+                  </strong>
+                </span>
+                {personalFactorialRemainingMinutes > 0 && (
+                  <span className="text-[11px] font-medium text-[#D97706] dark:text-[#FBBF24]">
+                    · Mancano {formatTotalMinutesAsHm(personalFactorialRemainingMinutes)}
+                  </span>
+                )}
+                {personalFactorialRemainingMinutes === 0 && (
+                  <span className="text-[11px] font-medium text-emerald-800 dark:text-[#10B981]">
+                    · Giornata completa
+                  </span>
+                )}
+                {personalFactorialRemainingMinutes < 0 && (
+                  <span className="text-[11px] font-medium text-red-700 dark:text-[#EF4444]">
+                    · Eccesso +{formatTotalMinutesAsHm(Math.abs(personalFactorialRemainingMinutes))}
+                  </span>
+                )}
+                {clientEnergyUpdatedLabel && (
+                  <span className="hidden sm:inline">
+                    · Salvato il {clientEnergyUpdatedLabel}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {personalFactorialTotalMinutes > 0 &&
+                  personalFactorialRemainingMinutes > 0 && (
+                    <button
+                      type="button"
+                      onClick={handlePersonalCompleteTo24h}
+                      className="px-2 py-0.5 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] text-[10px] font-semibold text-slate-700 dark:text-white hover:border-[#059669] dark:hover:border-[#10B981] transition-colors cursor-pointer"
+                    >
+                      Completa a 24:00
+                    </button>
+                  )}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-emerald-50 dark:bg-[#10B981]/10 border border-emerald-200/90 dark:border-[#10B981]/25 text-[10px] font-semibold text-emerald-800 dark:text-[#10B981]">
+                  <Sparkles strokeWidth={1.75} className="w-3 h-3" />
+                  <span>Modifica diretta</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Active 24h Factorial Activities Editor */}
+            {cfg.factorialActivities.length === 0 ? (
+              <div className="px-4 py-6 text-center space-y-3">
+                <div className="inline-flex items-center justify-center h-9 w-9 rounded-[10px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#222225] text-emerald-800 dark:text-[#10B981] mx-auto">
+                  <Clock strokeWidth={1.75} className="w-4 h-4" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[13px] font-medium text-slate-800 dark:text-white">
+                    Compila la tua giornata tipo sulle 24 ore
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#8E8E93] max-w-md mx-auto">
+                    Aggiungi le attività quotidiane e sportive con ore e minuti oppure carica una
+                    giornata base modificabile. Il DET e il LAF medio si aggiornano e si salvano in
+                    automatico.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePersonalLoadDefaultDay}
+                    className="h-9 px-3.5 rounded-[8px] bg-[#059669] dark:bg-[#10B981] hover:bg-[#047857] dark:hover:bg-[#34D399] text-white dark:text-[#0B0B0C] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Carica giornata base (24:00)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPersonalFactorialPickerOpen(true)}
+                    className="h-9 px-3.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-white hover:border-[#059669] dark:hover:border-[#10B981] transition-colors cursor-pointer"
+                  >
+                    Aggiungi attività
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/80 dark:divide-[#222225]">
+                {cfg.factorialActivities.map((entry) => {
+                  const def = FACTORIAL_ACTIVITIES.find((a) => a.id === entry.activityId);
+                  if (!def) return null;
+                  const { h, m } = splitHoursToHm(entry.hours);
+                  const exp = calculateFactorialActivityExpenditure({
+                    def,
+                    hours: entry.hours,
+                    sex: biometrics.sex,
+                    bmrKcal,
+                    weightKg: effectiveWeight > 0 ? effectiveWeight : null,
+                  });
+                  return (
+                    <div
+                      key={entry.activityId}
+                      className="px-4 py-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13.5px] font-medium text-slate-800 dark:text-white leading-snug break-words">
+                          {def.label}
+                        </div>
+                        <div className="text-xs tabular-nums text-slate-600 dark:text-[#8E8E93] leading-relaxed mt-0.5">
+                          {exp.energyModel === 'met' && exp.met !== null ? (
+                            <>
+                              {def.category} ·{' '}
+                              <span className="font-medium text-slate-800 dark:text-white">
+                                {exp.met.toLocaleString('it-IT')} MET
+                              </span>
+                              {exp.index !== null && (
+                                <> · Indice eq. {exp.index.toFixed(2)}</>
+                              )}
+                              {' · '}
+                              <span
+                                className={
+                                  exp.kcal !== null
+                                    ? 'font-medium text-emerald-800 dark:text-[#10B981]'
+                                    : ''
+                                }
+                              >
+                                {exp.kcal !== null
+                                  ? `${exp.kcal.toLocaleString('it-IT')} kcal`
+                                  : '— kcal'}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              {def.category} · Indice{' '}
+                              {exp.index !== null ? exp.index.toFixed(2) : '—'} ·{' '}
+                              <span
+                                className={
+                                  exp.kcal !== null
+                                    ? 'font-medium text-emerald-800 dark:text-[#10B981]'
+                                    : ''
+                                }
+                              >
+                                {exp.kcal !== null
+                                  ? `${exp.kcal.toLocaleString('it-IT')} kcal`
+                                  : '— kcal'}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {exp.energyModel === 'fao_par' &&
+                          biometrics.sex === 'F' &&
+                          def.femaleUsesMaleRef && (
+                            <div className="text-[10px] leading-snug text-slate-600 dark:text-[#8E8E93] mt-0.5">
+                              {FAO_FEMALE_FALLBACK_NOTE}
+                            </div>
+                          )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={String(h)}
+                            onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
+                            onChange={(e) => {
+                              const cleaned = sanitizeIntegerInput(
+                                e.target.value,
+                                24,
+                                String(h)
+                              );
+                              const nextH = cleaned === '' ? 0 : Number(cleaned);
+                              handlePersonalFactorialTimeChange(
+                                entry.activityId,
+                                nextH,
+                                nextH === 24 ? 0 : m
+                              );
+                            }}
+                            aria-label={`Ore per ${def.label}`}
+                            className="w-12 h-9 px-2 text-center rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981]"
+                          />
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
+                            h
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            disabled={h === 24}
+                            value={String(m)}
+                            onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
+                            onChange={(e) => {
+                              const cleaned = sanitizeIntegerInput(
+                                e.target.value,
+                                59,
+                                String(m)
+                              );
+                              const nextM = cleaned === '' ? 0 : Number(cleaned);
+                              handlePersonalFactorialTimeChange(
+                                entry.activityId,
+                                h,
+                                nextM
+                              );
+                            }}
+                            aria-label={`Minuti per ${def.label}`}
+                            className="w-12 h-9 px-2 text-center rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-sm font-semibold tabular-nums text-slate-800 dark:text-white focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981] disabled:opacity-45 disabled:cursor-not-allowed"
+                          />
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
+                            min
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handlePersonalRemoveFactorialActivity(entry.activityId)
+                          }
+                          aria-label={`Rimuovi ${def.label}`}
+                          title="Rimuovi attività"
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-[8px] text-slate-500 dark:text-[#8E8E93] hover:text-red-700 dark:hover:text-[#EF4444] hover:bg-red-50 dark:hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 strokeWidth={1.75} className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
             )}
+
+            {/* Personal Profile Activity Picker Bar & Drawer */}
+            <div className="px-4 py-3 border-t border-slate-200/90 dark:border-[#222225] bg-[#F5F7FA] dark:bg-[#161618] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPersonalFactorialPickerOpen((open) => !open)
+                  }
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] shadow-sm dark:shadow-none text-xs font-semibold text-slate-800 dark:text-white hover:border-[#059669] dark:hover:border-[#10B981] transition-colors cursor-pointer"
+                >
+                  {personalFactorialPickerOpen ? (
+                    <>
+                      <X strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <span>Chiudi elenco attività</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus strokeWidth={2} className="w-3.5 h-3.5 text-emerald-700 dark:text-[#10B981]" />
+                      <span>Aggiungi attività (quotidiane / sport)</span>
+                    </>
+                  )}
+                </button>
+
+                {cfg.factorialActivities.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handlePersonalLoadDefaultDay}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  >
+                    <RotateCcw strokeWidth={1.75} className="w-3 h-3" />
+                    <span>Ripristina giornata base (24:00)</span>
+                  </button>
+                )}
+              </div>
+
+              {personalFactorialPickerOpen && (
+                <div className="rounded-[10px] bg-white dark:bg-[#111113] border border-slate-200/90 dark:border-[#2C2C2E] overflow-hidden">
+                  <div className="p-2.5 border-b border-slate-200/90 dark:border-[#222225] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search
+                        strokeWidth={1.75}
+                        className="w-3.5 h-3.5 text-slate-400 dark:text-[#8E8E93] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      />
+                      <input
+                        type="text"
+                        value={personalFactorialSearch}
+                        onChange={(e) => setPersonalFactorialSearch(e.target.value)}
+                        placeholder="Cerca attività o sport (es. sonno, camminata, pesi, corsa)..."
+                        className="w-full h-8 pl-8 pr-3 rounded-[7px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-xs text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#636366] focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1 p-0.5 rounded-[7px] bg-slate-100/90 dark:bg-[#1C1C1E] shrink-0">
+                      {(['Tutte', 'Quotidiane', 'Sport'] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setPersonalFactorialCategory(cat)}
+                          className={`h-7 px-2.5 rounded-[6px] text-[11px] font-medium transition-colors cursor-pointer ${
+                            personalFactorialCategory === cat
+                              ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white font-semibold'
+                              : 'text-slate-600 dark:text-[#8E8E93] hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="max-h-60 overflow-y-auto divide-y divide-slate-200/80 dark:divide-[#222225]">
+                    {personalAvailableActivities.length === 0 ? (
+                      <div className="px-3 py-4 text-center text-xs text-slate-600 dark:text-[#8E8E93]">
+                        Nessuna attività disponibile per questo filtro.
+                      </div>
+                    ) : (
+                      personalAvailableActivities.map((act) => {
+                        const refVal =
+                          biometrics.sex === 'M' ? act.male : act.female;
+                        return (
+                          <button
+                            key={act.id}
+                            type="button"
+                            onClick={() => handlePersonalAddFactorialActivity(act.id)}
+                            className="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-[#F5F7FA] dark:hover:bg-[#1C1C1E] transition-colors cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-medium text-slate-800 dark:text-white truncate">
+                                {act.label}
+                              </div>
+                              <div className="text-[11px] tabular-nums text-slate-600 dark:text-[#8E8E93]">
+                                {act.category} ·{' '}
+                                {act.energyModel === 'met' && act.met != null
+                                  ? `${act.met.toLocaleString('it-IT')} MET`
+                                  : `Indice ${refVal.toFixed(2)}`}
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-emerald-50 dark:bg-[#10B981]/10 text-[11px] font-semibold text-emerald-800 dark:text-[#10B981] shrink-0">
+                              <Plus strokeWidth={2} className="w-3 h-3" />
+                              <span>Aggiungi</span>
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div>

@@ -36,6 +36,7 @@ import { ScheduleDatePicker } from '../ui/ScheduleDatePicker';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import { ExerciseThumbnail } from './ExerciseThumbnail';
 import { RoutineEditorModal } from './RoutineEditorModal';
+import { buildRunningMetricChips } from '../../utils/runningMetrics';
 
 interface RoutinesSubTabProps {
   role: AppRole;
@@ -572,15 +573,38 @@ export function RoutinesSubTab({
                                   </div>
                                 )}
 
-                              {cat === 'corsa' && (
-                                <div className="rounded-lg bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] px-3 py-2.5 text-[12px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line">
-                                  {runningPrescription || (
-                                    <span className="text-slate-600 dark:text-[#8E8E93] italic">
-                                      Nessuna prescrizione inserita
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                              {cat === 'corsa' && (() => {
+                                const targetChips = buildRunningMetricChips(ex.runningConfig);
+                                return (
+                                  <div className="rounded-lg bg-[#F5F7FA] dark:bg-[#18181B] border border-slate-200/90 dark:border-[#222225] px-3 py-2.5 space-y-2">
+                                    {targetChips.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {targetChips.map((chip) => (
+                                          <span
+                                            key={chip.label}
+                                            className="inline-flex items-center gap-1 rounded-[6px] bg-white dark:bg-[#111113] border border-slate-200/80 dark:border-[#2C2C2E] px-2 py-0.5 text-[11px] tabular-nums text-slate-700 dark:text-[#E5E5EA]"
+                                          >
+                                            <span className="text-slate-500 dark:text-[#8E8E93]">
+                                              {chip.label}:
+                                            </span>
+                                            <strong className="font-semibold text-slate-900 dark:text-white">
+                                              {chip.value}
+                                            </strong>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                    <div className="text-[12px] leading-relaxed text-slate-800 dark:text-[#FFFFFF] whitespace-pre-line">
+                                      {runningPrescription ||
+                                        (targetChips.length === 0 ? (
+                                          <span className="text-slate-600 dark:text-[#8E8E93] italic">
+                                            Nessuna prescrizione inserita
+                                          </span>
+                                        ) : null)}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
 
                               {stations.length > 0 && (
                                 <ol className="pl-0.5 space-y-0.5 text-[11px] text-slate-600 dark:text-[#8E8E93]">

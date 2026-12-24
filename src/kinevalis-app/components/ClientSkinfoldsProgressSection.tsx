@@ -19,6 +19,7 @@ import { formatItalianDate, formatShortChartDate } from '../utils/calculations';
 import { isFullOperatorMeasurement } from '../utils/clientWeight';
 import { AccordionCard } from './ui/AccordionCard';
 import { CustomSelect } from './ui/CustomSelect';
+import { useKvoTheme } from '../context/KvoThemeContext';
 
 interface ClientSkinfoldsProgressSectionProps {
   client: ClientProfile;
@@ -190,16 +191,25 @@ export function ClientSkinfoldsProgressSection({
   const [selectedMetric, setSelectedMetric] = useState<ChartMetricKey>('sum');
   const [trendOpen, setTrendOpen] = useState(false);
 
+  const { isKvoTheme, palette: kvoPalette } = useKvoTheme();
   const isDark = theme === 'dark';
 
   const chartColors = useMemo(
-    () => ({
-      grid: isDark ? '#222225' : '#E2E8F0',
-      tickText: isDark ? '#8E8E93' : '#475569',
-      dotFill: isDark ? '#111113' : '#FFFFFF',
-      primary: isDark ? '#3B82F6' : '#2563EB',
-    }),
-    [isDark]
+    () =>
+      isKvoTheme
+        ? {
+            grid: kvoPalette.cardBorder,
+            tickText: kvoPalette.textSecondary,
+            dotFill: kvoPalette.cardBg,
+            primary: kvoPalette.valutazione,
+          }
+        : {
+            grid: isDark ? '#222225' : '#E2E8F0',
+            tickText: isDark ? '#8E8E93' : '#475569',
+            dotFill: isDark ? '#111113' : '#FFFFFF',
+            primary: isDark ? '#3B82F6' : '#2563EB',
+          },
+    [isDark, isKvoTheme, kvoPalette]
   );
 
   // Strictly filter ONLY full operator evaluations that contain at least one skinfold value

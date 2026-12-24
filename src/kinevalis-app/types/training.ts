@@ -53,7 +53,18 @@ export interface RunningConfig {
   intervalsCount?: number;
   intervalWork?: string;
   intervalRest?: string;
+  distanceKm?: string;
+  durationText?: string;
+  durationSeconds?: number;
+  paceMinPerKm?: string;
+  avgSpeedKmh?: string;
+  avgHrBpm?: string;
+  maxHrBpm?: string;
+  elevationGainM?: string;
+  rpe?: string;
 }
+
+export type RunningLogSource = 'manual' | 'gps_live' | 'gpx' | 'tcx';
 
 export interface RunningLog {
   distanceValue?: string;
@@ -61,6 +72,17 @@ export interface RunningLog {
   durationMinutes?: string;
   pace?: string;
   hrZoneOrRpe?: string;
+  distanceKm?: string;
+  durationText?: string;
+  durationSeconds?: number;
+  paceMinPerKm?: string;
+  avgSpeedKmh?: string;
+  avgHrBpm?: string;
+  maxHrBpm?: string;
+  elevationGainM?: string;
+  rpe?: string;
+  source?: RunningLogSource;
+  sourceActivityName?: string;
 }
 
 export interface MobilityConfig {

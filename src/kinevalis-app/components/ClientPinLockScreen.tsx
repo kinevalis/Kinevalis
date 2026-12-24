@@ -155,8 +155,14 @@ export function ClientPinLockScreen({
 
   const greetingName = client.firstName.trim() || 'Atleta';
 
+  const isKvcProfile = client.isOperatorPersonalProfile !== true;
+
   return (
-    <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200">
+    <div
+      className={`min-h-screen bg-[#F5F7FA] dark:bg-[#000000] text-slate-800 dark:text-white flex flex-col transition-colors duration-200 ${
+        isKvcProfile ? 'kvo-page-shell' : ''
+      }`}
+    >
       {/* Fixed Top-Right Theme Toggle */}
       <button
         type="button"

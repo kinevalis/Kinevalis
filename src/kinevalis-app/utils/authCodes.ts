@@ -142,6 +142,23 @@ export function sanitizeFourDigitPinInput(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 4);
 }
 
+export const MIN_OPERATOR_PIN_LENGTH = 4;
+export const MAX_OPERATOR_PIN_LENGTH = 8;
+
+export function isValidOperatorPin(pin: string): boolean {
+  return /^\d{4,8}$/.test(pin);
+}
+
+export function sanitizeOperatorPinInput(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, MAX_OPERATOR_PIN_LENGTH);
+}
+
+export function sanitizeOperatorPin(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return isValidOperatorPin(trimmed) ? trimmed : undefined;
+}
+
 function bytesToHex(bytes: Uint8Array): string {
   let hex = '';
   for (let i = 0; i < bytes.length; i++) {

@@ -39,6 +39,7 @@ import {
   shiftIsoDate,
 } from '../../utils/nutrition';
 import { AccordionCard, type PreviewTone } from '../ui/AccordionCard';
+import { useKvoTheme } from '../../context/KvoThemeContext';
 
 interface NutritionWellnessAnalysisSubTabProps {
   theme: ThemeMode;
@@ -189,10 +190,46 @@ export function NutritionWellnessAnalysisSubTab({
     [wellnessChartData]
   );
 
-  const emeraldStroke = theme === 'dark' ? '#10B981' : '#059669';
-  const gridStroke = theme === 'dark' ? '#222225' : '#CBD5E1';
-  const axisTickColor = theme === 'dark' ? '#8E8E93' : '#475569';
-  const refLineColor = theme === 'dark' ? '#8E8E93' : '#475569';
+  const { isKvoTheme, palette: kvoPalette } = useKvoTheme();
+  const emeraldStroke = isKvoTheme
+    ? kvoPalette.nutrizione
+    : theme === 'dark'
+    ? '#10B981'
+    : '#059669';
+  const gridStroke = isKvoTheme
+    ? kvoPalette.cardBorder
+    : theme === 'dark'
+    ? '#222225'
+    : '#CBD5E1';
+  const axisTickColor = isKvoTheme
+    ? kvoPalette.textSecondary
+    : theme === 'dark'
+    ? '#8E8E93'
+    : '#475569';
+  const refLineColor = isKvoTheme
+    ? kvoPalette.textSecondary
+    : theme === 'dark'
+    ? '#8E8E93'
+    : '#475569';
+  const tooltipStyle = {
+    backgroundColor: isKvoTheme
+      ? kvoPalette.cardBg
+      : theme === 'dark'
+      ? '#111113'
+      : '#FFFFFF',
+    borderColor: isKvoTheme
+      ? kvoPalette.cardBorder
+      : theme === 'dark'
+      ? '#222225'
+      : '#CBD5E1',
+    borderRadius: '10px',
+    fontSize: '12px',
+    color: isKvoTheme
+      ? kvoPalette.textPrimary
+      : theme === 'dark'
+      ? '#FFFFFF'
+      : '#1E293B',
+  };
 
   const statusBadgeClasses =
     safetyEval.level === 'red'
@@ -507,13 +544,7 @@ export function NutritionWellnessAnalysisSubTab({
                     ]}
                   />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: theme === 'dark' ? '#111113' : '#FFFFFF',
-                      borderColor: theme === 'dark' ? '#222225' : '#CBD5E1',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      color: theme === 'dark' ? '#FFFFFF' : '#1E293B',
-                    }}
+                    contentStyle={tooltipStyle}
                     formatter={(value: unknown) => [
                       value !== null && value !== undefined
                         ? `${Number(value).toLocaleString('it-IT')} kcal`
@@ -630,13 +661,7 @@ export function NutritionWellnessAnalysisSubTab({
                     ticks={wellnessChartMetric === 'wellness' ? [1, 2, 3, 4, 5] : undefined}
                   />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: theme === 'dark' ? '#111113' : '#FFFFFF',
-                      borderColor: theme === 'dark' ? '#222225' : '#CBD5E1',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      color: theme === 'dark' ? '#FFFFFF' : '#1E293B',
-                    }}
+                    contentStyle={tooltipStyle}
                     formatter={(value: unknown) => {
                       if (value === null || value === undefined) {
                         return ['N/D', wellnessChartMetric === 'wellness' ? 'Wellness' : 'EA'];

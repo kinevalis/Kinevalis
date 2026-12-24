@@ -44,6 +44,7 @@ import {
   resolveClientBodyCompositionSummary,
 } from '../utils/clientWeight';
 import { CustomSelect } from './ui/CustomSelect';
+import { useKvoTheme } from '../context/KvoThemeContext';
 import { AccordionCard } from './ui/AccordionCard';
 import { ClientSkinfoldsProgressSection } from './ClientSkinfoldsProgressSection';
 
@@ -144,6 +145,7 @@ export function HistoryChartsTab({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const { isKvoTheme, palette: kvoPalette } = useKvoTheme();
   const isDark = theme === 'dark';
   const isClientView = role === 'client';
 
@@ -158,14 +160,23 @@ export function HistoryChartsTab({
   );
 
   const chartColors = useMemo(
-    () => ({
-      grid: isDark ? '#222225' : '#E2E8F0',
-      tickText: isDark ? '#8E8E93' : '#475569',
-      dotFill: isDark ? '#111113' : '#FFFFFF',
-      primary: isDark ? '#3B82F6' : '#2563EB',
-      secondary: isDark ? '#8E8E93' : '#475569',
-    }),
-    [isDark]
+    () =>
+      isKvoTheme
+        ? {
+            grid: kvoPalette.cardBorder,
+            tickText: kvoPalette.textSecondary,
+            dotFill: kvoPalette.cardBg,
+            primary: kvoPalette.valutazione,
+            secondary: kvoPalette.textSecondary,
+          }
+        : {
+            grid: isDark ? '#222225' : '#E2E8F0',
+            tickText: isDark ? '#8E8E93' : '#475569',
+            dotFill: isDark ? '#111113' : '#FFFFFF',
+            primary: isDark ? '#3B82F6' : '#2563EB',
+            secondary: isDark ? '#8E8E93' : '#475569',
+          },
+    [isDark, isKvoTheme, kvoPalette]
   );
 
   // Chronological ascending for charts (client_weight points integrate on Weight & BMI; null skinfolds/FM% connect cleanly)
