@@ -31,6 +31,18 @@ function getInitialTheme(): 'dark' | 'light' {
   return 'dark';
 }
 
+function isCapacitorNativePlatform(): boolean {
+  try {
+    return Boolean(
+      typeof window !== 'undefined' &&
+        (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+          .Capacitor?.isNativePlatform?.()
+    );
+  } catch {
+    return false;
+  }
+}
+
 function getCurrentPathname(): string {
   try {
     return window.location.pathname || '/';
@@ -44,9 +56,26 @@ function isAppPathname(pathname: string): boolean {
   return normalized === '/app' || normalized.startsWith('/app/');
 }
 
+function getInitialPathname(): string {
+  const current = getCurrentPathname();
+  if (isCapacitorNativePlatform() && !isAppPathname(current)) {
+    try {
+      window.history.replaceState(
+        {},
+        '',
+        `/app${window.location.search}${window.location.hash}`
+      );
+    } catch {
+      // Ignore history API errors inside native WebViews
+    }
+    return '/app';
+  }
+  return current;
+}
+
 function isAdminQueryActive(pathname: string): boolean {
   try {
-    if (isAppPathname(pathname)) return false;
+    if (isCapacitorNativePlatform() || isAppPathname(pathname)) return false;
     const params = new URLSearchParams(window.location.search);
     return params.get('admin') === '1';
   } catch {
@@ -55,10 +84,11 @@ function isAdminQueryActive(pathname: string): boolean {
 }
 
 export default function App() {
+  const isNativeCapacitor = isCapacitorNativePlatform();
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
-  const [pathname, setPathname] = useState<string>(getCurrentPathname);
+  const [pathname, setPathname] = useState<string>(getInitialPathname);
   const [adminView, setAdminView] = useState<boolean>(() =>
-    isAdminQueryActive(getCurrentPathname())
+    isAdminQueryActive(getInitialPathname())
   );
   const [activeSection, setActiveSection] = useState<string>('home');
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
@@ -66,7 +96,7 @@ export default function App() {
     null
   );
 
-  const isAppRoute = isAppPathname(pathname);
+  const isAppRoute = isNativeCapacitor || isAppPathname(pathname);
 
   // Sync Tailwind .dark class on <html> when viewing website or admin (KinevalisApp owns <html>.dark on /app)
   useEffect(() => {
@@ -87,6 +117,12 @@ export default function App() {
   // Listen for browser back/forward navigation across /, /app, /app/*, and ?admin=1
   useEffect(() => {
     const handlePopState = () => {
+      if (isCapacitorNativePlatform()) {
+        const nextPath = getCurrentPathname();
+        setPathname(isAppPathname(nextPath) ? nextPath : '/app');
+        setAdminView(false);
+        return;
+      }
       const nextPath = getCurrentPathname();
       setPathname(nextPath);
       setAdminView(isAdminQueryActive(nextPath));
@@ -174,7 +210,11 @@ export default function App() {
 
   // Dedicated full-screen /app route: completely hides website header, navigation, modals, and footer
   if (isAppRoute) {
-    return <KinevalisApp onReturnToSite={navigateToSite} />;
+    return (
+      <KinevalisApp
+        onReturnToSite={isNativeCapacitor ? undefined : navigateToSite}
+      />
+    );
   }
 
   if (adminView) {
