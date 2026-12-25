@@ -1540,56 +1540,73 @@ export function AccessScreen({
               )}
 
               {/* Optional Profile Photo */}
-              <div className="flex items-center gap-3.5">
-                <ClientAvatar
-                  client={{
-                    firstName: regFirstName || 'N',
-                    lastName: regLastName || 'P',
-                    avatarUrl: regAvatarUrl,
-                  }}
-                  size="lg"
-                />
-                <div className="flex-1 min-w-0">
-                  <input
-                    ref={regAvatarInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleRegAvatarChange}
-                    className="sr-only"
-                    aria-label="Carica foto profilo"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={regAvatarProcessing}
-                      onClick={() => regAvatarInputRef.current?.click()}
-                      className="h-8 px-3 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      <Camera strokeWidth={1.75} className="w-3.5 h-3.5" />
-                      <span>
-                        {regAvatarProcessing
-                          ? 'Elaborazione...'
-                          : regAvatarUrl
-                          ? 'Cambia foto'
-                          : 'Aggiungi foto (opzionale)'}
-                      </span>
-                    </button>
-                    {regAvatarUrl && (
+              <div className="space-y-2">
+                <label className="block text-[12px] font-medium text-slate-600 dark:text-[#8E8E93]">
+                  Foto profilo (opzionale)
+                </label>
+                <div className="flex items-center gap-3.5">
+                  <button
+                    type="button"
+                    disabled={regAvatarProcessing}
+                    onClick={() => regAvatarInputRef.current?.click()}
+                    aria-label="Seleziona foto profilo dalla galleria o fotocamera"
+                    className="rounded-full shrink-0 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
+                  >
+                    <ClientAvatar
+                      client={{
+                        firstName: regFirstName || 'N',
+                        lastName: regLastName || 'P',
+                        avatarUrl: regAvatarUrl,
+                      }}
+                      size="lg"
+                      showCameraBadge
+                    />
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <input
+                      ref={regAvatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleRegAvatarChange}
+                      className="sr-only"
+                      aria-label="Carica foto profilo"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setRegAvatarUrl(undefined)}
-                        aria-label="Rimuovi foto"
-                        className="h-8 w-8 rounded-[8px] border border-slate-200/90 dark:border-[#2C2C2E] text-red-700 dark:text-[#EF4444] flex items-center justify-center cursor-pointer"
+                        disabled={regAvatarProcessing}
+                        onClick={() => regAvatarInputRef.current?.click()}
+                        className="h-8 px-3 rounded-[8px] bg-[#F5F7FA] dark:bg-[#1C1C1E] border border-slate-200/90 dark:border-[#2C2C2E] text-[12px] font-medium text-slate-800 dark:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                        <Camera strokeWidth={1.75} className="w-3.5 h-3.5" />
+                        <span>
+                          {regAvatarProcessing
+                            ? 'Elaborazione...'
+                            : regAvatarUrl
+                            ? 'Cambia foto'
+                            : 'Scegli foto'}
+                        </span>
                       </button>
+                      {regAvatarUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setRegAvatarUrl(undefined)}
+                          aria-label="Rimuovi foto"
+                          className="h-8 w-8 rounded-[8px] border border-slate-200/90 dark:border-[#2C2C2E] text-red-700 dark:text-[#EF4444] flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] mt-1">
+                      Galleria o fotocamera · ridimensionamento automatico 256×256 px
+                    </p>
+                    {regAvatarError && (
+                      <p className="text-[11px] text-red-700 dark:text-[#EF4444] mt-1">
+                        {regAvatarError}
+                      </p>
                     )}
                   </div>
-                  {regAvatarError && (
-                    <p className="text-[11px] text-red-700 dark:text-[#EF4444] mt-1">
-                      {regAvatarError}
-                    </p>
-                  )}
                 </div>
               </div>
 

@@ -502,14 +502,17 @@ export function HomeDashboardTab({
             </div>
           </div>
         ) : (
-          <>
-            <div className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
-              {getTodayFormattedLong()}
+          <div className="flex items-center gap-3 min-w-0">
+            <ClientAvatar client={client} size="lg" />
+            <div className="min-w-0">
+              <div className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-[#8E8E93]">
+                {getTodayFormattedLong()}
+              </div>
+              <h1 className="mt-0.5 text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 dark:text-white truncate">
+                {displayName}
+              </h1>
             </div>
-            <h1 className="mt-0.5 text-xl sm:text-2xl font-semibold tracking-tight text-slate-800 dark:text-white truncate">
-              {displayName}
-            </h1>
-          </>
+          </div>
         )}
       </section>
 

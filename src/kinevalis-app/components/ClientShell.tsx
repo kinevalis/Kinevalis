@@ -268,23 +268,20 @@ export function ClientShell({
               aria-hidden="true"
             />
 
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 max-w-[145px] sm:max-w-[260px]">
-              <button
-                type="button"
-                onClick={() => setAvatarModalOpen(true)}
-                aria-label="Gestisci foto profilo"
-                title="Foto profilo"
-                className="rounded-full shrink-0 hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
-              >
+            <button
+              type="button"
+              onClick={() => setAvatarModalOpen(true)}
+              aria-label="Gestisci foto profilo"
+              title={`${getClientFullName(client)} — Gestisci foto profilo`}
+              className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 max-w-[145px] sm:max-w-[260px] rounded-full pr-1 hover:opacity-85 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40 dark:focus-visible:ring-white/30"
+            >
+              <span className="rounded-full shrink-0">
                 <ClientAvatar client={client} size="sm" showCameraBadge />
-              </button>
-              <span
-                title={getClientFullName(client)}
-                className="min-w-0 flex-1 truncate whitespace-nowrap text-left py-2 text-[12.5px] sm:text-sm font-semibold text-slate-800 dark:text-white select-none"
-              >
+              </span>
+              <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left py-2 text-[12.5px] sm:text-sm font-semibold text-slate-800 dark:text-white select-none">
                 {getClientFullName(client)}
               </span>
-            </div>
+            </button>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0 bg-transparent">

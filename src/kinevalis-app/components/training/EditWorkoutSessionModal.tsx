@@ -17,6 +17,8 @@ import { CustomDatePicker } from '../CustomDatePicker';
 import {
   blockInvalidNumericKeyDown,
   clampNumericString,
+  sanitizeClampedDecimalInput,
+  sanitizeClampedIntegerInput,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
 } from '../../utils/numericInput';
@@ -25,6 +27,7 @@ import {
   normalizeRunningFields,
   parseDurationToSeconds,
 } from '../../utils/runningMetrics';
+import { TutInput, normalizeTutString } from '../ui/TutInput';
 
 interface EditWorkoutSessionModalProps {
   session: WorkoutSessionRecord;
@@ -114,6 +117,7 @@ export function EditWorkoutSessionModal({
     const mins = Math.max(1, parseInt(durationMinutes, 10) || 1);
     const sanitizedExercises: WorkoutExerciseLog[] = exercises.map((ex) => ({
       ...ex,
+      tut: normalizeTutString(ex.tut),
       sets: ex.sets.map((s) => ({
         ...s,
         weightKg: clampNumericString(s.weightKg, 1000, true),
@@ -218,13 +222,11 @@ export function EditWorkoutSessionModal({
                     {cat !== 'corsa' && (
                       <div className="text-[11px] text-slate-600 dark:text-[#8E8E93] mt-1 flex flex-wrap items-center gap-2">
                         <span>{ex.muscleGroup}</span>
-                        <input
-                          type="text"
+                        <TutInput
                           value={ex.tut}
-                          onChange={(e) => updateExercise(ex.id, { tut: e.target.value })}
-                          placeholder="TUT"
-                          aria-label="TUT esercizio"
-                          className="w-20 h-6 rounded-md bg-slate-100/90 dark:bg-[#1C1C1E] px-2 text-[11px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none focus:ring-1 focus:ring-[#EA580C] dark:focus:ring-[#F97316]"
+                          onChange={(nextTut) => updateExercise(ex.id, { tut: nextTut })}
+                          size="xs"
+                          ariaLabel="TUT esercizio"
                         />
                       </div>
                     )}
@@ -300,7 +302,7 @@ export function EditWorkoutSessionModal({
                               onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                               onChange={(e) =>
                                 updateSet(ex.id, s.id, {
-                                  weightKg: sanitizeDecimalInput(e.target.value, 1000, s.weightKg),
+                                  weightKg: sanitizeClampedDecimalInput(e.target.value, 1000),
                                 })
                               }
                               className="h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2 text-center text-[13px] font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
@@ -314,7 +316,7 @@ export function EditWorkoutSessionModal({
                               onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                               onChange={(e) =>
                                 updateSet(ex.id, s.id, {
-                                  reps: sanitizeIntegerInput(e.target.value, 1000, s.reps),
+                                  reps: sanitizeClampedIntegerInput(e.target.value, 1000),
                                 })
                               }
                               className="h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2 text-center text-[13px] font-semibold tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"

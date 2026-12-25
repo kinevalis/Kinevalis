@@ -298,6 +298,26 @@ export interface MealTemplate {
   items: MealFoodItem[];
 }
 
+export interface PersistedFactorialBlock {
+  id: string;
+  label: string;
+  par: number;
+  hours: number;
+  occupationId?: string;
+  category?: string;
+  source?: 'base' | 'fao_larn' | 'compendium_2024';
+  manualParOverride?: boolean;
+}
+
+export interface PersistedExtraSportActivity {
+  id: string;
+  occupationId: string;
+  label: string;
+  hours: number;
+  category?: string;
+  source?: 'fao_larn' | 'compendium_2024';
+}
+
 // Documento: clients/{kvcId}/nutrition_plans/{planId}
 export interface NutritionPlan {
   id?: string;
@@ -314,6 +334,12 @@ export interface NutritionPlan {
     lafWeeklyAvg: number;
     tdeeWeeklyAvg: number;
     trainingDaysPerWeek?: number;
+    factorialBlocks?: {
+      on: PersistedFactorialBlock[];
+      off: PersistedFactorialBlock[];
+    };
+    weeklyExtraSports?: Record<string, PersistedExtraSportActivity[]>;
+    calendarDurationOverrides?: Record<string, number>;
   };
   targets: {
     goal: 'hypertrophy' | 'recomp' | 'cut' | 'endurance';

@@ -32,6 +32,8 @@ interface CustomSelectProps<T extends string = string> {
   minMenuWidth?: number;
   /** Optional custom display text when closed (defaults to selected option's label) */
   triggerLabel?: string;
+  /** Optional corner radius preset to match outer main cards ('2xl') vs compact controls ('xl') */
+  rounded?: 'xl' | '2xl';
 }
 
 interface FloatingPosition {
@@ -59,6 +61,7 @@ export function CustomSelect<T extends string = string>({
   className = '',
   minMenuWidth = 0,
   triggerLabel,
+  rounded = 'xl',
 }: CustomSelectProps<T>) {
   const { isKvoTheme, activeSection, palette } = useKvoTheme();
   const [open, setOpen] = useState(false);
@@ -177,12 +180,15 @@ export function CustomSelect<T extends string = string>({
     }
   }, [open]);
 
+  const triggerRadiusClass = rounded === '2xl' ? 'rounded-2xl' : size === 'xs' ? 'rounded-lg' : 'rounded-xl';
+  const menuRadiusClass = rounded === '2xl' ? 'rounded-2xl' : 'rounded-xl';
+
   const sizeClasses =
     size === 'xs'
-      ? 'h-8 px-2.5 py-1 text-[11.5px] rounded-lg gap-1.5'
+      ? `h-8 px-2.5 py-1 text-[11.5px] ${triggerRadiusClass} gap-1.5`
       : size === 'sm'
-      ? 'h-9 px-3 py-1.5 text-[12px] rounded-xl gap-2'
-      : 'h-10 px-3.5 py-2.5 text-[13px] rounded-xl gap-2';
+      ? `h-9 px-3 py-1.5 text-[12px] ${triggerRadiusClass} gap-2`
+      : `h-10 px-3.5 py-2.5 text-[13px] ${triggerRadiusClass} gap-2`;
 
   const toneClasses =
     tone === 'error'
@@ -191,6 +197,8 @@ export function CustomSelect<T extends string = string>({
       ? 'bg-orange-50 dark:bg-[#F97316]/15 border border-orange-300 dark:border-[#F97316]/50 text-orange-800 dark:text-[#FB923C]'
       : tone === 'active-solid'
       ? 'bg-slate-800 dark:bg-white border border-slate-800 dark:border-white text-white dark:text-[#000000]'
+      : rounded === '2xl'
+      ? 'bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#2C2C2E] text-slate-900 dark:text-white hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#232326]'
       : 'bg-white dark:bg-[#121212] border border-slate-200/90 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none text-slate-800 dark:text-[#FFFFFF] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#1A1A1D]';
 
   const kvoTriggerStyle: React.CSSProperties | undefined = useMemo(() => {
@@ -394,7 +402,11 @@ export function CustomSelect<T extends string = string>({
                   }
                 : {}),
             }}
-            className="z-[80] rounded-xl bg-white dark:bg-[#111111] border border-slate-200/90 dark:border-white/10 shadow-lg dark:shadow-2xl overflow-hidden"
+            className={`z-[80] ${menuRadiusClass} ${
+              rounded === '2xl'
+                ? 'bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#2C2C2E] shadow-xl dark:shadow-2xl'
+                : 'bg-white dark:bg-[#111111] border border-slate-200/90 dark:border-white/10 shadow-lg dark:shadow-2xl'
+            } overflow-hidden`}
           >
             <div
               style={{

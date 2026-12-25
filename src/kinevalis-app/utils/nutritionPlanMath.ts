@@ -5,6 +5,7 @@ import type {
   MealLogEntry,
   MealTemplate,
   NutritionPlan,
+  PersistedExtraSportActivity,
 } from '../types/nutrition';
 import type {
   RunningConfig,
@@ -16,15 +17,43 @@ import type {
 } from '../types/training';
 import type { DailyFoodLogWithDate } from '../services/nutritionFirestore';
 import { getTodayIsoDate } from './calculations';
+import {
+  getOccupationById,
+  resolveOccupationPar,
+  type OccupationalParSource,
+} from '../data/occupationalParCatalog';
+import { getSportActivityById } from '../data/sportsParCatalog';
+import { getDailyActivityById } from '../data/dailyParCatalog';
 
 export type BmrFormulaOption = NutritionPlan['metabolicProfile']['formula'];
 export type NutritionGoal = NutritionPlan['targets']['goal'];
+
+export type FactorialBlockSource = 'base' | OccupationalParSource;
 
 export interface FactorialBlock {
   id: string;
   label: string;
   par: number;
   hours: number;
+  occupationId?: string;
+  category?: string;
+  source?: FactorialBlockSource;
+  manualParOverride?: boolean;
+}
+
+export interface ResolvedFactorialBlock extends FactorialBlock {
+  /** Exact full-precision PAR used for LAF/TDEE intermediate calculations */
+  exactPar: number;
+  /** Rounded PAR (2 decimal places) for clean UI display */
+  displayPar: number;
+  resolvedSource: FactorialBlockSource;
+  catalogDomain?: 'daily' | 'work' | 'sport';
+  usedFallbackSingleSex: boolean;
+  fallbackSexSource?: Sex;
+  met?: number;
+  compendiumCode?: string | null;
+  rangeHint?: string;
+  catalogCategory?: string;
 }
 
 export interface PresetFactorialBlockDef {
@@ -32,32 +61,168 @@ export interface PresetFactorialBlockDef {
   label: string;
   par: number;
   description: string;
+  source: 'fao_larn' | 'compendium_2024';
+  category: string;
+  occupationId?: string;
 }
 
 export const PRESET_FACTORIAL_BLOCKS: PresetFactorialBlockDef[] = [
-  { id: 'sleep', label: 'Sonno / Riposo a letto', par: 1.0, description: 'Riposo notturno completo' },
-  { id: 'sedentary', label: 'Sedentario / Scrivania / PC', par: 1.4, description: 'Ufficio, studio, guida, relax seduto' },
-  { id: 'light_standing', label: 'In piedi / Faccende leggere', par: 1.85, description: 'Attività domestiche, lavoro leggero in piedi' },
-  { id: 'walking', label: 'Camminata / Spostamenti attivi', par: 2.5, description: 'Passi quotidiani, camminata moderata' },
-  { id: 'moderate_work', label: 'Lavoro fisico moderato', par: 3.2, description: 'Movimentazione carichi, lavoro manuale attivo' },
-  { id: 'resistance', label: 'Allenamento Forza / Palestra', par: 4.5, description: 'Seduta pesi, ipertrofia o forza' },
-  { id: 'cardio_mod', label: 'Corsa / Ciclismo / Cardio', par: 6.5, description: 'Endurance aerobico continuo o ritmato' },
-  { id: 'hiit_sport', label: 'Sport intenso / HIIT', par: 8.0, description: 'Ripetute ad alta intensità, partite, competizioni' },
+  {
+    id: 'sleep',
+    label: 'Sonno / Riposo a letto',
+    par: 1.0,
+    description: 'Riposo notturno completo (FAO/WHO/UNU & LARN Annex 5)',
+    source: 'fao_larn',
+    category: 'Attività quotidiane (FAO/LARN)',
+  },
+  {
+    id: 'sitting_quietly',
+    label: 'Riposo seduto / relax / pasti',
+    par: 1.2,
+    description: 'Seduto fermo, pasti, TV, lettura rilassata (FAO/WHO/UNU Annex 5)',
+    source: 'fao_larn',
+    category: 'Attività quotidiane (FAO/LARN)',
+  },
+  {
+    id: 'sedentary',
+    label: 'Lavoro sedentario (ufficio, vendita al banco)',
+    par: 1.5,
+    description: 'Profilo tipo sedentario (FAO/WHO/UNU Tab. 5.2 & LARN)',
+    source: 'fao_larn',
+    category: 'Profili tipo (Tab. 5.2 & LARN)',
+    occupationId: 'fao_profili_sedentario',
+  },
+  {
+    id: 'light_standing',
+    label: 'Lavoro in piedi con carichi leggeri',
+    par: 2.2,
+    description: 'Profilo tipo in piedi leggero (FAO/WHO/UNU Tab. 5.2 & LARN)',
+    source: 'fao_larn',
+    category: 'Profili tipo (Tab. 5.2 & LARN)',
+    occupationId: 'fao_profili_piedi_leggeri',
+  },
+  {
+    id: 'personal_domestic',
+    label: 'Cura personale e attività domestiche leggere',
+    par: 2.3,
+    description: 'Igiene, preparazione pasti, riordino casa (FAO/WHO/UNU Annex 5)',
+    source: 'fao_larn',
+    category: 'Attività quotidiane (FAO/LARN)',
+  },
+  {
+    id: 'walking',
+    label: 'Camminata a passo sostenuto (Walking quickly)',
+    par: 3.8,
+    description: 'Spostamenti attivi a passo sostenuto (FAO/WHO/UNU Tab. 5.2)',
+    source: 'fao_larn',
+    category: 'Altre attività motorie (Tab. 5.2 & Annex 5)',
+    occupationId: 'sport_fao_walking_quickly',
+  },
+  {
+    id: 'resistance',
+    label: 'Sollevamento pesi / powerlifting / bodybuilding vigoroso (Weight lifting, vigorous)',
+    par: 6.0,
+    description: 'Allenamento contro-resistenza vigoroso (Compendium 2024 Cod. 02050)',
+    source: 'compendium_2024',
+    category: '02 – Conditioning',
+    occupationId: 'sport_comp_02050',
+  },
+  {
+    id: 'cardio_mod',
+    label: 'Corsa di fondo / lunga distanza (Running – long distance)',
+    par: 6.34,
+    description: 'Corsa aerobica di fondo (FAO/WHO/UNU Annex 5)',
+    source: 'fao_larn',
+    category: 'Sports activities (Annex 5)',
+    occupationId: 'sport_fao_running_long',
+  },
 ];
 
 export const DEFAULT_ON_BLOCKS: FactorialBlock[] = [
-  { id: 'sleep', label: 'Sonno / Riposo a letto', par: 1.0, hours: 8.0 },
-  { id: 'sedentary', label: 'Sedentario / Scrivania / PC', par: 1.4, hours: 10.5 },
-  { id: 'light_standing', label: 'In piedi / Faccende leggere', par: 1.85, hours: 3.0 },
-  { id: 'walking', label: 'Camminata / Spostamenti attivi', par: 2.5, hours: 1.0 },
-  { id: 'resistance', label: 'Allenamento Forza / Palestra', par: 4.5, hours: 1.5 },
+  {
+    id: 'sleep',
+    label: 'Sonno (Sleeping – valore convenzionale fattoriale)',
+    par: 1.0,
+    hours: 8.0,
+    occupationId: 'daily_fao_sonno',
+    category: 'Riposo e posture di base',
+    source: 'fao_larn',
+  },
+  {
+    id: 'sedentary',
+    label: 'Lavoro sedentario (ufficio, vendita al banco)',
+    par: 1.5,
+    hours: 8.0,
+    occupationId: 'fao_profili_sedentario',
+    category: 'Profili tipo (Tab. 5.2 & LARN)',
+    source: 'fao_larn',
+  },
+  {
+    id: 'sitting_quietly',
+    label: 'Seduti tranquilli (Sitting quietly)',
+    par: 1.2,
+    hours: 4.5,
+    occupationId: 'daily_fao_seduti_tranquilli',
+    category: 'Riposo e posture di base',
+    source: 'fao_larn',
+  },
+  {
+    id: 'personal_domestic',
+    label: 'Cura personale standard modello fattoriale (doccia, vestirsi)',
+    par: 2.3,
+    hours: 2.0,
+    occupationId: 'daily_fao_cura_personale_standard',
+    category: 'Cura personale e pasti',
+    source: 'fao_larn',
+  },
+  {
+    id: 'resistance',
+    label: 'Sollevamento pesi / powerlifting / bodybuilding vigoroso (Weight lifting, vigorous)',
+    par: 6.0,
+    hours: 1.5,
+    occupationId: 'sport_comp_02050',
+    category: '02 – Conditioning',
+    source: 'compendium_2024',
+  },
 ];
 
 export const DEFAULT_OFF_BLOCKS: FactorialBlock[] = [
-  { id: 'sleep', label: 'Sonno / Riposo a letto', par: 1.0, hours: 8.0 },
-  { id: 'sedentary', label: 'Sedentario / Scrivania / PC', par: 1.4, hours: 12.0 },
-  { id: 'light_standing', label: 'In piedi / Faccende leggere', par: 1.85, hours: 3.0 },
-  { id: 'walking', label: 'Camminata / Spostamenti attivi', par: 2.5, hours: 1.0 },
+  {
+    id: 'sleep',
+    label: 'Sonno (Sleeping – valore convenzionale fattoriale)',
+    par: 1.0,
+    hours: 8.0,
+    occupationId: 'daily_fao_sonno',
+    category: 'Riposo e posture di base',
+    source: 'fao_larn',
+  },
+  {
+    id: 'sedentary',
+    label: 'Lavoro sedentario (ufficio, vendita al banco)',
+    par: 1.5,
+    hours: 8.0,
+    occupationId: 'fao_profili_sedentario',
+    category: 'Profili tipo (Tab. 5.2 & LARN)',
+    source: 'fao_larn',
+  },
+  {
+    id: 'sitting_quietly',
+    label: 'Seduti tranquilli (Sitting quietly)',
+    par: 1.2,
+    hours: 5.5,
+    occupationId: 'daily_fao_seduti_tranquilli',
+    category: 'Riposo e posture di base',
+    source: 'fao_larn',
+  },
+  {
+    id: 'personal_domestic',
+    label: 'Cura personale standard modello fattoriale (doccia, vestirsi)',
+    par: 2.3,
+    hours: 2.5,
+    occupationId: 'daily_fao_cura_personale_standard',
+    category: 'Cura personale e pasti',
+    source: 'fao_larn',
+  },
 ];
 
 export interface MacroRangeSpec {
@@ -356,11 +521,99 @@ export function balanceBlocksTo24h(blocks: FactorialBlock[]): FactorialBlock[] {
   });
 }
 
-export function computeLafFromBlocks(blocks: FactorialBlock[]): number {
+const CERTIFIED_BASE_PAR_BY_PREFIX: Record<
+  string,
+  { par: number; category: string; source: 'fao_larn' }
+> = {
+  sleep: { par: 1.0, category: 'Attività quotidiane (FAO/LARN)', source: 'fao_larn' },
+  sitting_quietly: { par: 1.2, category: 'Attività quotidiane (FAO/LARN)', source: 'fao_larn' },
+  personal_domestic: { par: 2.3, category: 'Attività quotidiane (FAO/LARN)', source: 'fao_larn' },
+  sedentary: { par: 1.5, category: 'Profili tipo (Tab. 5.2 & LARN)', source: 'fao_larn' },
+  light_standing: { par: 2.2, category: 'Profili tipo (Tab. 5.2 & LARN)', source: 'fao_larn' },
+  walking: { par: 3.8, category: 'Altre attività motorie (Tab. 5.2 & Annex 5)', source: 'fao_larn' },
+  moderate_work: { par: 3.2, category: 'Profili tipo (Tab. 5.2 & LARN)', source: 'fao_larn' },
+  resistance: { par: 6.0, category: '02 – Conditioning', source: 'fao_larn' },
+  cardio_mod: { par: 6.34, category: 'Sports activities (Annex 5)', source: 'fao_larn' },
+  hiit_sport: { par: 8.0, category: 'Sports activities (Annex 5)', source: 'fao_larn' },
+};
+
+export function resolveFactorialBlocks(
+  blocks: FactorialBlock[],
+  params: { sex: Sex; weightKg: number; bmr24h: number }
+): ResolvedFactorialBlock[] {
+  return blocks.map((block) => {
+    const dailyItem = block.occupationId ? getDailyActivityById(block.occupationId) : undefined;
+    const occupationItem =
+      !dailyItem && block.occupationId ? getOccupationById(block.occupationId) : undefined;
+    const sportItem =
+      !dailyItem && !occupationItem && block.occupationId
+        ? getSportActivityById(block.occupationId)
+        : undefined;
+    const catalogItem = dailyItem ?? occupationItem ?? sportItem;
+
+    if (catalogItem) {
+      // PAR strictly resolved from certified FAO/LARN or Compendium 2024 source (never manually overridden)
+      const resolved = resolveOccupationPar(catalogItem, params);
+      return {
+        ...block,
+        label: catalogItem.label,
+        par: resolved.exactPar,
+        exactPar: resolved.exactPar,
+        displayPar: round2(resolved.exactPar),
+        category: catalogItem.category,
+        source: catalogItem.source,
+        manualParOverride: false,
+        resolvedSource: catalogItem.source,
+        catalogDomain: dailyItem ? 'daily' : sportItem ? 'sport' : 'work',
+        usedFallbackSingleSex: resolved.usedFallbackSingleSex,
+        fallbackSexSource: resolved.fallbackSexSource,
+        met: resolved.met,
+        compendiumCode: resolved.compendiumCode,
+        rangeHint: resolved.rangeHint,
+        catalogCategory: catalogItem.category,
+      };
+    }
+
+    const prefixKey = Object.keys(CERTIFIED_BASE_PAR_BY_PREFIX).find(
+      (key) => block.id === key || block.id.startsWith(`${key}_`)
+    );
+    const certifiedBase = prefixKey ? CERTIFIED_BASE_PAR_BY_PREFIX[prefixKey] : undefined;
+    const exactPar = certifiedBase
+      ? certifiedBase.par
+      : Number.isFinite(block.par) && block.par > 0
+      ? block.par
+      : 1.0;
+
+    return {
+      ...block,
+      par: exactPar,
+      exactPar,
+      displayPar: round2(exactPar),
+      source: certifiedBase?.source ?? (block.source === 'base' ? 'fao_larn' : block.source ?? 'fao_larn'),
+      manualParOverride: false,
+      resolvedSource:
+        certifiedBase?.source ?? (block.source === 'base' ? 'fao_larn' : block.source ?? 'fao_larn'),
+      usedFallbackSingleSex: false,
+      catalogCategory: certifiedBase?.category ?? block.category ?? 'Attività quotidiane (FAO/LARN)',
+    };
+  });
+}
+
+/**
+ * Restituisce il LAF con piena precisione in virgola mobile (senza arrotondamenti intermedi).
+ */
+export function computeRawLafFromBlocks(blocks: FactorialBlock[]): number {
   const totalHours = blocks.reduce((acc, b) => acc + Math.max(0, b.hours || 0), 0);
   if (totalHours <= 0) return 1.4;
-  const weighted = blocks.reduce((acc, b) => acc + Math.max(0, b.hours || 0) * Math.max(0.9, b.par || 1), 0);
-  return round2(weighted / totalHours);
+  const weighted = blocks.reduce(
+    (acc, b) => acc + Math.max(0, b.hours || 0) * Math.max(0.9, b.par || 1),
+    0
+  );
+  return weighted / totalHours;
+}
+
+export function computeLafFromBlocks(blocks: FactorialBlock[]): number {
+  return round2(computeRawLafFromBlocks(blocks));
 }
 
 export function computeWeeklyMetabolicProfile(params: {
@@ -385,10 +638,27 @@ export function computeWeeklyMetabolicProfile(params: {
     sex: params.sex,
   });
 
-  const lafOn = computeLafFromBlocks(params.onBlocks);
-  const lafOff = computeLafFromBlocks(params.offBlocks);
-  const lafWeeklyAvg = round2((lafOn * daysOn + lafOff * daysOff) / 7);
-  const tdeeWeeklyAvg = Math.round(bmr * lafWeeklyAvg);
+  // Risolve reattivamente i PAR di catalogo (FAO/LARN per sesso biologico + Compendium 2024 da MET/Peso/BMR)
+  // mantenendo la piena precisione in virgola mobile nei calcoli intermedi.
+  const resolvedOn = resolveFactorialBlocks(params.onBlocks, {
+    sex: params.sex,
+    weightKg: params.weightKg,
+    bmr24h: bmr,
+  });
+  const resolvedOff = resolveFactorialBlocks(params.offBlocks, {
+    sex: params.sex,
+    weightKg: params.weightKg,
+    bmr24h: bmr,
+  });
+
+  const rawLafOn = computeRawLafFromBlocks(resolvedOn);
+  const rawLafOff = computeRawLafFromBlocks(resolvedOff);
+  const rawLafWeeklyAvg = (rawLafOn * daysOn + rawLafOff * daysOff) / 7;
+
+  const lafOn = round2(rawLafOn);
+  const lafOff = round2(rawLafOff);
+  const lafWeeklyAvg = round2(rawLafWeeklyAvg);
+  const tdeeWeeklyAvg = Math.round(bmr * rawLafWeeklyAvg);
 
   return {
     formula: params.formula,
@@ -402,6 +672,28 @@ export function computeWeeklyMetabolicProfile(params: {
     lafWeeklyAvg,
     tdeeWeeklyAvg,
     trainingDaysPerWeek: daysOn,
+    factorialBlocks: {
+      on: resolvedOn.map((b) => ({
+        id: b.id,
+        label: b.label,
+        par: b.displayPar,
+        hours: b.hours,
+        ...(b.occupationId ? { occupationId: b.occupationId } : {}),
+        ...(b.category ? { category: b.category } : {}),
+        ...(b.source ? { source: b.source } : {}),
+        ...(b.manualParOverride ? { manualParOverride: true } : {}),
+      })),
+      off: resolvedOff.map((b) => ({
+        id: b.id,
+        label: b.label,
+        par: b.displayPar,
+        hours: b.hours,
+        ...(b.occupationId ? { occupationId: b.occupationId } : {}),
+        ...(b.category ? { category: b.category } : {}),
+        ...(b.source ? { source: b.source } : {}),
+        ...(b.manualParOverride ? { manualParOverride: true } : {}),
+      })),
+    },
   };
 }
 
@@ -848,23 +1140,806 @@ export function createEmptyDailyFoodLog(
 }
 
 // ============================================================================
+// Dynamic Weekly 24h Factorial Engine (Base OFF Day + Calendar + Extra Sports)
+// ============================================================================
+
+export const WEEKDAY_META: ReadonlyArray<{
+  index: number;
+  key: string;
+  shortLabel: string;
+  fullLabel: string;
+}> = [
+  { index: 0, key: '0', shortLabel: 'Lun', fullLabel: 'Lunedì' },
+  { index: 1, key: '1', shortLabel: 'Mar', fullLabel: 'Martedì' },
+  { index: 2, key: '2', shortLabel: 'Mer', fullLabel: 'Mercoledì' },
+  { index: 3, key: '3', shortLabel: 'Gio', fullLabel: 'Giovedì' },
+  { index: 4, key: '4', shortLabel: 'Ven', fullLabel: 'Venerdì' },
+  { index: 5, key: '5', shortLabel: 'Sab', fullLabel: 'Sabato' },
+  { index: 6, key: '6', shortLabel: 'Dom', fullLabel: 'Domenica' },
+];
+
+export interface WeeklySportEntry {
+  entryKey: string;
+  origin: 'calendar' | 'extra';
+  occupationId: string;
+  label: string;
+  shortLabel: string;
+  hours: number;
+  defaultCalendarHours?: number;
+  scheduledWorkoutId?: string;
+  workoutTitle?: string;
+  workoutCategory?: TrainingCategory;
+  extraId?: string;
+  exactPar: number;
+  displayPar: number;
+  resolvedSource: 'fao_larn' | 'compendium_2024';
+  usedFallbackSingleSex: boolean;
+  met?: number;
+  compendiumCode?: string | null;
+  rangeHint?: string;
+  catalogCategory?: string;
+}
+
+export interface WeeklyFactorialDay {
+  dayIndex: number;
+  dayKey: string;
+  shortLabel: string;
+  fullLabel: string;
+  dateIso: string;
+  isOnDay: boolean;
+  calendarSports: WeeklySportEntry[];
+  extraSports: WeeklySportEntry[];
+  allSports: WeeklySportEntry[];
+  disciplinesSummary: string;
+  totalSportHours: number;
+  leisureDeductedHours: number;
+  availableLeisureHours: number;
+  leisureShortfallHours: number;
+  resolvedBlocks: ResolvedFactorialBlock[];
+  totalHours: number;
+  rawLaf: number;
+  displayLaf: number;
+}
+
+export interface WeeklyFactorialSchedule {
+  weekMondayIso: string;
+  weekSundayIso: string;
+  hasCalendarSessions: boolean;
+  hasExtraSports: boolean;
+  calendarSessionsCount: number;
+  extraSportsCount: number;
+  days: WeeklyFactorialDay[];
+  activeOnDaysCount: number;
+  activeOffDaysCount: number;
+  resolvedBaseBlocks: ResolvedFactorialBlock[];
+  baseTotalHours: number;
+  isBaseValid24: boolean;
+  availableBaseLeisureHours: number;
+  hasAnyShortfall: boolean;
+  shortfallDays: WeeklyFactorialDay[];
+  rawLafOff: number;
+  rawLafOn: number;
+  rawLafWeeklyAvg: number;
+  lafOff: number;
+  lafOn: number;
+  lafWeeklyAvg: number;
+  bmr: number;
+  tdeeWeeklyAvg: number;
+}
+
+const SLEEP_BLOCK_IDS = new Set(['sleep', 'daily_fao_sonno', 'daily_comp_07030']);
+
+const PRIORITY_1_SEDENTARY_IDS = new Set([
+  'sitting_quietly',
+  'daily_fao_seduti_tranquilli',
+  'daily_comp_07020',
+  'daily_comp_07021',
+  'daily_comp_07022',
+  'daily_fao_riposo_sdraiati',
+  'daily_comp_07010',
+  'daily_comp_07011',
+  'daily_comp_07070',
+  'daily_fao_in_piedi_tranquilli',
+  'daily_comp_07040',
+  'daily_comp_07041',
+]);
+
+function getSedentaryLeisurePriority(block: ResolvedFactorialBlock): 0 | 1 | 2 {
+  const occId = block.occupationId ?? '';
+  if (
+    SLEEP_BLOCK_IDS.has(occId) ||
+    SLEEP_BLOCK_IDS.has(block.id) ||
+    block.id.startsWith('sleep_') ||
+    block.id.startsWith('daily_fao_sonno') ||
+    block.id.startsWith('daily_comp_07030')
+  ) {
+    return 0;
+  }
+  if (block.catalogDomain === 'work' || block.catalogDomain === 'sport') {
+    return 0;
+  }
+  if (
+    PRIORITY_1_SEDENTARY_IDS.has(occId) ||
+    PRIORITY_1_SEDENTARY_IDS.has(block.id) ||
+    block.id.startsWith('sitting_quietly') ||
+    block.catalogCategory === '07 – Inactivity' ||
+    block.catalogCategory === 'Riposo e posture di base'
+  ) {
+    return 1;
+  }
+  if (
+    block.catalogCategory === 'Tempo libero e svago' ||
+    block.catalogCategory === '09 – Miscellaneous' ||
+    block.catalogCategory === '21 – Volunteer Activities'
+  ) {
+    return 2;
+  }
+  const lower = block.label.toLowerCase();
+  if (
+    /(sedut|tempo libero|svago|tv|televis|sdraiat|riposo|legger|musica|videogioch|scrivania|pc|computer|relax)/.test(
+      lower
+    ) &&
+    !/(sonno|dormir)/.test(lower)
+  ) {
+    return 2;
+  }
+  return 0;
+}
+
+export function extractShortSportLabel(fullLabel: string): string {
+  const withoutParens = fullLabel.replace(/\([^)]*\)/g, '').trim();
+  const baseSegment = withoutParens.split(/[:–—,-]/)[0]?.trim() || withoutParens;
+  const lower = baseSegment.toLowerCase();
+
+  if (lower.includes('nuoto')) return 'Nuoto';
+  if (lower.includes('corsa')) return 'Corsa';
+  if (lower.includes('ciclismo') || lower.includes('cyclette') || lower.includes('mountain bike')) {
+    return 'Ciclismo';
+  }
+  if (lower.includes('calcio')) return 'Calcio';
+  if (lower.includes('pallacanestro')) return 'Basket';
+  if (lower.includes('pallavolo')) return 'Pallavolo';
+  if (lower.includes('tennis')) return 'Tennis';
+  if (lower.includes('badminton')) return 'Badminton';
+  if (lower.includes('arrampicata')) return 'Arrampicata';
+  if (lower.includes('pugilato')) return 'Pugilato';
+  if (lower.includes('arti marziali')) return 'Arti Marziali';
+  if (lower.includes('canottaggio')) return 'Canottaggio';
+  if (lower.includes('canoa')) return 'Canoa';
+  if (lower.includes('pilates')) return 'Pilates';
+  if (lower.includes('yoga')) return 'Yoga';
+  if (lower.includes('hiit') || lower.includes('tabata')) return 'HIIT';
+  if (lower.includes('circuito')) return 'Circuit';
+  if (lower.includes('kettlebell')) return 'Kettlebell';
+  if (lower.includes('calistenia')) return 'Calistenia';
+  if (lower.includes('sollevamento pesi') || lower.includes('powerlifting')) return 'Pesi';
+  if (lower.includes('pesi')) return 'Pesi';
+  if (lower.includes('ellittica')) return 'Ellittica';
+  if (lower.includes('camminata')) return 'Camminata';
+  if (lower.includes('danza') || lower.includes('zumba')) return 'Danza';
+  if (lower.includes('sci')) return 'Sci';
+  if (lower.includes('rugby')) return 'Rugby';
+  if (lower.includes('golf')) return 'Golf';
+  if (lower.includes('salto con la corda')) return 'Corda';
+  if (lower.includes('equitazione')) return 'Equitazione';
+  if (lower.includes('vela')) return 'Vela';
+  if (lower.includes('stand up paddle')) return 'SUP';
+
+  const words = baseSegment.split(/\s+/).filter(Boolean);
+  const compact = words.slice(0, 2).join(' ');
+  return compact.length > 18 ? `${compact.slice(0, 17)}…` : compact || 'Sport';
+}
+
+function roundToHalfHour(hours: number, minHours = 0.5, maxHours = 6.0): number {
+  const rounded = Math.round(hours * 2) / 2;
+  return Math.max(minHours, Math.min(maxHours, round1(rounded)));
+}
+
+function mapScheduledWorkoutToCertifiedSport(params: {
+  sw: ScheduledWorkout;
+  routine?: WorkoutRoutine;
+  completedSession?: WorkoutSessionRecord;
+}): { occupationId: string; shortLabel: string; defaultHours: number } {
+  const { sw, routine, completedSession } = params;
+  const category: TrainingCategory = sw.category || 'forza';
+  const titleLower = `${sw.workoutTitle || ''} ${routine?.name || ''}`.toLowerCase();
+
+  const recordedSec = completedSession?.durationSeconds ?? sw.durationSeconds;
+  const recordedHours =
+    typeof recordedSec === 'number' && Number.isFinite(recordedSec) && recordedSec > 0
+      ? recordedSec / 3600
+      : null;
+
+  const workingSets = routine
+    ? routine.exercises.reduce((acc, ex) => {
+        const nonWarmup = ex.sets.filter((s) => s.type !== 'warmup').length;
+        return acc + (nonWarmup > 0 ? nonWarmup : ex.sets.length);
+      }, 0)
+    : 0;
+
+  // Check explicit non-gym discipline keywords in workout title first
+  if (titleLower.includes('nuoto') || titleLower.includes('piscina')) {
+    return {
+      occupationId: titleLower.includes('veloc') || titleLower.includes('vigor')
+        ? 'sport_comp_18230'
+        : 'sport_comp_18240',
+      shortLabel: 'Nuoto',
+      defaultHours: recordedHours !== null ? roundToHalfHour(recordedHours) : 1.0,
+    };
+  }
+  if (titleLower.includes('ciclismo') || titleLower.includes('bici') || titleLower.includes('mtb')) {
+    return {
+      occupationId: titleLower.includes('mtb') || titleLower.includes('sterrat')
+        ? 'sport_fao_cycling_dirt'
+        : 'sport_fao_cycling_road',
+      shortLabel: 'Ciclismo',
+      defaultHours: recordedHours !== null ? roundToHalfHour(recordedHours) : 1.5,
+    };
+  }
+
+  if (category === 'corsa') {
+    const { distanceKm, durationMin } = extractRunningLoad(routine, sw, completedSession);
+    let occupationId = 'sport_fao_running_long';
+
+    if (distanceKm !== null && durationMin !== null && durationMin > 0) {
+      const speedKmh = distanceKm / (durationMin / 60);
+      if (speedKmh < 8.6) occupationId = 'sport_comp_12030';
+      else if (speedKmh < 9.5) occupationId = 'sport_comp_12045';
+      else if (speedKmh < 10.4) occupationId = 'sport_comp_12050';
+      else if (speedKmh < 11.1) occupationId = 'sport_comp_12060';
+      else if (speedKmh < 12.5) occupationId = 'sport_comp_12070';
+      else occupationId = 'sport_comp_12100';
+    } else if (/(sprint|ripetut|veloc|fartlek|interv|soglia)/.test(titleLower)) {
+      occupationId = 'sport_fao_running_sprint';
+    }
+
+    let estHours = 1.0;
+    if (durationMin !== null && durationMin > 0) {
+      estHours = roundToHalfHour(durationMin / 60);
+    } else if (distanceKm !== null && distanceKm > 0) {
+      estHours = roundToHalfHour(distanceKm / 10);
+    } else if (recordedHours !== null) {
+      estHours = roundToHalfHour(recordedHours);
+    }
+
+    return {
+      occupationId,
+      shortLabel: 'Corsa',
+      defaultHours: estHours,
+    };
+  }
+
+  if (category === 'circuit') {
+    let occupationId = 'sport_fao_circuit_training';
+    if (/(tabata|hiit.*vigor|alta intens)/.test(titleLower)) {
+      occupationId = 'sport_comp_02214';
+    } else if (titleLower.includes('hiit')) {
+      occupationId = 'sport_comp_02210';
+    } else if (titleLower.includes('kettlebell')) {
+      occupationId = 'sport_comp_02040';
+    } else if (titleLower.includes('corpo libero')) {
+      occupationId = 'sport_comp_02032';
+    }
+
+    let estHours = 1.0;
+    if (routine) {
+      let totalSec = 0;
+      for (const ex of routine.exercises) {
+        if (ex.circuitConfig) {
+          const stations = Math.max(1, ex.circuitConfig.stations.length);
+          const rounds = Math.max(1, ex.circuitConfig.rounds);
+          const cycleSec =
+            stations *
+              (Math.max(10, ex.circuitConfig.workSeconds) +
+                Math.max(0, ex.circuitConfig.restSeconds)) +
+            Math.max(0, ex.circuitConfig.roundRestSeconds);
+          totalSec += rounds * cycleSec;
+        }
+      }
+      if (totalSec > 0) estHours = roundToHalfHour(totalSec / 3600);
+    }
+    if (recordedHours !== null && estHours === 1.0) {
+      estHours = roundToHalfHour(recordedHours);
+    }
+
+    return {
+      occupationId,
+      shortLabel: titleLower.includes('hiit') ? 'HIIT' : 'Circuit',
+      defaultHours: estHours,
+    };
+  }
+
+  if (category === 'potenza') {
+    const isPlyo = /(pliometr|esplosiv|salt|box jump)/.test(titleLower);
+    const estHours =
+      recordedHours !== null
+        ? roundToHalfHour(recordedHours)
+        : workingSets >= 18
+        ? 1.5
+        : 1.0;
+
+    return {
+      occupationId: isPlyo ? 'sport_comp_02057' : 'sport_comp_02050',
+      shortLabel: isPlyo ? 'Pliometria' : 'Potenza',
+      defaultHours: estHours,
+    };
+  }
+
+  if (category === 'mobilita') {
+    const isPilates = titleLower.includes('pilates');
+    const isYoga = titleLower.includes('yoga');
+    return {
+      occupationId: isPilates ? 'sport_comp_02105' : 'sport_comp_02150',
+      shortLabel: isPilates ? 'Pilates' : isYoga ? 'Yoga' : 'Mobilità',
+      defaultHours: recordedHours !== null ? roundToHalfHour(recordedHours) : 0.5,
+    };
+  }
+
+  // Default: 'forza' (Forza / Ipertrofia)
+  const isHypertrophy = /(ipertrof|hypertroph|bodybuild|bulk)/.test(titleLower);
+  const isCalisthenics = /(calisten|corpo libero)/.test(titleLower);
+  const occupationId = isCalisthenics ? 'sport_fao_callisthenics' : 'sport_comp_02050';
+  const estHours =
+    recordedHours !== null
+      ? roundToHalfHour(recordedHours)
+      : workingSets >= 20
+      ? 1.5
+      : 1.0;
+
+  return {
+    occupationId,
+    shortLabel: isHypertrophy ? 'Ipertrofia' : 'Forza',
+    defaultHours: estHours,
+  };
+}
+
+function selectActiveCalendarWeek(
+  scheduledWorkouts: ScheduledWorkout[],
+  todayIso: string
+): { weekMondayIso: string; sessions: ScheduledWorkout[] } {
+  const currentWeekKey = getIsoWeekMondayKey(todayIso) ?? todayIso;
+  if (!scheduledWorkouts || scheduledWorkouts.length === 0) {
+    return { weekMondayIso: currentWeekKey, sessions: [] };
+  }
+
+  const byWeek = new Map<string, ScheduledWorkout[]>();
+  for (const sw of scheduledWorkouts) {
+    if (!sw.date) continue;
+    const weekKey = getIsoWeekMondayKey(sw.date);
+    if (!weekKey) continue;
+    const list = byWeek.get(weekKey);
+    if (list) list.push(sw);
+    else byWeek.set(weekKey, [sw]);
+  }
+
+  if (byWeek.size === 0) {
+    return { weekMondayIso: currentWeekKey, sessions: [] };
+  }
+
+  const nextWeekKey = addDaysToIso(currentWeekKey, 7);
+
+  const currentWeek = byWeek.get(currentWeekKey);
+  if (currentWeek && currentWeek.length > 0) {
+    return { weekMondayIso: currentWeekKey, sessions: currentWeek };
+  }
+
+  const nextWeek = byWeek.get(nextWeekKey);
+  if (nextWeek && nextWeek.length > 0) {
+    return { weekMondayIso: nextWeekKey, sessions: nextWeek };
+  }
+
+  const futureWeeks = Array.from(byWeek.keys())
+    .filter((wk) => wk > nextWeekKey)
+    .sort((a, b) => a.localeCompare(b));
+  if (futureWeeks.length > 0) {
+    return { weekMondayIso: futureWeeks[0], sessions: byWeek.get(futureWeeks[0]) ?? [] };
+  }
+
+  const pastWeeks = Array.from(byWeek.keys())
+    .filter((wk) => wk < currentWeekKey && diffDaysBetweenIso(currentWeekKey, wk) <= 28)
+    .sort((a, b) => b.localeCompare(a));
+  if (pastWeeks.length > 0) {
+    return { weekMondayIso: pastWeeks[0], sessions: byWeek.get(pastWeeks[0]) ?? [] };
+  }
+
+  return { weekMondayIso: currentWeekKey, sessions: [] };
+}
+
+/**
+ * Costruisce la mappa settimanale dinamica (Lunedì – Domenica) del Fattoriale 24 ore:
+ * - Parte dalla Giornata Base senza sport (OFF, vincolo 24.0 h).
+ * - Importa automaticamente le sedute dal Calendario Allenamento della settimana attiva
+ *   mappandole ai PAR certificati del catalogo sportivo.
+ * - Integra eventuali attività sportive extra aggiunte dall'utente per singolo giorno.
+ * - Scala automaticamente le ore sportive dai blocchi sedentari / tempo libero della Giornata Base
+ *   mantenendo 24.0 h esatte su ogni giorno ON (segnalando shortfall solo se le ore sportive superano
+ *   il tempo libero disponibile).
+ * - Calcola il LAF di ciascun giorno e il LAF medio settimanale come media aritmetica dei 7 LAF.
+ */
+export function buildWeeklyFactorialSchedule(params: {
+  client: ClientProfile;
+  formula: BmrFormulaOption;
+  weightKg: number;
+  ffmKg?: number;
+  heightCm: number;
+  age: number;
+  sex: Sex;
+  baseBlocks: FactorialBlock[];
+  weeklyExtraSports?: Record<string, PersistedExtraSportActivity[]>;
+  calendarDurationOverrides?: Record<string, number>;
+  todayIso?: string;
+}): WeeklyFactorialSchedule {
+  const todayIso = params.todayIso ?? getTodayIsoDate();
+
+  const bmr = calculateBmr(params.formula, {
+    weightKg: params.weightKg,
+    ffmKg: params.ffmKg,
+    heightCm: params.heightCm,
+    age: params.age,
+    sex: params.sex,
+  });
+
+  const parContext = {
+    sex: params.sex,
+    weightKg: params.weightKg,
+    bmr24h: bmr,
+  };
+
+  const resolvedBaseBlocks = resolveFactorialBlocks(params.baseBlocks, parContext);
+  const baseTotalHours = sumBlockHours(resolvedBaseBlocks);
+  const isBaseValid24 = Math.abs(baseTotalHours - 24) < 0.05;
+  const rawLafOff = computeRawLafFromBlocks(resolvedBaseBlocks);
+
+  const eligibleBaseLeisureIndices = resolvedBaseBlocks
+    .map((block, index) => ({ index, priority: getSedentaryLeisurePriority(block) }))
+    .filter((entry) => entry.priority > 0)
+    .sort((a, b) => a.priority - b.priority || a.index - b.index)
+    .map((entry) => entry.index);
+
+  const availableBaseLeisureHours = round1(
+    eligibleBaseLeisureIndices.reduce(
+      (sum, idx) => sum + Math.max(0, resolvedBaseBlocks[idx]?.hours ?? 0),
+      0
+    )
+  );
+
+  const { weekMondayIso, sessions: weekSessions } = selectActiveCalendarWeek(
+    params.client.scheduledWorkouts ?? [],
+    todayIso
+  );
+  const weekSundayIso = addDaysToIso(weekMondayIso, 6);
+
+  const routinesById = new Map<string, WorkoutRoutine>();
+  for (const r of params.client.routines ?? []) {
+    routinesById.set(r.id, r);
+  }
+  const sessionsById = new Map<string, WorkoutSessionRecord>();
+  for (const s of params.client.workoutSessions ?? []) {
+    sessionsById.set(s.id, s);
+  }
+
+  const calendarSessionsByDay: ScheduledWorkout[][] = Array.from({ length: 7 }, () => []);
+  for (const sw of weekSessions) {
+    const dt = parseIsoDateLocal(sw.date);
+    if (!dt) continue;
+    const dayIdx = (dt.getDay() + 6) % 7;
+    if (dayIdx >= 0 && dayIdx < 7) {
+      calendarSessionsByDay[dayIdx].push(sw);
+    }
+  }
+
+  let totalExtraSportsCount = 0;
+
+  const days: WeeklyFactorialDay[] = WEEKDAY_META.map((meta) => {
+    const dateIso = addDaysToIso(weekMondayIso, meta.index);
+    const daySws = calendarSessionsByDay[meta.index] ?? [];
+
+    const calendarSports: WeeklySportEntry[] = daySws.map((sw, idx) => {
+      const mapped = mapScheduledWorkoutToCertifiedSport({
+        sw,
+        routine: routinesById.get(sw.workoutId),
+        completedSession: sw.sessionId ? sessionsById.get(sw.sessionId) : undefined,
+      });
+      const sportItem = getSportActivityById(mapped.occupationId) ?? getSportActivityById('sport_comp_02050')!;
+      const resolved = resolveOccupationPar(sportItem, parContext);
+      const overrideKey = sw.id || `cal_${meta.key}_${idx}`;
+      const overrideHours = params.calendarDurationOverrides?.[overrideKey];
+      const hours =
+        typeof overrideHours === 'number' && Number.isFinite(overrideHours) && overrideHours >= 0
+          ? Math.min(12, round1(overrideHours))
+          : mapped.defaultHours;
+
+      return {
+        entryKey: overrideKey,
+        origin: 'calendar',
+        occupationId: sportItem.id,
+        label: sportItem.label,
+        shortLabel: mapped.shortLabel,
+        hours,
+        defaultCalendarHours: mapped.defaultHours,
+        scheduledWorkoutId: sw.id,
+        workoutTitle: sw.workoutTitle,
+        workoutCategory: sw.category,
+        exactPar: resolved.exactPar,
+        displayPar: resolved.displayPar,
+        resolvedSource: resolved.source,
+        usedFallbackSingleSex: resolved.usedFallbackSingleSex,
+        met: resolved.met,
+        compendiumCode: resolved.compendiumCode,
+        rangeHint: resolved.rangeHint,
+        catalogCategory: sportItem.category,
+      };
+    });
+
+    const rawExtras = params.weeklyExtraSports?.[meta.key] ?? [];
+    const extraSports: WeeklySportEntry[] = [];
+    for (const ex of rawExtras) {
+      const sportItem = getSportActivityById(ex.occupationId);
+      if (!sportItem) continue;
+      const resolved = resolveOccupationPar(sportItem, parContext);
+      const cleanHours = Math.max(0.5, Math.min(12, round1(Number.isFinite(ex.hours) ? ex.hours : 1.0)));
+      extraSports.push({
+        entryKey: ex.id,
+        origin: 'extra',
+        occupationId: sportItem.id,
+        label: sportItem.label,
+        shortLabel: extractShortSportLabel(sportItem.label),
+        hours: cleanHours,
+        extraId: ex.id,
+        exactPar: resolved.exactPar,
+        displayPar: resolved.displayPar,
+        resolvedSource: resolved.source,
+        usedFallbackSingleSex: resolved.usedFallbackSingleSex,
+        met: resolved.met,
+        compendiumCode: resolved.compendiumCode,
+        rangeHint: resolved.rangeHint,
+        catalogCategory: sportItem.category,
+      });
+    }
+    totalExtraSportsCount += extraSports.length;
+
+    const allSports = [...calendarSports, ...extraSports];
+    const activeSports = allSports.filter((s) => s.hours > 0);
+    const totalSportHours = round1(allSports.reduce((acc, s) => acc + Math.max(0, s.hours), 0));
+    const isOnDay = allSports.length > 0 && totalSportHours > 0;
+
+    // Deduct sport hours from Base Day sedentary/leisure blocks (never sleep/work)
+    const adjustedBaseBlocks: ResolvedFactorialBlock[] = resolvedBaseBlocks.map((b) => ({ ...b }));
+    let remainingToDeduct = totalSportHours;
+    let deducted = 0;
+
+    if (remainingToDeduct > 0) {
+      for (const idx of eligibleBaseLeisureIndices) {
+        if (remainingToDeduct <= 0.001) break;
+        const blk = adjustedBaseBlocks[idx];
+        if (!blk || blk.hours <= 0) continue;
+        const take = Math.min(blk.hours, remainingToDeduct);
+        blk.hours = round1(Math.max(0, blk.hours - take));
+        deducted = round1(deducted + take);
+        remainingToDeduct = round1(Math.max(0, remainingToDeduct - take));
+      }
+    }
+
+    const leisureShortfallHours = round1(Math.max(0, totalSportHours - availableBaseLeisureHours));
+
+    const sportResolvedBlocks: ResolvedFactorialBlock[] = activeSports.map((sp) => ({
+      id: `sport_${meta.key}_${sp.entryKey}`,
+      label: sp.label,
+      par: sp.exactPar,
+      hours: sp.hours,
+      occupationId: sp.occupationId,
+      category: sp.catalogCategory,
+      source: sp.resolvedSource,
+      manualParOverride: false,
+      exactPar: sp.exactPar,
+      displayPar: sp.displayPar,
+      resolvedSource: sp.resolvedSource,
+      catalogDomain: 'sport',
+      usedFallbackSingleSex: sp.usedFallbackSingleSex,
+      met: sp.met,
+      compendiumCode: sp.compendiumCode,
+      rangeHint: sp.rangeHint,
+      catalogCategory: sp.catalogCategory,
+    }));
+
+    const resolvedBlocks = [...adjustedBaseBlocks, ...sportResolvedBlocks];
+    const totalHours = sumBlockHours(resolvedBlocks);
+    const rawLaf = isOnDay ? computeRawLafFromBlocks(resolvedBlocks) : rawLafOff;
+
+    const distinctShortLabels: string[] = [];
+    for (const sp of activeSports) {
+      if (!distinctShortLabels.includes(sp.shortLabel)) {
+        distinctShortLabels.push(sp.shortLabel);
+      }
+    }
+    const disciplinesSummary = distinctShortLabels.join(' + ');
+
+    return {
+      dayIndex: meta.index,
+      dayKey: meta.key,
+      shortLabel: meta.shortLabel,
+      fullLabel: meta.fullLabel,
+      dateIso,
+      isOnDay,
+      calendarSports,
+      extraSports,
+      allSports,
+      disciplinesSummary,
+      totalSportHours,
+      leisureDeductedHours: deducted,
+      availableLeisureHours: availableBaseLeisureHours,
+      leisureShortfallHours,
+      resolvedBlocks,
+      totalHours,
+      rawLaf,
+      displayLaf: round2(rawLaf),
+    };
+  });
+
+  const onDays = days.filter((d) => d.isOnDay);
+  const activeOnDaysCount = onDays.length;
+  const activeOffDaysCount = 7 - activeOnDaysCount;
+  const rawLafWeeklyAvg =
+    days.reduce((sum, d) => sum + d.rawLaf, 0) / 7;
+  const rawLafOn =
+    onDays.length > 0
+      ? onDays.reduce((sum, d) => sum + d.rawLaf, 0) / onDays.length
+      : rawLafOff;
+
+  const shortfallDays = days.filter((d) => d.leisureShortfallHours > 0);
+
+  return {
+    weekMondayIso,
+    weekSundayIso,
+    hasCalendarSessions: weekSessions.length > 0,
+    hasExtraSports: totalExtraSportsCount > 0,
+    calendarSessionsCount: weekSessions.length,
+    extraSportsCount: totalExtraSportsCount,
+    days,
+    activeOnDaysCount,
+    activeOffDaysCount,
+    resolvedBaseBlocks,
+    baseTotalHours,
+    isBaseValid24,
+    availableBaseLeisureHours,
+    hasAnyShortfall: shortfallDays.length > 0,
+    shortfallDays,
+    rawLafOff,
+    rawLafOn,
+    rawLafWeeklyAvg,
+    lafOff: round2(rawLafOff),
+    lafOn: round2(rawLafOn),
+    lafWeeklyAvg: round2(rawLafWeeklyAvg),
+    bmr,
+    tdeeWeeklyAvg: Math.round(bmr * rawLafWeeklyAvg),
+  };
+}
+
+export function computeDynamicWeeklyMetabolicProfile(params: {
+  client: ClientProfile;
+  formula: BmrFormulaOption;
+  weightKg: number;
+  ffmKg?: number;
+  heightCm: number;
+  age: number;
+  sex: Sex;
+  baseBlocks: FactorialBlock[];
+  weeklyExtraSports?: Record<string, PersistedExtraSportActivity[]>;
+  calendarDurationOverrides?: Record<string, number>;
+  trainingDaysPerWeek: number;
+  todayIso?: string;
+}): {
+  metabolicProfile: NutritionPlan['metabolicProfile'];
+  weeklySchedule: WeeklyFactorialSchedule;
+} {
+  const weeklySchedule = buildWeeklyFactorialSchedule({
+    client: params.client,
+    formula: params.formula,
+    weightKg: params.weightKg,
+    ffmKg: params.ffmKg,
+    heightCm: params.heightCm,
+    age: params.age,
+    sex: params.sex,
+    baseBlocks: params.baseBlocks,
+    weeklyExtraSports: params.weeklyExtraSports,
+    calendarDurationOverrides: params.calendarDurationOverrides,
+    todayIso: params.todayIso,
+  });
+
+  const firstOnDay = weeklySchedule.days.find((d) => d.isOnDay);
+  const representativeOnBlocks = firstOnDay
+    ? firstOnDay.resolvedBlocks.filter((b) => b.hours > 0)
+    : weeklySchedule.resolvedBaseBlocks;
+
+  const serializeBlock = (b: ResolvedFactorialBlock) => ({
+    id: b.id,
+    label: b.label,
+    par: b.displayPar,
+    hours: b.hours,
+    ...(b.occupationId ? { occupationId: b.occupationId } : {}),
+    ...(b.category ? { category: b.category } : {}),
+    ...(b.source ? { source: b.source } : {}),
+  });
+
+  const cleanWeeklyExtraSports: Record<string, PersistedExtraSportActivity[]> = {};
+  if (params.weeklyExtraSports) {
+    for (const [key, list] of Object.entries(params.weeklyExtraSports)) {
+      if (Array.isArray(list) && list.length > 0) {
+        cleanWeeklyExtraSports[key] = list.map((item) => ({
+          id: item.id,
+          occupationId: item.occupationId,
+          label: item.label,
+          hours: round1(item.hours),
+          ...(item.category ? { category: item.category } : {}),
+          ...(item.source ? { source: item.source } : {}),
+        }));
+      }
+    }
+  }
+
+  const cleanCalendarOverrides: Record<string, number> = {};
+  if (params.calendarDurationOverrides) {
+    for (const [key, hours] of Object.entries(params.calendarDurationOverrides)) {
+      if (typeof hours === 'number' && Number.isFinite(hours) && hours >= 0) {
+        cleanCalendarOverrides[key] = round1(hours);
+      }
+    }
+  }
+
+  const effectiveTrainingDays =
+    weeklySchedule.activeOnDaysCount > 0
+      ? Math.max(1, Math.min(6, weeklySchedule.activeOnDaysCount))
+      : Math.max(1, Math.min(6, Math.round(params.trainingDaysPerWeek || 3)));
+
+  const metabolicProfile: NutritionPlan['metabolicProfile'] = {
+    formula: params.formula,
+    weightKg: round1(params.weightKg),
+    ...(typeof params.ffmKg === 'number' && Number.isFinite(params.ffmKg) && params.ffmKg > 0
+      ? { ffmKg: round1(params.ffmKg) }
+      : {}),
+    bmr: weeklySchedule.bmr,
+    lafOn: weeklySchedule.lafOn,
+    lafOff: weeklySchedule.lafOff,
+    lafWeeklyAvg: weeklySchedule.lafWeeklyAvg,
+    tdeeWeeklyAvg: weeklySchedule.tdeeWeeklyAvg,
+    trainingDaysPerWeek: effectiveTrainingDays,
+    factorialBlocks: {
+      on: representativeOnBlocks.map(serializeBlock),
+      off: weeklySchedule.resolvedBaseBlocks.map(serializeBlock),
+    },
+    ...(Object.keys(cleanWeeklyExtraSports).length > 0
+      ? { weeklyExtraSports: cleanWeeklyExtraSports }
+      : {}),
+    ...(Object.keys(cleanCalendarOverrides).length > 0
+      ? { calendarDurationOverrides: cleanCalendarOverrides }
+      : {}),
+  };
+
+  return { metabolicProfile, weeklySchedule };
+}
+
+// ============================================================================
 // Intelligent ON / OFF Carbohydrate Cycling Suggestion Engine
 // ============================================================================
 
 export interface SmartCyclingSuggestion {
-  /** True when scheduled sessions were found in the active/upcoming calendar week */
+  /** True when scheduled calendar sessions or weekly extra sports were found */
   hasScheduledSessions: boolean;
-  /** Distinct ON days detected from the weekly calendar (null if no scheduled sessions) */
+  /** True when at least one extra sport activity is configured in Fattoriale 24h */
+  hasExtraSports: boolean;
+  /** True when at least one day combines 2+ sport activities (e.g. Potenza + Nuoto) */
+  hasMultiDisciplineDay: boolean;
+  /** Distinct ON days detected from calendar + extra sports (null if none) */
   detectedOnDays: number | null;
   /** Effective ON days used for calculation (clamped 1..6) */
   effectiveOnDays: number;
   /** Effective OFF days (7 - effectiveOnDays) */
   effectiveOffDays: number;
-  /** Total scheduled sessions analyzed in the selected week */
+  /** Total sport activities analyzed in the week (calendar + extra) */
   sessionCount: number;
   /** Suggested Day ON carbohydrate surplus in kcal (rounded to 10 kcal steps) */
   suggestedOnDeltaKcal: number;
-  /** True when 5 ON / 2 OFF or 6 ON / 1 OFF frequency moderation (+120..+180 kcal) was applied */
+  /** True when 5 ON / 2 OFF or 6 ON / 1 OFF frequency moderation was applied */
   highFrequencyModerated: boolean;
   /** Concise dynamic Italian rationale */
   rationale: string;
@@ -1232,14 +2307,56 @@ function selectActiveCalendarWeekSessions(
   return [];
 }
 
+function estimateExtraSportDeltaKcal(params: {
+  occupationId: string;
+  hours: number;
+}): { kcal: number; label: string } {
+  const item = getSportActivityById(params.occupationId);
+  const hours = Math.max(0.25, Math.min(6, params.hours || 1));
+  if (!item) {
+    return { kcal: Math.round(240 * Math.min(2, hours)), label: 'Sport Extra' };
+  }
+
+  // Use certified MET or FAO/LARN PAR as intensity proxy
+  const intensityIndex =
+    item.source === 'compendium_2024' && typeof item.met === 'number'
+      ? item.met
+      : item.parMen ?? item.parWomen ?? 5.5;
+
+  let basePerHourKcal = 240;
+  if (intensityIndex < 3.5) {
+    basePerHourKcal = 150;
+  } else if (intensityIndex < 5.5) {
+    basePerHourKcal = 220;
+  } else if (intensityIndex < 7.5) {
+    basePerHourKcal = 290;
+  } else if (intensityIndex < 10.0) {
+    basePerHourKcal = 350;
+  } else {
+    basePerHourKcal = 410;
+  }
+
+  // Sublinear scaling beyond 1h so 1.5h–2h endurance sessions increase carbs realistically
+  const durationFactor = hours <= 1 ? 0.55 + 0.45 * hours : 1 + (hours - 1) * 0.55;
+  const kcal = Math.max(120, Math.min(450, basePerHourKcal * durationFactor));
+
+  return {
+    kcal,
+    label: extractShortSportLabel(item.label),
+  };
+}
+
 /**
  * Analizza le sedute programmate nella settimana dal calendario del profilo (Cliente KVC o Operatore)
- * e restituisce il suggerimento intelligente per la ciclizzazione Giorno ON / Giorno OFF.
+ * insieme alle eventuali attività sportive extra inserite nel Fattoriale 24 ore,
+ * adattando il suggerimento del surplus glucidico anche ai giorni multi-disciplina (es. Potenza + Nuoto).
  */
 export function computeSmartCyclingSuggestion(params: {
   client: ClientProfile;
   goal: NutritionGoal;
   manualTrainingDaysPerWeek: number;
+  weeklyExtraSports?: Record<string, PersistedExtraSportActivity[]>;
+  calendarDurationOverrides?: Record<string, number>;
   todayIso?: string;
 }): SmartCyclingSuggestion {
   const todayIso = params.todayIso ?? getTodayIsoDate();
@@ -1248,8 +2365,87 @@ export function computeSmartCyclingSuggestion(params: {
     todayIso
   );
 
-  // Fallback when no sessions are scheduled in the active calendar
-  if (weekSessions.length === 0) {
+  // Organize calendar sessions + extra sports across weekdays 0 (Lun) .. 6 (Dom)
+  const routinesById = new Map<string, WorkoutRoutine>();
+  for (const r of params.client.routines ?? []) {
+    routinesById.set(r.id, r);
+  }
+  const sessionsById = new Map<string, WorkoutSessionRecord>();
+  for (const s of params.client.workoutSessions ?? []) {
+    sessionsById.set(s.id, s);
+  }
+
+  type DayDemandItem = { kcal: number; label: string; origin: 'calendar' | 'extra' };
+  const itemsByDay: DayDemandItem[][] = Array.from({ length: 7 }, () => []);
+  const categoryCounts = new Map<string, number>();
+
+  for (const sw of weekSessions) {
+    const dt = parseIsoDateLocal(sw.date);
+    if (!dt) continue;
+    const dayIdx = (dt.getDay() + 6) % 7;
+    if (dayIdx < 0 || dayIdx > 6) continue;
+
+    const routine = routinesById.get(sw.workoutId);
+    const completedSession = sw.sessionId ? sessionsById.get(sw.sessionId) : undefined;
+    const mapped = mapScheduledWorkoutToCertifiedSport({ sw, routine, completedSession });
+    const overrideHours = sw.id ? params.calendarDurationOverrides?.[sw.id] : undefined;
+
+    if (typeof overrideHours === 'number' && overrideHours <= 0) {
+      continue;
+    }
+
+    const est = estimateSessionDeltaKcal({
+      sw,
+      routine,
+      completedSession,
+      goal: params.goal,
+    });
+
+    let adjustedKcal = est.kcal;
+    if (
+      typeof overrideHours === 'number' &&
+      Number.isFinite(overrideHours) &&
+      overrideHours > 0 &&
+      mapped.defaultHours > 0
+    ) {
+      const ratio = Math.max(0.65, Math.min(1.5, overrideHours / mapped.defaultHours));
+      adjustedKcal = Math.max(120, Math.min(480, est.kcal * (0.5 + 0.5 * ratio)));
+    }
+
+    itemsByDay[dayIdx].push({
+      kcal: adjustedKcal,
+      label: est.label,
+      origin: 'calendar',
+    });
+    categoryCounts.set(est.label, (categoryCounts.get(est.label) ?? 0) + 1);
+  }
+
+  let extraSportCount = 0;
+  if (params.weeklyExtraSports) {
+    for (let d = 0; d < 7; d++) {
+      const list = params.weeklyExtraSports[String(d)] ?? [];
+      for (const ex of list) {
+        if (!ex || ex.hours <= 0) continue;
+        const est = estimateExtraSportDeltaKcal({
+          occupationId: ex.occupationId,
+          hours: ex.hours,
+        });
+        itemsByDay[d].push({
+          kcal: est.kcal,
+          label: est.label,
+          origin: 'extra',
+        });
+        categoryCounts.set(est.label, (categoryCounts.get(est.label) ?? 0) + 1);
+        extraSportCount += 1;
+      }
+    }
+  }
+
+  const activeDayLoads = itemsByDay.filter((arr) => arr.length > 0);
+  const totalActivityCount = weekSessions.length + extraSportCount;
+
+  // Fallback when neither calendar sessions nor extra sports exist
+  if (activeDayLoads.length === 0) {
     const effectiveOnDays = Math.max(
       1,
       Math.min(6, Math.round(params.manualTrainingDaysPerWeek || 3))
@@ -1269,13 +2465,15 @@ export function computeSmartCyclingSuggestion(params: {
 
     const rationale =
       effectiveOnDays === 3
-        ? 'Nessuna seduta in calendario: stima standard 3 ON / 4 OFF'
+        ? 'Nessuna seduta in calendario o extra: stima standard 3 ON / 4 OFF'
         : highFrequencyModerated
-        ? `Nessuna seduta in calendario: stima manuale ${effectiveOnDays} ON / ${effectiveOffDays} OFF · moderato alta frequenza`
-        : `Nessuna seduta in calendario: stima manuale ${effectiveOnDays} ON / ${effectiveOffDays} OFF`;
+        ? `Nessuna seduta in calendario o extra: stima manuale ${effectiveOnDays} ON / ${effectiveOffDays} OFF · moderato alta frequenza`
+        : `Nessuna seduta in calendario o extra: stima manuale ${effectiveOnDays} ON / ${effectiveOffDays} OFF`;
 
     return {
       hasScheduledSessions: false,
+      hasExtraSports: false,
+      hasMultiDisciplineDay: false,
       detectedOnDays: null,
       effectiveOnDays,
       effectiveOffDays,
@@ -1287,45 +2485,48 @@ export function computeSmartCyclingSuggestion(params: {
     };
   }
 
-  // Calendar sessions found: count distinct training days & compute weighted average across sessions
-  const distinctDates = new Set(weekSessions.map((s) => s.date));
-  const detectedOnDays = Math.max(1, Math.min(6, distinctDates.size));
+  const detectedOnDays = Math.max(1, Math.min(6, activeDayLoads.length));
   const effectiveOnDays = detectedOnDays;
   const effectiveOffDays = 7 - effectiveOnDays;
 
-  const routinesById = new Map<string, WorkoutRoutine>();
-  for (const r of params.client.routines ?? []) {
-    routinesById.set(r.id, r);
-  }
-  const sessionsById = new Map<string, WorkoutSessionRecord>();
-  for (const s of params.client.workoutSessions ?? []) {
-    sessionsById.set(s.id, s);
+  let totalDayKcal = 0;
+  let hasMultiDisciplineDay = false;
+  let multiDisciplineExample: string | null = null;
+
+  for (const dayItems of activeDayLoads) {
+    if (dayItems.length === 1) {
+      totalDayKcal += dayItems[0].kcal;
+    } else {
+      hasMultiDisciplineDay = true;
+      // Combine strongest discipline + 65% of additional discipline(s) on the same day
+      const sorted = [...dayItems].sort((a, b) => b.kcal - a.kcal);
+      const combined = sorted.reduce(
+        (sum, item, idx) => sum + (idx === 0 ? item.kcal : item.kcal * 0.65),
+        0
+      );
+      totalDayKcal += Math.min(550, combined);
+
+      if (!multiDisciplineExample) {
+        const uniqueLabels = Array.from(new Set(dayItems.map((i) => i.label)));
+        multiDisciplineExample = uniqueLabels.slice(0, 2).join(' + ');
+      }
+    }
   }
 
-  let totalDeltaKcal = 0;
-  const categoryCounts = new Map<string, number>();
-
-  for (const sw of weekSessions) {
-    const est = estimateSessionDeltaKcal({
-      sw,
-      routine: routinesById.get(sw.workoutId),
-      completedSession: sw.sessionId ? sessionsById.get(sw.sessionId) : undefined,
-      goal: params.goal,
-    });
-    totalDeltaKcal += est.kcal;
-    categoryCounts.set(est.label, (categoryCounts.get(est.label) ?? 0) + 1);
-  }
-
-  const rawWeightedAvg = totalDeltaKcal / weekSessions.length;
+  const rawWeightedAvg = totalDayKcal / activeDayLoads.length;
 
   let suggestedOnDeltaKcal = roundTo10Kcal(rawWeightedAvg);
   let highFrequencyModerated = false;
 
   if (effectiveOnDays >= 5) {
     highFrequencyModerated = true;
-    const t = clamp01((rawWeightedAvg - 150) / 300);
-    const moderated = effectiveOnDays === 5 ? 130 + t * 50 : 120 + t * 40;
-    suggestedOnDeltaKcal = Math.max(120, Math.min(180, roundTo10Kcal(moderated)));
+    const t = clamp01((rawWeightedAvg - 150) / 350);
+    const maxCap = hasMultiDisciplineDay ? 220 : 180;
+    const moderated =
+      effectiveOnDays === 5
+        ? 130 + t * (maxCap - 130)
+        : 120 + t * (maxCap - 20 - 120);
+    suggestedOnDeltaKcal = Math.max(120, Math.min(maxCap, roundTo10Kcal(moderated)));
   }
 
   const dominantCategories = Array.from(categoryCounts.entries())
@@ -1339,19 +2540,34 @@ export function computeSmartCyclingSuggestion(params: {
       ? dominantCategories[0]
       : `${dominantCategories[0]} e ${dominantCategories[1]}`;
 
-  const sessionWord =
-    weekSessions.length === 1 ? '1 seduta/sett.' : `${weekSessions.length} sedute/sett.`;
+  const sourceBreakdown =
+    weekSessions.length > 0 && extraSportCount > 0
+      ? `${totalActivityCount} attività/sett. (${weekSessions.length} calendario + ${extraSportCount} extra)`
+      : extraSportCount > 0
+      ? extraSportCount === 1
+        ? '1 attività sportiva extra/sett.'
+        : `${extraSportCount} attività sportive extra/sett.`
+      : weekSessions.length === 1
+      ? '1 seduta/sett.'
+      : `${weekSessions.length} sedute/sett.`;
+
+  const disciplineDetail =
+    hasMultiDisciplineDay && multiDisciplineExample
+      ? `multi-disciplina (${multiDisciplineExample})`
+      : `prevalenza ${topCategoriesText}`;
 
   const rationale = highFrequencyModerated
-    ? `${sessionWord} · prevalenza ${topCategoriesText} · moderato (${effectiveOnDays} ON / ${effectiveOffDays} OFF)`
-    : `${sessionWord} · prevalenza ${topCategoriesText}`;
+    ? `${sourceBreakdown} · ${disciplineDetail} · moderato (${effectiveOnDays} ON / ${effectiveOffDays} OFF)`
+    : `${sourceBreakdown} · ${disciplineDetail}`;
 
   return {
     hasScheduledSessions: true,
+    hasExtraSports: extraSportCount > 0,
+    hasMultiDisciplineDay,
     detectedOnDays,
     effectiveOnDays,
     effectiveOffDays,
-    sessionCount: weekSessions.length,
+    sessionCount: totalActivityCount,
     suggestedOnDeltaKcal,
     highFrequencyModerated,
     rationale,

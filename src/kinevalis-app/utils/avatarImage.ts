@@ -1,5 +1,5 @@
-const AVATAR_SIZE_PX = 160;
-const AVATAR_JPEG_QUALITY = 0.8;
+const AVATAR_SIZE_PX = 256;
+const AVATAR_JPEG_QUALITY = 0.78;
 const MAX_RAW_FILE_BYTES = 20 * 1024 * 1024; // 20 MB safety guard
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
@@ -18,8 +18,8 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Center-crops an uploaded image file to a square and resizes it to 160x160 px
- * (image/jpeg, quality 0.8) so it occupies only a few KB in localStorage.
+ * Center-crops an uploaded image file to a square and resizes it to max 256x256 px
+ * (compressed image/jpeg) so it stays lightweight inside Firestore `clients`.
  */
 export async function compressAvatarImage(file: File): Promise<string> {
   if (!file) {

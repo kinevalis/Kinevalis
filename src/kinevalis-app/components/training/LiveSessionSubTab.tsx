@@ -55,6 +55,8 @@ import { formatItalianDate, getTodayIsoDate } from '../../utils/calculations';
 import {
   blockInvalidNumericKeyDown,
   clampNumericString,
+  sanitizeClampedDecimalInput,
+  sanitizeClampedIntegerInput,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
 } from '../../utils/numericInput';
@@ -68,6 +70,7 @@ import {
 import { RunningMetricsEditor } from './RunningMetricsEditor';
 import { LiveRunningModal } from './LiveRunningModal';
 import { AutoResizeTextarea } from '../ui/AutoResizeTextarea';
+import { TutInput, normalizeTutString } from '../ui/TutInput';
 import {
   buildRunningMetricChips,
   getRunningSourceLabel,
@@ -457,6 +460,8 @@ export function LiveSessionSubTab({
     );
     const sanitizedExercises: WorkoutExerciseLog[] = activeWorkout.exercises.map((ex) => ({
       ...ex,
+      tut: normalizeTutString(ex.tut),
+      restSeconds: Math.min(600, Math.max(0, Number(ex.restSeconds) || 0)),
       sets: ex.sets.map((s) => ({
         ...s,
         weightKg: clampNumericString(s.weightKg, 1000, true),
@@ -727,7 +732,7 @@ export function LiveSessionSubTab({
                                   placeholder="0"
                                   onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                                   onChange={(e) => {
-                                    const digits = sanitizeIntegerInput(e.target.value);
+                                    const digits = sanitizeClampedIntegerInput(e.target.value, 600);
                                     updateExercise(ex.id, {
                                       restSeconds: digits === '' ? 0 : parseInt(digits, 10),
                                     });
@@ -831,13 +836,12 @@ export function LiveSessionSubTab({
                     >
                       TUT / Tempo
                     </label>
-                    <input
+                    <TutInput
                       id={`live-tut-${ex.id}`}
-                      type="text"
                       value={ex.tut}
-                      onChange={(e) => updateExercise(ex.id, { tut: e.target.value })}
-                      placeholder="es. 3-1-1-0"
-                      className="w-28 h-8 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] placeholder:text-slate-400 dark:placeholder:text-[#8E8E93]/45 focus:outline-none focus:ring-1 focus:ring-[#EA580C] dark:focus:ring-[#F97316]"
+                      onChange={(nextTut) => updateExercise(ex.id, { tut: nextTut })}
+                      size="sm"
+                      className="w-36"
                     />
                   </div>
                 )}
@@ -1248,10 +1252,9 @@ export function LiveSessionSubTab({
                               onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                               onChange={(e) =>
                                 updateSet(ex.id, setItem.id, {
-                                  weightKg: sanitizeDecimalInput(
+                                  weightKg: sanitizeClampedDecimalInput(
                                     e.target.value,
-                                    500,
-                                    setItem.weightKg
+                                    1000
                                   ),
                                 })
                               }
@@ -1269,10 +1272,9 @@ export function LiveSessionSubTab({
                             onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                             onChange={(e) =>
                               updateSet(ex.id, setItem.id, {
-                                reps: sanitizeIntegerInput(
+                                reps: sanitizeClampedIntegerInput(
                                   e.target.value,
-                                  200,
-                                  setItem.reps
+                                  1000
                                 ),
                               })
                             }
@@ -1453,10 +1455,9 @@ export function LiveSessionSubTab({
                                 onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                                 onChange={(e) =>
                                   updateSet(ex.id, setItem.id, {
-                                    weightKg: sanitizeDecimalInput(
+                                    weightKg: sanitizeClampedDecimalInput(
                                       e.target.value,
-                                      1000,
-                                      setItem.weightKg
+                                      1000
                                     ),
                                   })
                                 }
@@ -1476,10 +1477,9 @@ export function LiveSessionSubTab({
                                 onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                                 onChange={(e) =>
                                   updateSet(ex.id, setItem.id, {
-                                    reps: sanitizeIntegerInput(
+                                    reps: sanitizeClampedIntegerInput(
                                       e.target.value,
-                                      1000,
-                                      setItem.reps
+                                      1000
                                     ),
                                   })
                                 }

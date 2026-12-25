@@ -129,6 +129,46 @@ export function sanitizeClampedHeightChange(
 }
 
 /**
+ * Keeps only non-negative integer digits (0-9) and immediately replaces
+ * any numeric value strictly greater than `max` with `String(max)`.
+ * Allows clearing the field to an empty string and rejects negative values.
+ */
+export function sanitizeClampedIntegerInput(raw: string, max: number): string {
+  if (raw.trim().startsWith('-')) return '';
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (digits === '') return '';
+  const num = Number(digits);
+  if (!Number.isFinite(num) || num < 0) return '';
+  if (num > max) return String(max);
+  return digits;
+}
+
+/**
+ * Keeps non-negative digits (0-9) and at most one decimal separator ('.' or ','),
+ * immediately replacing any numeric value strictly greater than `max` (or trailing
+ * separator on a value >= `max`) with `String(max)`.
+ * Allows clearing the field to an empty string and rejects negative values.
+ */
+export function sanitizeClampedDecimalInput(raw: string, max: number): string {
+  if (raw.trim().startsWith('-')) return '';
+  const cleaned = sanitizeDecimalInput(raw);
+  if (!cleaned || cleaned === '.' || cleaned === ',') return cleaned;
+
+  const normalized = cleaned.replace(',', '.');
+  if (normalized.endsWith('.')) {
+    const intPart = Number(normalized.slice(0, -1));
+    if (!Number.isFinite(intPart) || intPart < 0) return '';
+    if (intPart >= max) return String(max);
+    return cleaned;
+  }
+
+  const num = Number(normalized);
+  if (!Number.isFinite(num) || num < 0) return '';
+  if (num > max) return String(max);
+  return cleaned;
+}
+
+/**
  * Final save-time guard to ensure persisted numeric strings respect [0, max].
  */
 export function clampNumericString(

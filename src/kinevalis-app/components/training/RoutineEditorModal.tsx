@@ -40,6 +40,9 @@ import {
 } from '../../utils/training';
 import {
   blockInvalidNumericKeyDown,
+  clampNumericString,
+  sanitizeClampedDecimalInput,
+  sanitizeClampedIntegerInput,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
 } from '../../utils/numericInput';
@@ -52,6 +55,7 @@ import {
 import { ExerciseThumbnail } from './ExerciseThumbnail';
 import { RunningMetricsEditor } from './RunningMetricsEditor';
 import { AutoResizeTextarea } from '../ui/AutoResizeTextarea';
+import { TutInput, normalizeTutString } from '../ui/TutInput';
 import {
   normalizeRunningFields,
   parseDurationToSeconds,
@@ -492,8 +496,8 @@ export function RoutineEditorModal({
             ? ex.sets
             : [{ id: `rset_${Date.now()}_fallback`, type: 'working' as SetType }]
         ).map((s) => {
-          const sLoad = s.targetLoad?.trim() || undefined;
-          const sReps = s.targetReps?.trim() || undefined;
+          const sLoad = clampNumericString(s.targetLoad ?? '', 1000, true) || undefined;
+          const sReps = clampNumericString(s.targetReps ?? '', 1000, false) || undefined;
           const sMetric: EffortMetric =
             s.targetEffortMetric ?? ex.targetEffortMetric ?? 'rpe';
           const sRpe = sMetric === 'rpe' ? s.targetRpe?.trim() || undefined : undefined;
@@ -516,10 +520,10 @@ export function RoutineEditorModal({
           name: ex.name.trim() || 'Esercizio',
           muscleGroup: ex.muscleGroup,
           category: cat,
-          tut: cat === 'forza' ? ex.tut.trim() : '',
+          tut: cat === 'forza' ? normalizeTutString(ex.tut) : '',
           restSeconds:
             cat === 'forza' || cat === 'potenza'
-              ? Math.max(0, Number(ex.restSeconds) || 0)
+              ? Math.min(600, Math.max(0, Number(ex.restSeconds) || 0))
               : 0,
           notes: ex.notes.trim(),
           sets:
@@ -760,47 +764,8 @@ export function RoutineEditorModal({
                   {/* CATEGORY 1: FORZA / SOLLEVAMENTO PESI                   */}
                   {/* ======================================================= */}
                   {cat === 'forza' && (
-                    <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
-                      <div className="sm:col-span-3">
-                        <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
-                          Ripetizioni
-                        </label>
-                        <input
-                          type="text"
-                          value={ex.targetReps ?? ''}
-                          onChange={(e) =>
-                            updateExercise(ex.id, { targetReps: e.target.value })
-                          }
-                          placeholder="Es. 8-10"
-                          className="w-full h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-3">
-                        <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
-                          Carico (kg)
-                        </label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          value={ex.targetLoad ?? ''}
-                          onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
-                          onChange={(e) =>
-                            updateExercise(ex.id, {
-                              targetLoad: sanitizeDecimalInput(
-                                e.target.value,
-                                1000,
-                                ex.targetLoad ?? ''
-                              ),
-                            })
-                          }
-                          placeholder="Es. 80"
-                          className="w-full h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="sm:col-span-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
                         <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                           Recupero (sec)
                         </label>
@@ -817,7 +782,7 @@ export function RoutineEditorModal({
                             placeholder="120"
                             onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                             onChange={(e) => {
-                              const digits = sanitizeIntegerInput(e.target.value);
+                              const digits = sanitizeClampedIntegerInput(e.target.value, 600);
                               updateExercise(ex.id, {
                                 restSeconds: digits === '' ? 0 : parseInt(digits, 10),
                               });
@@ -830,97 +795,23 @@ export function RoutineEditorModal({
                         </div>
                       </div>
 
-                      <div className="sm:col-span-3">
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <label className="text-[11px] font-medium text-slate-600 dark:text-[#8E8E93]">
-                            {(ex.targetEffortMetric ?? 'rpe') === 'rir' ? 'RIR' : 'RPE'} base
-                          </label>
-                          <div className="inline-flex rounded-md bg-slate-100/90 dark:bg-[#1C1C1E] p-0.5 text-[10px] font-semibold">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateExercise(ex.id, { targetEffortMetric: 'rpe' })
-                              }
-                              className={`px-1.5 py-0.5 rounded-[4px] leading-none transition-colors cursor-pointer ${
-                                (ex.targetEffortMetric ?? 'rpe') === 'rpe'
-                                  ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white'
-                                  : 'text-slate-600 dark:text-[#8E8E93]'
-                              }`}
-                            >
-                              RPE
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateExercise(ex.id, { targetEffortMetric: 'rir' })
-                              }
-                              className={`px-1.5 py-0.5 rounded-[4px] leading-none transition-colors cursor-pointer ${
-                                (ex.targetEffortMetric ?? 'rpe') === 'rir'
-                                  ? 'bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-white'
-                                  : 'text-slate-600 dark:text-[#8E8E93]'
-                              }`}
-                            >
-                              RIR
-                            </button>
-                          </div>
-                        </div>
-                        {(ex.targetEffortMetric ?? 'rpe') === 'rir' ? (
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            value={ex.targetRir ?? ''}
-                            onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
-                            onChange={(e) =>
-                              updateExercise(ex.id, {
-                                targetEffortMetric: 'rir',
-                                targetRir: sanitizeIntegerInput(
-                                  e.target.value,
-                                  10,
-                                  ex.targetRir ?? ''
-                                ),
-                              })
-                            }
-                            placeholder="Es. 2"
-                            className="w-full h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
-                          />
-                        ) : (
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            autoComplete="off"
-                            value={ex.targetRpe ?? ''}
-                            onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
-                            onChange={(e) =>
-                              updateExercise(ex.id, {
-                                targetEffortMetric: 'rpe',
-                                targetRpe: sanitizeDecimalInput(
-                                  e.target.value,
-                                  10,
-                                  ex.targetRpe ?? ''
-                                ),
-                              })
-                            }
-                            placeholder="Es. 8"
-                            className="w-full h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
-                          />
-                        )}
-                      </div>
-
-                      <div className="sm:col-span-4">
-                        <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
-                          TUT / Tempo
+                      <div>
+                        <label
+                          htmlFor={`routine-tut-${ex.id}`}
+                          className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1"
+                        >
+                          TUT
                         </label>
-                        <input
-                          type="text"
+                        <TutInput
+                          id={`routine-tut-${ex.id}`}
                           value={ex.tut}
-                          onChange={(e) => updateExercise(ex.id, { tut: e.target.value })}
-                          placeholder="3-1-1-0"
-                          className="w-full h-9 rounded-lg bg-slate-100/90 dark:bg-[#1C1C1E] border border-transparent focus:border-[#EA580C] dark:focus:border-[#F97316] px-2.5 text-[12px] tabular-nums text-slate-800 dark:text-[#FFFFFF] focus:outline-none"
+                          onChange={(nextTut) => updateExercise(ex.id, { tut: nextTut })}
+                          size="md"
+                          className="w-full"
                         />
                       </div>
 
-                      <div className="col-span-2 sm:col-span-8">
+                      <div className="col-span-2">
                         <label className="block text-[11px] font-medium text-slate-600 dark:text-[#8E8E93] mb-1">
                           Note tecniche
                         </label>
@@ -1289,7 +1180,7 @@ export function RoutineEditorModal({
                             placeholder="180"
                             onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                             onChange={(e) => {
-                              const digits = sanitizeIntegerInput(e.target.value);
+                              const digits = sanitizeClampedIntegerInput(e.target.value, 600);
                               updateExercise(ex.id, {
                                 restSeconds: digits === '' ? 0 : parseInt(digits, 10),
                               });
@@ -1403,10 +1294,9 @@ export function RoutineEditorModal({
                                 onKeyDown={(e) => blockInvalidNumericKeyDown(e, true)}
                                 onChange={(e) =>
                                   updateSetInExercise(ex.id, setItem.id, {
-                                    targetLoad: sanitizeDecimalInput(
+                                    targetLoad: sanitizeClampedDecimalInput(
                                       e.target.value,
-                                      1000,
-                                      setItem.targetLoad ?? ''
+                                      1000
                                     ),
                                   })
                                 }
@@ -1417,12 +1307,17 @@ export function RoutineEditorModal({
                               {/* Target Reps — Always active for W, Working, F */}
                               <input
                                 type="text"
+                                inputMode="numeric"
                                 autoComplete="off"
                                 aria-label={`Ripetizioni serie ${badge}`}
                                 value={setItem.targetReps ?? ''}
+                                onKeyDown={(e) => blockInvalidNumericKeyDown(e, false)}
                                 onChange={(e) =>
                                   updateSetInExercise(ex.id, setItem.id, {
-                                    targetReps: e.target.value,
+                                    targetReps: sanitizeClampedIntegerInput(
+                                      e.target.value,
+                                      1000
+                                    ),
                                   })
                                 }
                                 placeholder={ex.targetReps || 'Rip'}

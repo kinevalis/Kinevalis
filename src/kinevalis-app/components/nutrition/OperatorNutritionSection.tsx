@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  Briefcase,
   Calendar,
   Check,
   CheckCircle2,
@@ -12,7 +13,10 @@ import {
   ChevronUp,
   Clock,
   Droplets,
+  Dumbbell,
   Flame,
+  Home,
+  Info,
   Plus,
   RefreshCw,
   Save,
@@ -39,6 +43,7 @@ import type {
   MealFoodItem,
   MealTemplate,
   NutritionPlan,
+  PersistedExtraSportActivity,
 } from '../../types/nutrition';
 import {
   getPianoNutrizionaleAttivo,
@@ -54,15 +59,13 @@ import { useKvoTheme } from '../../context/KvoThemeContext';
 import {
   BMR_FORMULA_META,
   DEFAULT_OFF_BLOCKS,
-  DEFAULT_ON_BLOCKS,
   GOAL_PRESETS,
-  PRESET_FACTORIAL_BLOCKS,
   balanceBlocksTo24h,
+  computeDynamicWeeklyMetabolicProfile,
   computeMacroTargetsFromKcal,
   computeRecommendedFiberG,
   computeRollingWeightStats,
   computeSmartCyclingSuggestion,
-  computeWeeklyMetabolicProfile,
   createDefaultMealsTemplate,
   distributeMacrosAcrossMeals,
   isExact24Hours,
@@ -75,6 +78,29 @@ import {
   type FactorialBlock,
   type NutritionGoal,
 } from '../../utils/nutritionPlanMath';
+import {
+  ALL_OCCUPATIONAL_PAR_ITEMS,
+  COMPENDIUM_2024_OCCUPATIONS,
+  FAO_LARN_OCCUPATIONS,
+  resolveOccupationPar,
+  type OccupationalCatalogItem,
+  type OccupationalParSource,
+} from '../../data/occupationalParCatalog';
+import {
+  ALL_SPORTS_PAR_ITEMS,
+  COMPENDIUM_2024_SPORTS,
+  COMPENDIUM_2024_SPORTS_CATEGORIES,
+  FAO_LARN_SPORTS,
+  FAO_LARN_SPORTS_CATEGORIES,
+} from '../../data/sportsParCatalog';
+import {
+  ALL_DAILY_PAR_ITEMS,
+  COMPENDIUM_2024_DAILY_ACTIVITIES,
+  COMPENDIUM_2024_DAILY_CATEGORIES,
+  FAO_LARN_DAILY_ACTIVITIES,
+  FAO_LARN_DAILY_CATEGORIES,
+} from '../../data/dailyParCatalog';
+import { CustomSelect } from '../ui/CustomSelect';
 import { SegmentedControl, type SegmentedTabItem } from '../ui/SegmentedControl';
 
 export type OperatorNutritionTab = 'metabolism' | 'macros' | 'meals' | 'checkin';
@@ -423,13 +449,23 @@ export function OperatorNutritionSection({
   });
   const [manualTrainingDaysOverride, setManualTrainingDaysOverride] = useState<boolean>(false);
   const [factorialExpanded, setFactorialExpanded] = useState<boolean>(false);
-  const [factorialDayView, setFactorialDayView] = useState<'ON' | 'OFF'>('ON');
-  const [onBlocks, setOnBlocks] = useState<FactorialBlock[]>(() =>
-    DEFAULT_ON_BLOCKS.map((b) => ({ ...b }))
-  );
-  const [offBlocks, setOffBlocks] = useState<FactorialBlock[]>(() =>
+  const [baseBlocks, setBaseBlocks] = useState<FactorialBlock[]>(() =>
     DEFAULT_OFF_BLOCKS.map((b) => ({ ...b }))
   );
+  const [weeklyExtraSports, setWeeklyExtraSports] = useState<
+    Record<string, PersistedExtraSportActivity[]>
+  >({});
+  const [calendarDurationOverrides, setCalendarDurationOverrides] = useState<
+    Record<string, number>
+  >({});
+  const [selectedWeekdayIndex, setSelectedWeekdayIndex] = useState<number>(() => {
+    const todayJs = new Date().getDay();
+    return (todayJs + 6) % 7;
+  });
+  const [catalogPickerDomain, setCatalogPickerDomain] = useState<'daily' | 'work' | 'sport' | null>(null);
+  const [occupationSearch, setOccupationSearch] = useState<string>('');
+  const [occupationSourceFilter, setOccupationSourceFilter] = useState<'all' | OccupationalParSource>('all');
+  const [occupationCategoryFilter, setOccupationCategoryFilter] = useState<string>('Tutte');
 
   // Tab 2: Goal & Macros state (weekly kcal derived exclusively from TDEE * (1 + calorieDeltaPct / 100))
   const [goal, setGoal] = useState<NutritionGoal>('hypertrophy');
@@ -580,11 +616,39 @@ export function OperatorNutritionSection({
               ? existing.metabolicProfile.weightKg
               : null
           );
+          const loadedBaseBlocks =
+            existing.metabolicProfile.factorialBlocks?.off &&
+            existing.metabolicProfile.factorialBlocks.off.length > 0
+              ? existing.metabolicProfile.factorialBlocks.off.map((b) => ({ ...b }))
+              : DEFAULT_OFF_BLOCKS.map((b) => ({ ...b }));
+          setBaseBlocks(loadedBaseBlocks);
+
+          const loadedExtraSports: Record<string, PersistedExtraSportActivity[]> = {};
+          if (existing.metabolicProfile.weeklyExtraSports) {
+            for (const [k, list] of Object.entries(existing.metabolicProfile.weeklyExtraSports)) {
+              if (Array.isArray(list) && list.length > 0) {
+                loadedExtraSports[k] = list.map((item) => ({ ...item }));
+              }
+            }
+          }
+          setWeeklyExtraSports(loadedExtraSports);
+
+          const loadedOverrides: Record<string, number> = {};
+          if (existing.metabolicProfile.calendarDurationOverrides) {
+            for (const [k, h] of Object.entries(existing.metabolicProfile.calendarDurationOverrides)) {
+              if (typeof h === 'number' && Number.isFinite(h) && h >= 0) {
+                loadedOverrides[k] = h;
+              }
+            }
+          }
+          setCalendarDurationOverrides(loadedOverrides);
 
           const loadedSuggestion = computeSmartCyclingSuggestion({
             client,
             goal: existing.targets.goal,
             manualTrainingDaysPerWeek: 3,
+            weeklyExtraSports: loadedExtraSports,
+            calendarDurationOverrides: loadedOverrides,
           });
           const savedTrainingDays =
             typeof existing.metabolicProfile.trainingDaysPerWeek === 'number' &&
@@ -592,7 +656,7 @@ export function OperatorNutritionSection({
             existing.metabolicProfile.trainingDaysPerWeek <= 6
               ? Math.round(existing.metabolicProfile.trainingDaysPerWeek)
               : null;
-          const resolvedOnDays = savedTrainingDays ?? loadedSuggestion.detectedOnDays ?? 3;
+          const resolvedOnDays = loadedSuggestion.detectedOnDays ?? savedTrainingDays ?? 3;
           setTrainingDaysPerWeek(resolvedOnDays);
           if (
             savedTrainingDays !== null &&
@@ -600,6 +664,7 @@ export function OperatorNutritionSection({
             savedTrainingDays !== loadedSuggestion.detectedOnDays
           ) {
             setManualTrainingDaysOverride(true);
+            setTrainingDaysPerWeek(savedTrainingDays);
           }
 
           setGoal(existing.targets.goal);
@@ -678,15 +743,21 @@ export function OperatorNutritionSection({
             : undefined;
           const initFormula: BmrFormulaOption = initFfm ? 'Katch-McArdle' : 'Mifflin-St Jeor';
           setFormula(initFormula);
-          const initMetab = computeWeeklyMetabolicProfile({
+          const initBaseBlocks = DEFAULT_OFF_BLOCKS.map((b) => ({ ...b }));
+          setBaseBlocks(initBaseBlocks);
+          setWeeklyExtraSports({});
+          setCalendarDurationOverrides({});
+          const { metabolicProfile: initMetab } = computeDynamicWeeklyMetabolicProfile({
+            client,
             formula: initFormula,
             weightKg: initW,
             ffmKg: initFfm,
             heightCm: bodySummary.heightCm ?? 175,
             age: bodySummary.age ?? 30,
             sex: bodySummary.sex,
-            onBlocks: DEFAULT_ON_BLOCKS,
-            offBlocks: DEFAULT_OFF_BLOCKS,
+            baseBlocks: initBaseBlocks,
+            weeklyExtraSports: {},
+            calendarDurationOverrides: {},
             trainingDaysPerWeek: initOnDays,
           });
           const preset = GOAL_PRESETS.hypertrophy;
@@ -759,37 +830,157 @@ export function OperatorNutritionSection({
     }
   }, [activeTab, historyLoadedOnce, loadHistory]);
 
-  // Derived metabolic profile
-  const onHoursTotal = useMemo(() => sumBlockHours(onBlocks), [onBlocks]);
-  const offHoursTotal = useMemo(() => sumBlockHours(offBlocks), [offBlocks]);
-  const isOnValid24 = useMemo(() => isExact24Hours(onBlocks), [onBlocks]);
-  const isOffValid24 = useMemo(() => isExact24Hours(offBlocks), [offBlocks]);
-  const isFactorialValid = isOnValid24 && isOffValid24;
-
-  const metabolicProfile = useMemo(
+  // Derived dynamic weekly metabolic profile (Base OFF Day + Calendar + Extra Sports across Lun–Dom)
+  const { metabolicProfile, weeklySchedule } = useMemo(
     () =>
-      computeWeeklyMetabolicProfile({
+      computeDynamicWeeklyMetabolicProfile({
+        client,
         formula,
         weightKg,
         ffmKg,
         heightCm: bodySummary.heightCm ?? 175,
         age: bodySummary.age ?? 30,
         sex: bodySummary.sex,
-        onBlocks,
-        offBlocks,
+        baseBlocks,
+        weeklyExtraSports,
+        calendarDurationOverrides,
         trainingDaysPerWeek,
       }),
     [
+      client,
       formula,
       weightKg,
       ffmKg,
       bodySummary.heightCm,
       bodySummary.age,
       bodySummary.sex,
-      onBlocks,
-      offBlocks,
+      baseBlocks,
+      weeklyExtraSports,
+      calendarDurationOverrides,
       trainingDaysPerWeek,
     ]
+  );
+
+  const baseHoursTotal = weeklySchedule.baseTotalHours;
+  const isBaseValid24 = weeklySchedule.isBaseValid24;
+  const isFactorialValid = isBaseValid24;
+  const resolvedBaseBlocks = weeklySchedule.resolvedBaseBlocks;
+  const selectedDay = weeklySchedule.days[selectedWeekdayIndex] ?? weeklySchedule.days[0];
+
+  const activeCatalogDataset = useMemo(() => {
+    if (catalogPickerDomain === 'daily') {
+      return {
+        all: ALL_DAILY_PAR_ITEMS,
+        faoCount: FAO_LARN_DAILY_ACTIVITIES.length,
+        compendiumCount: COMPENDIUM_2024_DAILY_ACTIVITIES.length,
+        faoCategories: FAO_LARN_DAILY_CATEGORIES,
+        compendiumCategories: COMPENDIUM_2024_DAILY_CATEGORIES,
+      };
+    }
+    if (catalogPickerDomain === 'sport') {
+      return {
+        all: ALL_SPORTS_PAR_ITEMS,
+        faoCount: FAO_LARN_SPORTS.length,
+        compendiumCount: COMPENDIUM_2024_SPORTS.length,
+        faoCategories: FAO_LARN_SPORTS_CATEGORIES,
+        compendiumCategories: COMPENDIUM_2024_SPORTS_CATEGORIES,
+      };
+    }
+    return {
+      all: ALL_OCCUPATIONAL_PAR_ITEMS,
+      faoCount: FAO_LARN_OCCUPATIONS.length,
+      compendiumCount: COMPENDIUM_2024_OCCUPATIONS.length,
+      faoCategories: [] as string[],
+      compendiumCategories: [] as string[],
+    };
+  }, [catalogPickerDomain]);
+
+  const supportsCategoryFilter =
+    catalogPickerDomain === 'daily' || catalogPickerDomain === 'sport';
+
+  const availableCatalogCategories = useMemo(() => {
+    if (!supportsCategoryFilter) return [];
+    if (occupationSourceFilter === 'fao_larn') return activeCatalogDataset.faoCategories;
+    if (occupationSourceFilter === 'compendium_2024') {
+      return activeCatalogDataset.compendiumCategories;
+    }
+    return [...activeCatalogDataset.faoCategories, ...activeCatalogDataset.compendiumCategories];
+  }, [supportsCategoryFilter, occupationSourceFilter, activeCatalogDataset]);
+
+  useEffect(() => {
+    if (
+      occupationCategoryFilter !== 'Tutte' &&
+      !availableCatalogCategories.includes(occupationCategoryFilter)
+    ) {
+      setOccupationCategoryFilter('Tutte');
+    }
+  }, [availableCatalogCategories, occupationCategoryFilter]);
+
+  const filteredOccupationalEntries = useMemo(() => {
+    const q = occupationSearch.trim().toLowerCase();
+    return activeCatalogDataset.all
+      .filter((item) => {
+        if (occupationSourceFilter !== 'all' && item.source !== occupationSourceFilter) {
+          return false;
+        }
+        if (
+          supportsCategoryFilter &&
+          occupationCategoryFilter !== 'Tutte' &&
+          item.category !== occupationCategoryFilter
+        ) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          item.label.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          (item.compendiumCode ? item.compendiumCode.toLowerCase().includes(q) : false)
+        );
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, 'it', { sensitivity: 'base' }))
+      .map((item) => ({
+        item,
+        resolved: resolveOccupationPar(item, {
+          sex: bodySummary.sex,
+          weightKg,
+          bmr24h: metabolicProfile.bmr,
+        }),
+      }));
+  }, [
+    activeCatalogDataset,
+    supportsCategoryFilter,
+    occupationSearch,
+    occupationSourceFilter,
+    occupationCategoryFilter,
+    bodySummary.sex,
+    weightKg,
+    metabolicProfile.bmr,
+  ]);
+
+  const catalogSourceOptions = useMemo(
+    () => [
+      {
+        value: 'all' as const,
+        label: `Tutte le fonti (${activeCatalogDataset.all.length})`,
+      },
+      {
+        value: 'fao_larn' as const,
+        label: `PAR Certificato FAO/LARN (${activeCatalogDataset.faoCount})`,
+      },
+      {
+        value: 'compendium_2024' as const,
+        label: `Compendium 2024 — MET (${activeCatalogDataset.compendiumCount})`,
+      },
+    ],
+    [activeCatalogDataset]
+  );
+
+  const catalogCategoryOptions = useMemo(
+    () => [
+      { value: 'Tutte', label: 'Tutte le categorie / sezioni' },
+      ...availableCatalogCategories.map((cat) => ({ value: cat, label: cat })),
+    ],
+    [availableCatalogCategories]
   );
 
   const activePreset = GOAL_PRESETS[goal];
@@ -858,22 +1049,23 @@ export function OperatorNutritionSection({
     if (fiberG !== effectiveFiberG) setFiberG(effectiveFiberG);
   }, [fiberG, effectiveFiberG]);
 
-  // Intelligent ON/OFF carbohydrate cycling suggestion derived from weekly calendar sessions
+  // Intelligent ON/OFF carbohydrate cycling suggestion derived from weekly calendar + extra sports
   const cyclingSuggestion = useMemo(
     () =>
       computeSmartCyclingSuggestion({
         client,
         goal,
         manualTrainingDaysPerWeek: trainingDaysPerWeek,
+        weeklyExtraSports,
+        calendarDurationOverrides,
       }),
-    [client, goal, trainingDaysPerWeek]
+    [client, goal, trainingDaysPerWeek, weeklyExtraSports, calendarDurationOverrides]
   );
 
-  // Automatically sync X ON / Y OFF with scheduled calendar sessions only when the operator has not manually selected 1–6
+  // Automatically sync X ON / Y OFF with detected weekly ON days (calendar + extra sports) when not manually overridden
   useEffect(() => {
     if (
       !manualTrainingDaysOverride &&
-      cyclingEnabled &&
       cyclingSuggestion.hasScheduledSessions &&
       cyclingSuggestion.detectedOnDays !== null
     ) {
@@ -881,7 +1073,6 @@ export function OperatorNutritionSection({
     }
   }, [
     manualTrainingDaysOverride,
-    cyclingEnabled,
     cyclingSuggestion.hasScheduledSessions,
     cyclingSuggestion.detectedOnDays,
   ]);
@@ -994,6 +1185,8 @@ export function OperatorNutritionSection({
       client,
       goal: nextGoal,
       manualTrainingDaysPerWeek: trainingDaysPerWeek,
+      weeklyExtraSports,
+      calendarDurationOverrides,
     });
     const nextOnDays =
       !manualTrainingDaysOverride &&
@@ -1054,40 +1247,132 @@ export function OperatorNutritionSection({
     });
   };
 
-  // Handlers: 24h Factorial Builder
-  const activeBlocks = factorialDayView === 'ON' ? onBlocks : offBlocks;
-  const setActiveBlocks = factorialDayView === 'ON' ? setOnBlocks : setOffBlocks;
+  // Handlers: Dynamic 24h Factorial Builder (Base Day OFF + Weekly Extra Sports + Calendar Overrides)
+  const baseOccupationCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const block of baseBlocks) {
+      if (block.occupationId) {
+        map.set(block.occupationId, (map.get(block.occupationId) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [baseBlocks]);
 
-  const handleUpdateBlockHours = (idx: number, nextHours: number) => {
-    const clean = Math.max(0, Math.min(24, round1(nextHours)));
-    setActiveBlocks((prev) =>
+  const selectedDayExtraSportCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    const list = weeklyExtraSports[selectedDay.dayKey] ?? [];
+    for (const item of list) {
+      map.set(item.occupationId, (map.get(item.occupationId) ?? 0) + 1);
+    }
+    return map;
+  }, [weeklyExtraSports, selectedDay.dayKey]);
+
+  const handleUpdateBaseBlockHours = (idx: number, nextHours: number) => {
+    const clean = Math.max(0, Math.min(24, round1(Number.isFinite(nextHours) ? nextHours : 0)));
+    setBaseBlocks((prev) =>
       prev.map((b, i) => (i === idx ? { ...b, hours: clean } : b))
     );
   };
 
-  const handleUpdateBlockPar = (idx: number, nextPar: number) => {
-    const clean = Math.max(0.9, Math.min(12, round2(nextPar)));
-    setActiveBlocks((prev) =>
-      prev.map((b, i) => (i === idx ? { ...b, par: clean } : b))
-    );
+  const handleAddBaseCatalogActivity = (
+    item: OccupationalCatalogItem,
+    domain: 'daily' | 'work'
+  ) => {
+    const resolved = resolveOccupationPar(item, {
+      sex: bodySummary.sex,
+      weightKg,
+      bmr24h: metabolicProfile.bmr,
+    });
+    setBaseBlocks((prev) => {
+      const remaining = round1(24 - sumBlockHours(prev));
+      const isSleepActivity =
+        item.id === 'daily_fao_sonno' || item.id === 'daily_comp_07030';
+      const defaultHours =
+        domain === 'daily'
+          ? isSleepActivity
+            ? remaining >= 1
+              ? Math.min(8, remaining)
+              : 8.0
+            : remaining === 0.5
+            ? 0.5
+            : 1.0
+          : remaining >= 0.5
+          ? Math.min(8, remaining)
+          : 1.0;
+      return [
+        ...prev,
+        {
+          id: `${item.id}_${Date.now().toString(36)}`,
+          label: item.label,
+          par: resolved.displayPar,
+          hours: defaultHours,
+          occupationId: item.id,
+          category: item.category,
+          source: item.source,
+        },
+      ];
+    });
   };
 
-  const handleAddPresetBlock = (presetId: string) => {
-    const def = PRESET_FACTORIAL_BLOCKS.find((p) => p.id === presetId);
-    if (!def) return;
-    setActiveBlocks((prev) => [
+  const handleRemoveBaseBlock = (idx: number) => {
+    setBaseBlocks((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+  };
+
+  const handleAddExtraSportToDay = (dayKey: string, item: OccupationalCatalogItem) => {
+    const newEntry: PersistedExtraSportActivity = {
+      id: `extra_${dayKey}_${item.id}_${Date.now().toString(36)}`,
+      occupationId: item.id,
+      label: item.label,
+      hours: 1.0,
+      category: item.category,
+      source: item.source,
+    };
+    setWeeklyExtraSports((prev) => ({
       ...prev,
-      {
-        id: `${def.id}_${Date.now().toString(36)}`,
-        label: def.label,
-        par: def.par,
-        hours: 1.0,
-      },
-    ]);
+      [dayKey]: [...(prev[dayKey] ?? []), newEntry],
+    }));
   };
 
-  const handleRemoveBlock = (idx: number) => {
-    setActiveBlocks((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+  const handleUpdateExtraSportHours = (dayKey: string, extraId: string, nextHours: number) => {
+    const clean = Math.max(0.5, Math.min(12, round1(Number.isFinite(nextHours) ? nextHours : 0.5)));
+    setWeeklyExtraSports((prev) => ({
+      ...prev,
+      [dayKey]: (prev[dayKey] ?? []).map((entry) =>
+        entry.id === extraId ? { ...entry, hours: clean } : entry
+      ),
+    }));
+  };
+
+  const handleRemoveExtraSport = (dayKey: string, extraId: string) => {
+    setWeeklyExtraSports((prev) => {
+      const nextList = (prev[dayKey] ?? []).filter((entry) => entry.id !== extraId);
+      if (nextList.length === 0) {
+        const copy = { ...prev };
+        delete copy[dayKey];
+        return copy;
+      }
+      return {
+        ...prev,
+        [dayKey]: nextList,
+      };
+    });
+  };
+
+  const handleUpdateCalendarSportHours = (entryKey: string, nextHours: number) => {
+    const clean = Math.max(0, Math.min(12, round1(Number.isFinite(nextHours) ? nextHours : 0)));
+    setCalendarDurationOverrides((prev) => ({
+      ...prev,
+      [entryKey]: clean,
+    }));
+  };
+
+  const handleResetCalendarSportHours = (entryKey: string) => {
+    setCalendarDurationOverrides((prev) => {
+      if (!(entryKey in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[entryKey];
+      return copy;
+    });
   };
 
   // Handlers: Meals template editing
@@ -1347,7 +1632,7 @@ export function OperatorNutritionSection({
     if (!isFactorialValid && !overridePlan) {
       setSaveFeedback({
         type: 'error',
-        message: 'La somma delle ore nel Fattoriale 24h (ON e OFF) deve essere esattamente 24.0 h prima di salvare.',
+        message: 'La somma delle ore nella Giornata Base (OFF) del Fattoriale 24h deve essere esattamente 24.0 h prima di salvare.',
       });
       setActiveTab('metabolism');
       setFactorialExpanded(true);
@@ -1535,7 +1820,7 @@ export function OperatorNutritionSection({
             </div>
           </div>
 
-          {/* 24h Factorial Builder ON / OFF (Collapsible Accordion + Live 24h Status + Unlocked 1–6 Selector) */}
+          {/* 24h Dynamic Factorial Builder (Giornata Base OFF + Mappa Settimanale Calendario + Sport Extra) */}
           <div className="rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] overflow-hidden">
             {/* Clickable Accordion Header */}
             <button
@@ -1548,29 +1833,32 @@ export function OperatorNutritionSection({
                 <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Fattoriale 24 ore (Giorno ON vs OFF)
+                    Fattoriale 24 ore (Settimana Dinamica + Calendario)
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-[#8E8E93]">
-                    Vincolo obbligatorio: somma attività = 24.0 ore esatte per entrambi i profili
+                    Giornata Base OFF (24.0 h) + sedute da Calendario e sport extra · LAF medio su 7 giorni
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0 ml-auto">
-                {isFactorialValid ? (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Completo · 24h ON / 24h OFF</span>
+                {!isBaseValid24 ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>Incompleto: Base OFF {baseHoursTotal.toFixed(1)}h / 24h</span>
                   </span>
-                ) : (
+                ) : weeklySchedule.hasAnyShortfall ? (
                   <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>
-                      {!isOnValid24 && !isOffValid24
-                        ? 'Incompleto: completa 24h ON e OFF'
-                        : !isOnValid24
-                        ? `Incompleto: completa 24h ON (${onHoursTotal.toFixed(1)}h)`
-                        : `Incompleto: completa 24h OFF (${offHoursTotal.toFixed(1)}h)`}
+                      Tempo libero insufficiente ({weeklySchedule.shortfallDays.map((d) => d.shortLabel).join(', ')})
+                    </span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      24h · {weeklySchedule.activeOnDaysCount} ON / {weeklySchedule.activeOffDaysCount} OFF
                     </span>
                   </span>
                 )}
@@ -1582,7 +1870,7 @@ export function OperatorNutritionSection({
               </div>
             </button>
 
-            {/* Always-interactive Giorni ON/sett (1–6) selector outside accordion toggle button */}
+            {/* Always-interactive Giorni ON/sett (1–6) & Weekly Calendar Sync Strip */}
             <div
               onClick={(e) => e.stopPropagation()}
               className="px-4 py-2.5 border-t border-slate-200/80 dark:border-[#2C2C2E] bg-slate-50/60 dark:bg-[#141416]/70 flex flex-wrap items-center justify-between gap-2"
@@ -1610,178 +1898,955 @@ export function OperatorNutritionSection({
                     </button>
                   ))}
                 </div>
+                {manualTrainingDaysOverride &&
+                  cyclingSuggestion.detectedOnDays !== null &&
+                  cyclingSuggestion.detectedOnDays !== trainingDaysPerWeek && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setManualTrainingDaysOverride(false);
+                        setTrainingDaysPerWeek(cyclingSuggestion.detectedOnDays!);
+                      }}
+                      className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Riallinea a mappa ({cyclingSuggestion.detectedOnDays} ON)
+                    </button>
+                  )}
               </div>
               <span className="text-[11px] font-medium text-slate-500 dark:text-[#8E8E93] tabular-nums">
-                Giorno ON ({trainingDaysPerWeek} gg) · Giorno OFF ({7 - trainingDaysPerWeek} gg)
+                Settimana:{' '}
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {weeklySchedule.activeOnDaysCount} ON / {weeklySchedule.activeOffDaysCount} OFF
+                </strong>
+                {weeklySchedule.calendarSessionsCount > 0 || weeklySchedule.extraSportsCount > 0
+                  ? ` (${weeklySchedule.calendarSessionsCount} calendario · ${weeklySchedule.extraSportsCount} extra)`
+                  : ' (nessuno sport programmato)'}
               </span>
             </div>
 
             {factorialExpanded && (
-              <div className="p-4 pt-3.5 border-t border-slate-200/80 dark:border-[#2C2C2E] space-y-4">
-                {/* ON / OFF Sub-switch */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFactorialDayView('ON')}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                      factorialDayView === 'ON'
-                        ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15'
-                        : 'border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Giorno ON ({trainingDaysPerWeek} gg)
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                          isOnValid24
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                        }`}
-                      >
-                        {onHoursTotal.toFixed(1)} / 24h
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] mt-0.5 tabular-nums">
-                      LAF ON: <strong className="text-slate-800 dark:text-slate-200">{metabolicProfile.lafOn.toFixed(2)}</strong>
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setFactorialDayView('OFF')}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                      factorialDayView === 'OFF'
-                        ? 'border-sky-500 bg-sky-500/10 dark:bg-sky-500/15'
-                        : 'border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Giorno OFF ({7 - trainingDaysPerWeek} gg)
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                          isOffValid24
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                        }`}
-                      >
-                        {offHoursTotal.toFixed(1)} / 24h
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] mt-0.5 tabular-nums">
-                      LAF OFF: <strong className="text-slate-800 dark:text-slate-200">{metabolicProfile.lafOff.toFixed(2)}</strong>
-                    </p>
-                  </button>
+              <div className="p-4 pt-3.5 border-t border-slate-200/80 dark:border-[#2C2C2E] space-y-5">
+                {/* Active Profile Context Strip for Dynamic PAR */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50/80 dark:bg-[#141416] px-3.5 py-2.5 text-[11px] text-slate-600 dark:text-[#A1A1AA]">
+                  <span className="font-medium">
+                    Calibrazione PAR attiva:{' '}
+                    <strong className="text-slate-900 dark:text-white">
+                      {bodySummary.sex === 'M' ? 'Uomo' : 'Donna'}
+                    </strong>
+                    {' · '}
+                    <strong className="text-slate-900 dark:text-white tabular-nums">
+                      {weightKg.toFixed(1)} kg
+                    </strong>
+                    {' · '}
+                    BMR{' '}
+                    <strong className="text-slate-900 dark:text-white tabular-nums">
+                      {metabolicProfile.bmr} kcal
+                    </strong>
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-[#8E8E93]">
+                    Indici PAR certificati FAO/LARN &amp; Compendium 2024 (sola lettura)
+                  </span>
                 </div>
 
-                {/* Active 24h Blocks List */}
-                <div className="space-y-2">
-                  {activeBlocks.map((block, idx) => (
-                    <div
-                      key={`${factorialDayView}_${block.id}_${idx}`}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-slate-200/90 dark:border-[#2C2C2E] bg-slate-50/70 dark:bg-[#141416] p-2.5"
-                    >
-                      <div className="sm:col-span-6 min-w-0">
-                        <input
-                          type="text"
-                          value={block.label}
-                          onChange={(e) =>
-                            setActiveBlocks((prev) =>
-                              prev.map((b, i) => (i === idx ? { ...b, label: e.target.value } : b))
-                            )
-                          }
-                          className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:outline-none truncate"
-                        />
-                      </div>
-                      <div className="sm:col-span-2 flex items-center gap-1.5">
-                        <span className="text-[11px] text-slate-500 dark:text-[#8E8E93]">PAR</span>
-                        <input
-                          type="number"
-                          step="0.05"
-                          min={0.9}
-                          max={12}
-                          value={block.par}
-                          onChange={(e) => handleUpdateBlockPar(idx, parseFloat(e.target.value))}
-                          className="w-16 rounded-lg border border-slate-200 dark:border-[#323236] bg-white dark:bg-[#1C1C1E] px-2 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
-                        />
-                      </div>
-                      <div className="sm:col-span-3 flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateBlockHours(idx, block.hours - 0.5)}
-                          className="w-7 h-7 rounded-lg border border-slate-200 dark:border-[#323236] bg-white dark:bg-[#1C1C1E] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          step="0.5"
-                          min={0}
-                          max={24}
-                          value={block.hours}
-                          onChange={(e) => handleUpdateBlockHours(idx, parseFloat(e.target.value))}
-                          className="w-14 text-center rounded-lg border border-slate-200 dark:border-[#323236] bg-white dark:bg-[#1C1C1E] px-1.5 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
-                        />
-                        <span className="text-[11px] text-slate-500 dark:text-[#8E8E93]">h</span>
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateBlockHours(idx, block.hours + 0.5)}
-                          className="w-7 h-7 rounded-lg border border-slate-200 dark:border-[#323236] bg-white dark:bg-[#1C1C1E] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <div className="sm:col-span-1 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveBlock(idx)}
-                          disabled={activeBlocks.length <= 1}
-                          title="Rimuovi blocco"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 disabled:opacity-30 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                {/* =============================================================== */}
+                {/* PART 1: MAPPA SETTIMANALE DINAMICA (LUN – DOM) + SPORT EXTRA    */}
+                {/* =============================================================== */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <div className="min-w-0">
+                        <h4 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                          Mappa Settimanale Dinamica (Lunedì – Domenica)
+                        </h4>
+                        <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] tabular-nums">
+                          Settimana {formatItalianDate(weeklySchedule.weekMondayIso)} –{' '}
+                          {formatItalianDate(weeklySchedule.weekSundayIso)} · Seleziona un giorno per gestire sedute da calendario o sport extra
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                {/* Balance helper + Add preset block */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <select
-                      aria-label="Aggiungi blocco attività preimpostato"
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          handleAddPresetBlock(e.target.value);
-                          e.target.value = '';
-                        }
-                      }}
-                      className="rounded-xl border border-slate-200 dark:border-[#323236] bg-slate-50 dark:bg-[#141416] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-                    >
-                      <option value="">+ Aggiungi attività PAR...</option>
-                      {PRESET_FACTORIAL_BLOCKS.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label} (PAR {p.par.toFixed(2)})
-                        </option>
-                      ))}
-                    </select>
+                    <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      LAF medio 7 gg: {weeklySchedule.lafWeeklyAvg.toFixed(2)}
+                    </span>
                   </div>
 
-                  {!isExact24Hours(activeBlocks) && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveBlocks((prev) => balanceBlocksTo24h(prev))}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Bilancia {factorialDayView} a 24.0 h</span>
-                    </button>
+                  {/* Compact 7-Day Summary Rows (Lun – Dom) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5">
+                    {weeklySchedule.days.map((day) => {
+                      const isSelected = day.dayIndex === selectedDay.dayIndex;
+                      const hasShortfall = day.leisureShortfallHours > 0;
+                      const summaryText = day.isOnDay
+                        ? `${day.shortLabel} · ON (${day.disciplinesSummary || 'Sport'}) · LAF ${day.displayLaf.toFixed(2)}`
+                        : `${day.shortLabel} · OFF · LAF ${day.displayLaf.toFixed(2)}`;
+
+                      return (
+                        <button
+                          key={day.dayKey}
+                          type="button"
+                          onClick={() => {
+                            setSelectedWeekdayIndex(day.dayIndex);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? day.isOnDay
+                                ? 'border-emerald-500 bg-emerald-500/12 dark:bg-emerald-500/18 ring-1 ring-emerald-500/30'
+                                : 'border-sky-500 bg-sky-500/10 dark:bg-sky-500/15 ring-1 ring-sky-500/30'
+                              : 'border-slate-200 dark:border-[#2C2C2E] bg-slate-50/75 dark:bg-[#141416] hover:border-slate-300 dark:hover:border-[#3A3A3E]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${
+                                hasShortfall
+                                  ? 'bg-amber-500'
+                                  : day.isOnDay
+                                  ? 'bg-emerald-500'
+                                  : 'bg-sky-400 dark:bg-sky-500'
+                              }`}
+                            />
+                            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate tabular-nums">
+                              {summaryText}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {day.calendarSports.length > 0 && (
+                              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                Cal. {day.calendarSports.length}
+                              </span>
+                            )}
+                            {day.extraSports.length > 0 && (
+                              <span className="rounded-md border border-indigo-500/35 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                Extra {day.extraSports.length}
+                              </span>
+                            )}
+                            {hasShortfall && (
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Day Detail Card (Calendar Sessions + Extra Sports + Auto 24h Balance) */}
+                  <div className="rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50/70 dark:bg-[#141416] p-3.5 sm:p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                          {selectedDay.fullLabel}
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#8E8E93] tabular-nums">
+                          ({formatItalianDate(selectedDay.dateIso)})
+                        </span>
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide ${
+                            selectedDay.isOnDay
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                              : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/35'
+                          }`}
+                        >
+                          {selectedDay.isOnDay ? 'Giorno ON' : 'Giorno OFF'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs tabular-nums">
+                        <span className="text-slate-500 dark:text-[#8E8E93]">
+                          Totale:{' '}
+                          <strong
+                            className={
+                              selectedDay.leisureShortfallHours > 0 || !isBaseValid24
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-emerald-700 dark:text-emerald-400'
+                            }
+                          >
+                            {selectedDay.totalHours.toFixed(1)}h
+                          </strong>
+                        </span>
+                        <span className="text-slate-300 dark:text-[#3A3A3E]">|</span>
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          LAF {selectedDay.displayLaf.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Automatic 24.0 h Sedentary Deduction Status or Warning */}
+                    {selectedDay.isOnDay && (
+                      selectedDay.leisureShortfallHours > 0 ? (
+                        <div className="flex items-start gap-2 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-2 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                          <span>
+                            Le attività sportive di {selectedDay.fullLabel} ({selectedDay.totalSportHours.toFixed(1)} h) superano il tempo libero sedentario disponibile nella Giornata Base ({selectedDay.availableLeisureHours.toFixed(1)} h) di{' '}
+                            <strong>+{selectedDay.leisureShortfallHours.toFixed(1)} h</strong>. Riduci la durata sportiva oppure aumenta il blocco sedentario / tempo libero nella Giornata Base.
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-1.5 text-[11px] text-emerald-800 dark:text-emerald-300 tabular-nums">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>
+                            Bilanciamento automatico 24.0 h: −{selectedDay.leisureDeductedHours.toFixed(1)} h scalate dal tempo libero sedentario della Giornata Base.
+                          </span>
+                        </div>
+                      )
+                    )}
+
+                    {/* Sport Activities List for Selected Weekday */}
+                    {selectedDay.allSports.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-[#8E8E93] rounded-xl border border-dashed border-slate-300 dark:border-[#323236] bg-white/60 dark:bg-[#1C1C1E]/60 px-3.5 py-3">
+                        Nessuna seduta programmata in calendario per {selectedDay.fullLabel}. Il giorno utilizza il profilo della Giornata Base (OFF). Aggiungi un&apos;attività sportiva extra qui sotto per convertirlo automaticamente in Giorno ON.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedDay.allSports.map((sp) => {
+                          const isCalendar = sp.origin === 'calendar';
+                          const isOverridden =
+                            isCalendar &&
+                            sp.entryKey in calendarDurationOverrides &&
+                            typeof sp.defaultCalendarHours === 'number' &&
+                            Math.abs(sp.hours - sp.defaultCalendarHours) > 0.01;
+
+                          return (
+                            <div
+                              key={`${selectedDay.dayKey}_${sp.origin}_${sp.entryKey}`}
+                              className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] px-3.5 py-2.5"
+                            >
+                              <div className="sm:col-span-6 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shrink-0 ${
+                                      isCalendar
+                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                                        : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/35'
+                                    }`}
+                                  >
+                                    {isCalendar ? 'Da Calendario' : 'Extra'}
+                                  </span>
+                                  <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white truncate">
+                                    {isCalendar && sp.workoutTitle ? sp.workoutTitle : sp.label}
+                                  </p>
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#8E8E93]">
+                                  {isCalendar && (
+                                    <span className="font-medium text-slate-600 dark:text-slate-300 truncate max-w-full">
+                                      {sp.label}
+                                    </span>
+                                  )}
+                                  {sp.resolvedSource === 'compendium_2024' ? (
+                                    <span className="tabular-nums">
+                                      Compendium 2024
+                                      {sp.compendiumCode ? ` (Cod. ${sp.compendiumCode})` : ''}
+                                      {typeof sp.met === 'number'
+                                        ? ` · ${sp.met} MET → ${sp.displayPar.toFixed(2)} PAR`
+                                        : ''}
+                                    </span>
+                                  ) : (
+                                    <span className="tabular-nums">
+                                      PAR Certificato FAO/LARN
+                                      {sp.rangeHint ? ` · Range ${sp.rangeHint}` : ''}
+                                    </span>
+                                  )}
+                                  {sp.usedFallbackSingleSex && (
+                                    <span className="text-amber-700 dark:text-amber-400 font-medium">
+                                      Valore PAR unico di riferimento
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="sm:col-span-2 flex items-center gap-1.5">
+                                <span className="text-[11px] font-medium text-slate-500 dark:text-[#8E8E93]">
+                                  PAR
+                                </span>
+                                <span
+                                  aria-label={`Indice PAR certificato ${sp.displayPar.toFixed(2)}`}
+                                  className="inline-flex items-center justify-center min-w-[3.75rem] rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 dark:text-white select-none"
+                                >
+                                  {sp.displayPar.toFixed(2)}
+                                </span>
+                              </div>
+
+                              <div className="sm:col-span-3 flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    isCalendar
+                                      ? handleUpdateCalendarSportHours(sp.entryKey, sp.hours - 0.5)
+                                      : handleUpdateExtraSportHours(selectedDay.dayKey, sp.extraId!, sp.hours - 0.5)
+                                  }
+                                  className="w-7 h-7 rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
+                                >
+                                  −
+                                </button>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  min={isCalendar ? 0 : 0.5}
+                                  max={12}
+                                  value={sp.hours}
+                                  onChange={(e) => {
+                                    const val = parseFloat(e.target.value);
+                                    if (isCalendar) {
+                                      handleUpdateCalendarSportHours(sp.entryKey, val);
+                                    } else {
+                                      handleUpdateExtraSportHours(selectedDay.dayKey, sp.extraId!, val);
+                                    }
+                                  }}
+                                  className="w-14 text-center rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] px-1.5 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
+                                />
+                                <span className="text-[11px] text-slate-500 dark:text-[#8E8E93]">h</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    isCalendar
+                                      ? handleUpdateCalendarSportHours(sp.entryKey, sp.hours + 0.5)
+                                      : handleUpdateExtraSportHours(selectedDay.dayKey, sp.extraId!, sp.hours + 0.5)
+                                  }
+                                  className="w-7 h-7 rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
+                                >
+                                  +
+                                </button>
+                                <span
+                                  title="Inserisci la durata netta di allenamento attivo, separando eventuale riscaldamento blando o recupero passivo."
+                                  className="inline-flex items-center justify-center p-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-help"
+                                  aria-label="Durata netta attiva"
+                                >
+                                  <Info className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+
+                              <div className="sm:col-span-1 flex justify-end">
+                                {isCalendar ? (
+                                  isOverridden ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleResetCalendarSportHours(sp.entryKey)}
+                                      title={`Ripristina durata stimata da calendario (${sp.defaultCalendarHours?.toFixed(1)} h)`}
+                                      className="p-1.5 rounded-xl text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                                    >
+                                      <RefreshCw className="w-3.5 h-3.5" />
+                                    </button>
+                                  ) : (
+                                    <span
+                                      title="Sincronizzato automaticamente dal Calendario Allenamento"
+                                      className="p-1.5 text-emerald-600/70 dark:text-emerald-400/70"
+                                    >
+                                      <Calendar className="w-3.5 h-3.5" />
+                                    </span>
+                                  )
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleRemoveExtraSport(selectedDay.dayKey, sp.extraId!)
+                                    }
+                                    title="Rimuovi attività sportiva extra"
+                                    className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* "+ Aggiungi attività sportiva extra" Accordion Card (Opens Certified Sports Catalog) */}
+                    <div className="space-y-2.5 pt-1">
+                      <button
+                        type="button"
+                        aria-expanded={catalogPickerDomain === 'sport'}
+                        onClick={() => {
+                          setOccupationCategoryFilter('Tutte');
+                          setCatalogPickerDomain((prev) => (prev === 'sport' ? null : 'sport'));
+                        }}
+                        className={`w-full flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-all cursor-pointer ${
+                          catalogPickerDomain === 'sport'
+                            ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15'
+                            : 'border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] hover:border-emerald-500/45'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Dumbbell className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="block text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white truncate">
+                              + Aggiungi attività sportiva extra per {selectedDay.fullLabel} ({ALL_SPORTS_PAR_ITEMS.length})
+                            </span>
+                            <span className="block text-[11px] text-slate-500 dark:text-[#8E8E93] truncate">
+                              {catalogPickerDomain === 'sport'
+                                ? 'Clicca di nuovo per chiudere'
+                                : 'Catalogo Attività Sportive & Fitness A–Z · Non altera il Calendario Allenamento'}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-500 dark:text-[#8E8E93] shrink-0 transition-transform duration-200 ${
+                            catalogPickerDomain === 'sport' ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {catalogPickerDomain === 'sport' && (
+                        <div className="rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] p-3.5 sm:p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] text-slate-500 dark:text-[#8E8E93]">
+                              Extra su <strong className="text-slate-900 dark:text-white">{selectedDay.fullLabel}</strong> · PAR certificato per{' '}
+                              <strong className="text-slate-900 dark:text-white">
+                                {bodySummary.sex === 'M' ? 'Uomo' : 'Donna'}
+                              </strong>{' '}
+                              ({weightKg.toFixed(1)} kg · BMR {metabolicProfile.bmr} kcal)
+                            </p>
+                            <span
+                              title="Inserisci la durata netta di allenamento attivo, separando eventuale riscaldamento blando o recupero passivo."
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] px-2.5 py-1 text-[10.5px] font-medium text-slate-600 dark:text-slate-300 cursor-help select-none"
+                            >
+                              <Info className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <span>Durata netta attiva</span>
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div className="sm:col-span-5 relative">
+                              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <input
+                                type="text"
+                                value={occupationSearch}
+                                onChange={(e) => setOccupationSearch(e.target.value)}
+                                placeholder="Cerca disciplina, codice Compendium o categoria..."
+                                className="w-full h-9 rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50 dark:bg-[#141416] pl-9 pr-8 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                              />
+                              {occupationSearch && (
+                                <button
+                                  type="button"
+                                  onClick={() => setOccupationSearch('')}
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                  aria-label="Pulisci ricerca"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="sm:col-span-3">
+                              <CustomSelect
+                                value={occupationSourceFilter}
+                                options={catalogSourceOptions}
+                                onChange={(val) =>
+                                  setOccupationSourceFilter(val as 'all' | OccupationalParSource)
+                                }
+                                ariaLabel="Filtra per fonte PAR"
+                                size="sm"
+                                rounded="2xl"
+                              />
+                            </div>
+
+                            <div className="sm:col-span-4">
+                              <CustomSelect
+                                value={occupationCategoryFilter}
+                                options={catalogCategoryOptions}
+                                onChange={(val) => setOccupationCategoryFilter(val)}
+                                ariaLabel="Filtra per categoria o sezione sportiva"
+                                size="sm"
+                                rounded="2xl"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#8E8E93] px-0.5">
+                            <span className="tabular-nums">
+                              {filteredOccupationalEntries.length} attività sportive trovate (A–Z)
+                            </span>
+                            {(occupationSearch ||
+                              occupationSourceFilter !== 'all' ||
+                              occupationCategoryFilter !== 'Tutte') && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOccupationSearch('');
+                                  setOccupationSourceFilter('all');
+                                  setOccupationCategoryFilter('Tutte');
+                                }}
+                                className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
+                              >
+                                Azzera filtri
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="max-h-72 overflow-y-auto divide-y divide-slate-200/80 dark:divide-[#2C2C2E] rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50/50 dark:bg-[#141416]">
+                            {filteredOccupationalEntries.length === 0 ? (
+                              <div className="p-4 text-center text-xs text-slate-500 dark:text-[#8E8E93]">
+                                Nessuna attività sportiva corrisponde ai filtri selezionati.
+                              </div>
+                            ) : (
+                              filteredOccupationalEntries.map(({ item, resolved }) => {
+                                const addedCount = selectedDayExtraSportCounts.get(item.id) ?? 0;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-white/80 dark:hover:bg-[#1C1C1E]/80 transition-colors"
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-xs font-semibold text-slate-900 dark:text-white leading-snug">
+                                          {item.label}
+                                        </span>
+                                        {addedCount > 0 && (
+                                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-400 tabular-nums">
+                                            <Check className="w-3 h-3" />
+                                            {addedCount > 1 ? `×${addedCount}` : 'Extra attivo'}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#8E8E93]">
+                                        <span className="font-medium text-slate-600 dark:text-slate-300">
+                                          {item.category}
+                                        </span>
+                                        <span>·</span>
+                                        {resolved.source === 'fao_larn' ? (
+                                          <span className="tabular-nums">
+                                            PAR Certificato FAO/LARN
+                                            {resolved.rangeHint ? ` (${resolved.rangeHint})` : ''}
+                                          </span>
+                                        ) : (
+                                          <span className="tabular-nums">
+                                            Compendium 2024:{' '}
+                                            {typeof resolved.met === 'number'
+                                              ? `${resolved.met} MET → ${resolved.displayPar.toFixed(2)} PAR`
+                                              : `${resolved.displayPar.toFixed(2)} PAR`}
+                                            {resolved.compendiumCode
+                                              ? ` · Cod. ${resolved.compendiumCode}`
+                                              : ''}
+                                            {resolved.rangeHint
+                                              ? ` (${resolved.rangeHint} MET)`
+                                              : ''}
+                                          </span>
+                                        )}
+                                        {resolved.usedFallbackSingleSex && (
+                                          <span className="text-amber-700 dark:text-amber-400 font-medium">
+                                            Valore PAR unico di riferimento
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                      <div className="text-right tabular-nums">
+                                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                          {resolved.displayPar.toFixed(2)}
+                                        </span>
+                                        <span className="block text-[9px] uppercase tracking-wider text-slate-500 dark:text-[#8E8E93]">
+                                          PAR
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleAddExtraSportToDay(selectedDay.dayKey, item)
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                        <span>Aggiungi</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* =============================================================== */}
+                {/* PART 2: GIORNATA BASE SENZA SPORT (GIORNO OFF · 24.0 h ESATTE)  */}
+                {/* =============================================================== */}
+                <div className="space-y-3 pt-2 border-t border-slate-200/80 dark:border-[#2C2C2E]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Home className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                      <div className="min-w-0">
+                        <h4 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                          Giornata Base senza sport (Giorno OFF)
+                        </h4>
+                        <p className="text-[11px] text-slate-500 dark:text-[#8E8E93] tabular-nums">
+                          Sonno, lavoro e attività quotidiane = 24.0 h esatte · Tempo libero sedentario disponibile per giorni ON:{' '}
+                          <strong className="text-slate-700 dark:text-slate-200">
+                            {weeklySchedule.availableBaseLeisureHours.toFixed(1)} h
+                          </strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md ${
+                          isBaseValid24
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        }`}
+                      >
+                        {baseHoursTotal.toFixed(1)} / 24.0 h
+                      </span>
+                      <span className="text-xs font-semibold tabular-nums text-sky-700 dark:text-sky-400">
+                        LAF OFF {metabolicProfile.lafOff.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Base Day 24h Blocks List (Read-Only Certified PAR) */}
+                  <div className="space-y-2.5">
+                    {resolvedBaseBlocks.map((block, idx) => (
+                      <div
+                        key={`base_${block.id}_${idx}`}
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50/75 dark:bg-[#141416] px-3.5 py-2.5"
+                      >
+                        <div className="sm:col-span-6 min-w-0">
+                          <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            {block.label}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#8E8E93]">
+                            {block.catalogCategory && (
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                {block.catalogCategory}
+                              </span>
+                            )}
+                            {block.resolvedSource === 'compendium_2024' ? (
+                              <span className="tabular-nums">
+                                Compendium 2024
+                                {block.compendiumCode ? ` (Cod. ${block.compendiumCode})` : ''}
+                                {typeof block.met === 'number'
+                                  ? ` · ${block.met} MET → ${block.displayPar.toFixed(2)} PAR`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span className="tabular-nums">
+                                PAR Certificato FAO/LARN
+                                {block.rangeHint ? ` · Range ${block.rangeHint}` : ''}
+                              </span>
+                            )}
+                            {block.usedFallbackSingleSex && (
+                              <span className="text-amber-700 dark:text-amber-400 font-medium">
+                                Valore PAR unico di riferimento
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="sm:col-span-2 flex items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#8E8E93]">
+                            PAR
+                          </span>
+                          <span
+                            aria-label={`Indice PAR certificato ${block.displayPar.toFixed(2)}`}
+                            className="inline-flex items-center justify-center min-w-[3.75rem] rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-900 dark:text-white select-none"
+                          >
+                            {block.displayPar.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="sm:col-span-3 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateBaseBlockHours(idx, block.hours - 0.5)}
+                            className="w-7 h-7 rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min={0}
+                            max={24}
+                            value={block.hours}
+                            onChange={(e) =>
+                              handleUpdateBaseBlockHours(idx, parseFloat(e.target.value))
+                            }
+                            className="w-14 text-center rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] px-1.5 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white"
+                          />
+                          <span className="text-[11px] text-slate-500 dark:text-[#8E8E93]">h</span>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateBaseBlockHours(idx, block.hours + 0.5)}
+                            className="w-7 h-7 rounded-xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#2A2A2E] cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveBaseBlock(idx)}
+                            disabled={baseBlocks.length <= 1}
+                            title="Rimuovi blocco"
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Balance Base Day to 24.0 h helper */}
+                  {!isExact24Hours(baseBlocks) && (
+                    <div className="flex justify-end pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setBaseBlocks((prev) => balanceBlocksTo24h(prev))}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Bilancia Giornata Base a 24.0 h</span>
+                      </button>
+                    </div>
                   )}
+
+                  {/* Unified Accordion Cards for Non-Sport Base Day: Attività Quotidiane & Mansioni lavorative */}
+                  <div className="space-y-2.5 pt-1">
+                    {(
+                      [
+                        {
+                          domain: 'daily' as const,
+                          title: `Attività Quotidiane & Tempo Libero (${ALL_DAILY_PAR_ITEMS.length})`,
+                          Icon: Home,
+                        },
+                        {
+                          domain: 'work' as const,
+                          title: `Mansioni lavorative (${ALL_OCCUPATIONAL_PAR_ITEMS.length})`,
+                          Icon: Briefcase,
+                        },
+                      ] as const
+                    ).map(({ domain, title, Icon }) => {
+                      const isOpen = catalogPickerDomain === domain;
+                      return (
+                        <div key={domain} className="space-y-2.5">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => {
+                              setOccupationCategoryFilter('Tutte');
+                              setCatalogPickerDomain((prev) => (prev === domain ? null : domain));
+                            }}
+                            className={`w-full flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-all cursor-pointer ${
+                              isOpen
+                                ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15'
+                                : 'border-slate-200 dark:border-[#2C2C2E] bg-slate-50/80 dark:bg-[#141416] hover:border-emerald-500/45'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Icon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <div className="min-w-0">
+                                <span className="block text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white truncate">
+                                  {title}
+                                </span>
+                                <span className="block text-[11px] text-slate-500 dark:text-[#8E8E93] truncate">
+                                  {isOpen
+                                    ? 'Clicca di nuovo per chiudere'
+                                    : 'Elenco alfabetico A–Z · FAO/LARN & Compendium'}
+                                </span>
+                              </div>
+                            </div>
+                            <ChevronDown
+                              className={`w-4 h-4 text-slate-500 dark:text-[#8E8E93] shrink-0 transition-transform duration-200 ${
+                                isOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {isOpen && (
+                            <div className="rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-slate-50/75 dark:bg-[#141416] p-3.5 sm:p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-[11px] text-slate-500 dark:text-[#8E8E93]">
+                                  Giornata Base (OFF) · PAR calcolato automaticamente per{' '}
+                                  <strong className="text-slate-900 dark:text-white">
+                                    {bodySummary.sex === 'M' ? 'Uomo' : 'Donna'}
+                                  </strong>{' '}
+                                  ({weightKg.toFixed(1)} kg · BMR {metabolicProfile.bmr} kcal)
+                                </p>
+                              </div>
+
+                              {/* Search + Custom Dropdown Filters (no sector filter for Mansioni lavorative) */}
+                              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                <div
+                                  className={`${
+                                    supportsCategoryFilter ? 'sm:col-span-5' : 'sm:col-span-7'
+                                  } relative`}
+                                >
+                                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                  <input
+                                    type="text"
+                                    value={occupationSearch}
+                                    onChange={(e) => setOccupationSearch(e.target.value)}
+                                    placeholder={
+                                      domain === 'daily'
+                                        ? 'Cerca attività quotidiana, codice Compendium o categoria...'
+                                        : 'Cerca mansione o codice Compendium...'
+                                    }
+                                    className="w-full h-9 rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E] pl-9 pr-8 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                                  />
+                                  {occupationSearch && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setOccupationSearch('')}
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                      aria-label="Pulisci ricerca"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div
+                                  className={
+                                    supportsCategoryFilter ? 'sm:col-span-3' : 'sm:col-span-5'
+                                  }
+                                >
+                                  <CustomSelect
+                                    value={occupationSourceFilter}
+                                    options={catalogSourceOptions}
+                                    onChange={(val) =>
+                                      setOccupationSourceFilter(val as 'all' | OccupationalParSource)
+                                    }
+                                    ariaLabel="Filtra per fonte PAR"
+                                    size="sm"
+                                    rounded="2xl"
+                                  />
+                                </div>
+
+                                {supportsCategoryFilter && (
+                                  <div className="sm:col-span-4">
+                                    <CustomSelect
+                                      value={occupationCategoryFilter}
+                                      options={catalogCategoryOptions}
+                                      onChange={(val) => setOccupationCategoryFilter(val)}
+                                      ariaLabel="Filtra per categoria o sezione attività quotidiane"
+                                      size="sm"
+                                      rounded="2xl"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Results Count */}
+                              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#8E8E93] px-0.5">
+                                <span className="tabular-nums">
+                                  {filteredOccupationalEntries.length}{' '}
+                                  {domain === 'daily'
+                                    ? 'attività quotidiane trovate (A–Z)'
+                                    : 'mansioni trovate (A–Z)'}
+                                </span>
+                                {(occupationSearch ||
+                                  occupationSourceFilter !== 'all' ||
+                                  (supportsCategoryFilter &&
+                                    occupationCategoryFilter !== 'Tutte')) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOccupationSearch('');
+                                      setOccupationSourceFilter('all');
+                                      setOccupationCategoryFilter('Tutte');
+                                    }}
+                                    className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
+                                  >
+                                    Azzera filtri
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Scrollable Catalog List */}
+                              <div className="max-h-72 overflow-y-auto divide-y divide-slate-200/80 dark:divide-[#2C2C2E] rounded-2xl border border-slate-200 dark:border-[#2C2C2E] bg-white dark:bg-[#1C1C1E]">
+                                {filteredOccupationalEntries.length === 0 ? (
+                                  <div className="p-4 text-center text-xs text-slate-500 dark:text-[#8E8E93]">
+                                    Nessuna attività corrisponde ai filtri selezionati.
+                                  </div>
+                                ) : (
+                                  filteredOccupationalEntries.map(({ item, resolved }) => {
+                                    const addedCount = baseOccupationCounts.get(item.id) ?? 0;
+                                    return (
+                                      <div
+                                        key={item.id}
+                                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-slate-50/90 dark:hover:bg-[#232326]/70 transition-colors"
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="text-xs font-semibold text-slate-900 dark:text-white leading-snug">
+                                              {item.label}
+                                            </span>
+                                            {addedCount > 0 && (
+                                              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                                <Check className="w-3 h-3" />
+                                                {addedCount > 1 ? `×${addedCount}` : 'In lista'}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#8E8E93]">
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">
+                                              {item.category}
+                                            </span>
+                                            <span>·</span>
+                                            {resolved.source === 'fao_larn' ? (
+                                              <span className="tabular-nums">
+                                                PAR Certificato FAO/LARN
+                                                {resolved.rangeHint
+                                                  ? ` (${resolved.rangeHint})`
+                                                  : ''}
+                                              </span>
+                                            ) : (
+                                              <span className="tabular-nums">
+                                                Compendium 2024:{' '}
+                                                {typeof resolved.met === 'number'
+                                                  ? `${resolved.met} MET → ${resolved.displayPar.toFixed(2)} PAR`
+                                                  : `${resolved.displayPar.toFixed(2)} PAR`}
+                                                {resolved.compendiumCode
+                                                  ? ` · Cod. ${resolved.compendiumCode}`
+                                                  : ''}
+                                                {resolved.rangeHint
+                                                  ? ` (${resolved.rangeHint} MET)`
+                                                  : ''}
+                                              </span>
+                                            )}
+                                            {resolved.usedFallbackSingleSex && (
+                                              <span className="text-amber-700 dark:text-amber-400 font-medium">
+                                                Valore PAR unico di riferimento
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-2.5 shrink-0">
+                                          <div className="text-right tabular-nums">
+                                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                              {resolved.displayPar.toFixed(2)}
+                                            </span>
+                                            <span className="block text-[9px] uppercase tracking-wider text-slate-500 dark:text-[#8E8E93]">
+                                              PAR
+                                            </span>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              handleAddBaseCatalogActivity(item, domain)
+                                            }
+                                            className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                                          >
+                                            <Plus className="w-3 h-3" />
+                                            <span>Aggiungi</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

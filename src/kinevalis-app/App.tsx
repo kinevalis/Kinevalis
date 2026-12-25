@@ -1871,14 +1871,30 @@ export default function App({ onReturnToSite }: KinevalisAppProps = {}) {
   };
 
   const handleUpdateActiveClientAvatar = (nextAvatarUrl: string | undefined) => {
-    updateActiveClient((client) => {
+    if (authSession?.role !== 'client' || !activeClient) return;
+    const targetId = activeClient.id;
+    const current = clientsRef.current.find((c) => c.id === targetId);
+    if (!current) return;
+
+    const nextRaw = (() => {
       if (nextAvatarUrl) {
-        return { ...client, avatarUrl: nextAvatarUrl };
+        return { ...current, avatarUrl: nextAvatarUrl };
       }
-      const nextClient = { ...client };
-      delete nextClient.avatarUrl;
-      return nextClient;
-    });
+      const copy = { ...current };
+      delete copy.avatarUrl;
+      return copy;
+    })();
+
+    const { client: stamped, changedSections } = stampClientDiff(current, nextRaw);
+    const nextClients = clientsRef.current.map((c) => (c.id === targetId ? stamped : c));
+    clientsRef.current = nextClients;
+    setAppState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) => (c.id === targetId ? stamped : c)),
+    }));
+    if (changedSections.length > 0) {
+      void cloudSyncService.syncClientImmediate(stamped, changedSections);
+    }
     showToast(nextAvatarUrl ? 'Foto profilo aggiornata' : 'Foto profilo rimossa');
   };
 
